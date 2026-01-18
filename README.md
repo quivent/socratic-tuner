@@ -72,6 +72,24 @@ npm run tauri build
 | `SOCRATIC_DATA_PATH` | `~/.socratic-tuner` | App data and database location |
 | `SOCRATIC_PYTHON` | `python3` | Python executable for MLX backend |
 
+### Quick Setup
+
+Add to your shell profile (`~/.zshrc` or `~/.bashrc`):
+
+```bash
+# Required for MLX backend (if not in default location)
+export MLX_FORK_PATH=~/mlx-fork/mlx-lm
+
+# Required for adapter storage (if not using Lexar default)
+export ADAPTERS_PATH=$MODELS_DIR/eigen/adapters
+
+# Optional: Enable research docs browsing
+export RESEARCH_PATH=/path/to/Eigen/docs/04-research
+
+# Optional: Custom app data location
+export SOCRATIC_DATA_PATH=~/.socratic-tuner
+```
+
 ## Development
 
 ```bash
