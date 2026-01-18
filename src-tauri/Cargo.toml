@@ -1,0 +1,42 @@
+[package]
+name = "socratic-tuner"
+version = "0.1.0"
+description = "Socratic Finetuning Desktop Application"
+authors = ["Eigen Project"]
+edition = "2021"
+
+[lib]
+name = "socratic_tuner_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "socratic-tuner"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.31", features = ["bundled"] }
+tokio = { version = "1", features = ["full"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+reqwest = { version = "0.11", features = ["json", "stream", "blocking"] }
+futures = "0.3"
+tokio-stream = "0.1"
+safetensors = "0.7"
+sysinfo = "0.32"
+bytemuck = "1"
+lazy_static = "1.4"
+
+[dev-dependencies]
+tempfile = "3"
+rand = "0.8"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

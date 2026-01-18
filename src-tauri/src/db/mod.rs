@@ -1,0 +1,380 @@
+//! Database module for experiment tracking
+//!
+//! Tracks experiments, discourses, signals, and adapters using SQLite.
+
+use rusqlite::{Connection, Result, params};
+use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
+/// Signal data for a single token during generation
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TokenSignal {
+    pub token_idx: i32,
+    pub gaba_score: f64,
+    pub dopamine_score: f64,
+    pub ne_score: f64,
+    pub glutamate_score: f64,
+    pub ach_score: f64,
+}
+
+/// Aggregated signals for a turn
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TurnSignals {
+    pub turn_idx: i32,
+    pub gaba_mean: f64,
+    pub dopamine_peak: f64,
+    pub ne_mean: f64,
+    pub ach_peak: f64,
+    pub glutamate_mean: f64,
+    pub serotonin_score: f64,
+    pub consolidation_weight: f64,
+}
+
+/// Experiment record
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Experiment {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub experiment_type: String,  // e.g., "V7_EXP_21", "V7_EXP_22"
+    pub status: String,           // pending, running, completed, failed
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub config: String,           // JSON config
+    pub results: Option<String>,  // JSON results
+}
+
+/// Discourse (conversation session)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Discourse {
+    pub id: String,
+    pub experiment_id: Option<String>,
+    pub name: String,
+    pub created_at: DateTime<Utc>,
+    pub total_turns: i32,
+    pub total_delta: f64,
+    pub adapter_path: Option<String>,
+    pub cache_path: Option<String>,
+}
+
+/// Turn within a discourse
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Turn {
+    pub id: String,
+    pub discourse_id: String,
+    pub turn_idx: i32,
+    pub user_prompt: String,
+    pub model_response: String,
+    pub signals: TurnSignals,
+    pub layer_distribution: String,  // JSON array of percentages
+    pub delta: f64,
+    pub created_at: DateTime<Utc>,
+}
+
+/// LoRA adapter record
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Adapter {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub discourse_id: Option<String>,
+    pub parent_id: Option<String>,
+    pub turn_count: i32,
+    pub total_delta: f64,
+    pub created_at: DateTime<Utc>,
+    pub notes: Option<String>,
+}
+
+/// Database manager
+pub struct Database {
+    conn: Connection,
+}
+
+impl Database {
+    /// Create a new database connection
+    pub fn new(path: &str) -> Result<Self> {
+        let conn = Connection::open(path)?;
+        let db = Self { conn };
+        db.init_tables()?;
+        Ok(db)
+    }
+
+    /// Initialize database tables
+    fn init_tables(&self) -> Result<()> {
+        self.conn.execute_batch(r#"
+            CREATE TABLE IF NOT EXISTS experiments (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT,
+                experiment_type TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                config TEXT,
+                results TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS discourses (
+                id TEXT PRIMARY KEY,
+                experiment_id TEXT REFERENCES experiments(id),
+                name TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                total_turns INTEGER DEFAULT 0,
+                total_delta REAL DEFAULT 0.0,
+                adapter_path TEXT,
+                cache_path TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS turns (
+                id TEXT PRIMARY KEY,
+                discourse_id TEXT NOT NULL REFERENCES discourses(id),
+                turn_idx INTEGER NOT NULL,
+                user_prompt TEXT,
+                model_response TEXT,
+                gaba_mean REAL,
+                dopamine_peak REAL,
+                ne_mean REAL,
+                ach_peak REAL,
+                glutamate_mean REAL,
+                serotonin_score REAL,
+                consolidation_weight REAL,
+                layer_distribution TEXT,
+                delta REAL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS adapters (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                path TEXT NOT NULL,
+                discourse_id TEXT REFERENCES discourses(id),
+                parent_id TEXT REFERENCES adapters(id),
+                turn_count INTEGER DEFAULT 0,
+                total_delta REAL DEFAULT 0.0,
+                created_at TEXT NOT NULL,
+                notes TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_turns_discourse ON turns(discourse_id);
+            CREATE INDEX IF NOT EXISTS idx_discourses_experiment ON discourses(experiment_id);
+        "#)?;
+        Ok(())
+    }
+
+    // === Experiment CRUD ===
+
+    pub fn create_experiment(&self, name: &str, description: &str, exp_type: &str, config: &str) -> Result<Experiment> {
+        let id = Uuid::new_v4().to_string();
+        let now = Utc::now();
+
+        self.conn.execute(
+            "INSERT INTO experiments (id, name, description, experiment_type, status, created_at, updated_at, config)
+             VALUES (?1, ?2, ?3, ?4, 'pending', ?5, ?5, ?6)",
+            params![id, name, description, exp_type, now.to_rfc3339(), config],
+        )?;
+
+        Ok(Experiment {
+            id,
+            name: name.to_string(),
+            description: description.to_string(),
+            experiment_type: exp_type.to_string(),
+            status: "pending".to_string(),
+            created_at: now,
+            updated_at: now,
+            config: config.to_string(),
+            results: None,
+        })
+    }
+
+    pub fn get_experiments(&self) -> Result<Vec<Experiment>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, description, experiment_type, status, created_at, updated_at, config, results
+             FROM experiments ORDER BY created_at DESC"
+        )?;
+
+        let experiments = stmt.query_map([], |row| {
+            Ok(Experiment {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                description: row.get(2)?,
+                experiment_type: row.get(3)?,
+                status: row.get(4)?,
+                created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(5)?).unwrap().into(),
+                updated_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(6)?).unwrap().into(),
+                config: row.get(7)?,
+                results: row.get(8)?,
+            })
+        })?.collect::<Result<Vec<_>>>()?;
+
+        Ok(experiments)
+    }
+
+    pub fn update_experiment_status(&self, id: &str, status: &str, results: Option<&str>) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+        self.conn.execute(
+            "UPDATE experiments SET status = ?1, updated_at = ?2, results = ?3 WHERE id = ?4",
+            params![status, now, results, id],
+        )?;
+        Ok(())
+    }
+
+    // === Discourse CRUD ===
+
+    pub fn create_discourse(&self, name: &str, experiment_id: Option<&str>) -> Result<Discourse> {
+        let id = Uuid::new_v4().to_string();
+        let now = Utc::now();
+
+        self.conn.execute(
+            "INSERT INTO discourses (id, experiment_id, name, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![id, experiment_id, name, now.to_rfc3339()],
+        )?;
+
+        Ok(Discourse {
+            id,
+            experiment_id: experiment_id.map(|s| s.to_string()),
+            name: name.to_string(),
+            created_at: now,
+            total_turns: 0,
+            total_delta: 0.0,
+            adapter_path: None,
+            cache_path: None,
+        })
+    }
+
+    pub fn get_discourses(&self) -> Result<Vec<Discourse>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, experiment_id, name, created_at, total_turns, total_delta, adapter_path, cache_path
+             FROM discourses ORDER BY created_at DESC"
+        )?;
+
+        let discourses = stmt.query_map([], |row| {
+            Ok(Discourse {
+                id: row.get(0)?,
+                experiment_id: row.get(1)?,
+                name: row.get(2)?,
+                created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(3)?).unwrap().into(),
+                total_turns: row.get(4)?,
+                total_delta: row.get(5)?,
+                adapter_path: row.get(6)?,
+                cache_path: row.get(7)?,
+            })
+        })?.collect::<Result<Vec<_>>>()?;
+
+        Ok(discourses)
+    }
+
+    pub fn update_discourse(&self, id: &str, total_turns: i32, total_delta: f64, adapter_path: Option<&str>, cache_path: Option<&str>) -> Result<()> {
+        self.conn.execute(
+            "UPDATE discourses SET total_turns = ?1, total_delta = ?2, adapter_path = ?3, cache_path = ?4 WHERE id = ?5",
+            params![total_turns, total_delta, adapter_path, cache_path, id],
+        )?;
+        Ok(())
+    }
+
+    // === Turn CRUD ===
+
+    pub fn add_turn(&self, discourse_id: &str, turn_idx: i32, user_prompt: &str, model_response: &str,
+                   signals: &TurnSignals, layer_distribution: &str, delta: f64) -> Result<String> {
+        let id = Uuid::new_v4().to_string();
+        let now = Utc::now();
+
+        self.conn.execute(
+            "INSERT INTO turns (id, discourse_id, turn_idx, user_prompt, model_response,
+             gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
+             consolidation_weight, layer_distribution, delta, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+            params![
+                id, discourse_id, turn_idx, user_prompt, model_response,
+                signals.gaba_mean, signals.dopamine_peak, signals.ne_mean, signals.ach_peak,
+                signals.glutamate_mean, signals.serotonin_score, signals.consolidation_weight,
+                layer_distribution, delta, now.to_rfc3339()
+            ],
+        )?;
+
+        Ok(id)
+    }
+
+    pub fn get_turns(&self, discourse_id: &str) -> Result<Vec<Turn>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, discourse_id, turn_idx, user_prompt, model_response,
+             gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
+             consolidation_weight, layer_distribution, delta, created_at
+             FROM turns WHERE discourse_id = ?1 ORDER BY turn_idx"
+        )?;
+
+        let turns = stmt.query_map([discourse_id], |row| {
+            Ok(Turn {
+                id: row.get(0)?,
+                discourse_id: row.get(1)?,
+                turn_idx: row.get(2)?,
+                user_prompt: row.get(3)?,
+                model_response: row.get(4)?,
+                signals: TurnSignals {
+                    turn_idx: row.get(2)?,
+                    gaba_mean: row.get(5)?,
+                    dopamine_peak: row.get(6)?,
+                    ne_mean: row.get(7)?,
+                    ach_peak: row.get(8)?,
+                    glutamate_mean: row.get(9)?,
+                    serotonin_score: row.get(10)?,
+                    consolidation_weight: row.get(11)?,
+                },
+                layer_distribution: row.get(12)?,
+                delta: row.get(13)?,
+                created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?).unwrap().into(),
+            })
+        })?.collect::<Result<Vec<_>>>()?;
+
+        Ok(turns)
+    }
+
+    // === Adapter CRUD ===
+
+    pub fn create_adapter(&self, name: &str, path: &str, discourse_id: Option<&str>, parent_id: Option<&str>,
+                         turn_count: i32, total_delta: f64, notes: Option<&str>) -> Result<Adapter> {
+        let id = Uuid::new_v4().to_string();
+        let now = Utc::now();
+
+        self.conn.execute(
+            "INSERT INTO adapters (id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![id, name, path, discourse_id, parent_id, turn_count, total_delta, now.to_rfc3339(), notes],
+        )?;
+
+        Ok(Adapter {
+            id,
+            name: name.to_string(),
+            path: path.to_string(),
+            discourse_id: discourse_id.map(|s| s.to_string()),
+            parent_id: parent_id.map(|s| s.to_string()),
+            turn_count,
+            total_delta,
+            created_at: now,
+            notes: notes.map(|s| s.to_string()),
+        })
+    }
+
+    pub fn get_adapters(&self) -> Result<Vec<Adapter>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes
+             FROM adapters ORDER BY created_at DESC"
+        )?;
+
+        let adapters = stmt.query_map([], |row| {
+            Ok(Adapter {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                path: row.get(2)?,
+                discourse_id: row.get(3)?,
+                parent_id: row.get(4)?,
+                turn_count: row.get(5)?,
+                total_delta: row.get(6)?,
+                created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(7)?).unwrap().into(),
+                notes: row.get(8)?,
+            })
+        })?.collect::<Result<Vec<_>>>()?;
+
+        Ok(adapters)
+    }
+}

@@ -1,0 +1,582 @@
+<script>
+  /**
+   * Socratic Tuner - Main Application
+   *
+   * A desktop application for Socratic finetuning of LLMs
+   * with real-time neurotransmitter signal visualization.
+   */
+
+  import { onMount } from 'svelte';
+  import {
+    currentView, activeDiscourse, activeExperiment,
+    pythonStatus, notifications, totalTurns, totalDelta
+  } from './lib/stores.js';
+  import { getPythonStatus, startPythonBackend, stopPythonBackend } from './lib/api.js';
+  import { NEUROTRANSMITTERS } from './lib/neurotransmitters.js';
+  import { MODELS, DEFAULT_MODEL } from './lib/models.js';
+
+  import SignalMonitor from './components/SignalMonitor.svelte';
+  import DiscourseRunner from './components/DiscourseRunner.svelte';
+  import ExperimentPanel from './components/ExperimentPanel.svelte';
+  import DocumentViewer from './components/DocumentViewer.svelte';
+  import AdapterManager from './components/AdapterManager.svelte';
+  import LayerHeatmap from './components/LayerHeatmap.svelte';
+  import ModelSelector from './components/ModelSelector.svelte';
+  import Encyclopedia from './components/Encyclopedia.svelte';
+  import TopicsExplorer from './components/TopicsExplorer.svelte';
+  import PromptLibrary from './components/PromptLibrary.svelte';
+  import ControlPanel from './components/ControlPanel.svelte';
+  import TrainingReports from './components/TrainingReports.svelte';
+  import InferenceMonitor from './components/InferenceMonitor.svelte';
+  import TransformerVisuals from './components/TransformerVisuals.svelte';
+  import LearningDiscourses from './components/LearningDiscourses.svelte';
+  import ServerControl from './components/ServerControl.svelte';
+
+  let sidebarCollapsed = false;
+  let selectedModel = DEFAULT_MODEL;
+
+  // Expanded navigation with all tabs
+  const views = [
+    { id: 'server', name: 'Server', icon: '🖥️', section: 'Setup' },
+    { id: 'control', name: 'Control', icon: '🎛️', section: 'Setup' },
+    { id: 'models', name: 'Models', icon: '🤖', section: 'Setup' },
+    { id: 'topics', name: 'Topics', icon: '💡', section: 'Setup' },
+    { id: 'prompts', name: 'Prompts', icon: '📝', section: 'Setup' },
+    { id: 'discourse', name: 'Discourse', icon: '💬', section: 'Run' },
+    { id: 'experiments', name: 'Experiments', icon: '🧪', section: 'Run' },
+    { id: 'learning', name: 'Learning', icon: '🎓', section: 'Reference' },
+    { id: 'documents', name: 'Documents', icon: '📄', section: 'Reference' },
+    { id: 'encyclopedia', name: 'Encyclopedia', icon: '📚', section: 'Reference' },
+    { id: 'visuals', name: 'Visuals', icon: '🔮', section: 'Reference' },
+    { id: 'adapters', name: 'Adapters', icon: '💾', section: 'Output' },
+    { id: 'reports', name: 'Reports', icon: '📊', section: 'Output' }
+  ];
+
+  // Group views by section
+  $: groupedViews = views.reduce((acc, view) => {
+    if (!acc[view.section]) acc[view.section] = [];
+    acc[view.section].push(view);
+    return acc;
+  }, {});
+
+  onMount(async () => {
+    try {
+      const status = await getPythonStatus();
+      pythonStatus.set(status);
+    } catch (e) {
+      console.warn('Could not get Python status:', e);
+    }
+  });
+
+  async function togglePython() {
+    if ($pythonStatus === 'ready' || $pythonStatus === 'starting') {
+      await stopPythonBackend();
+      pythonStatus.set('stopped');
+    } else {
+      await startPythonBackend();
+      pythonStatus.set('starting');
+      const interval = setInterval(async () => {
+        const status = await getPythonStatus();
+        pythonStatus.set(status);
+        if (status === 'ready' || status === 'error') {
+          clearInterval(interval);
+        }
+      }, 1000);
+    }
+  }
+
+  function getStatusColor(status) {
+    switch (status) {
+      case 'ready': return '#4a9';
+      case 'starting': return '#fa0';
+      case 'error': return '#f44';
+      default: return '#666';
+    }
+  }
+
+  function handleModelSelect(modelId) {
+    selectedModel = modelId;
+  }
+
+  function handleTopicSelect(event) {
+    // Switch to discourse when topic selected
+    currentView.set('discourse');
+  }
+
+  function handlePromptUse(event) {
+    // Switch to discourse when prompt used
+    currentView.set('discourse');
+  }
+</script>
+
+<main class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" class:collapsed={sidebarCollapsed}>
+    <div class="logo">
+      <span class="icon">🧠</span>
+      {#if !sidebarCollapsed}
+        <span class="title">Socratic Tuner</span>
+      {/if}
+    </div>
+
+    <!-- Model indicator -->
+    {#if !sidebarCollapsed}
+      <div class="model-indicator" style="border-color: {MODELS[selectedModel]?.color}">
+        <span class="model-name">{MODELS[selectedModel]?.name}</span>
+        <span class="model-layers">{MODELS[selectedModel]?.architecture.layers} layers</span>
+      </div>
+    {/if}
+
+    <nav class="nav">
+      {#each Object.entries(groupedViews) as [section, sectionViews]}
+        <div class="nav-section">
+          {#if !sidebarCollapsed}
+            <span class="section-label">{section}</span>
+          {/if}
+          {#each sectionViews as view}
+            <button
+              class="nav-item"
+              class:active={$currentView === view.id}
+              on:click={() => currentView.set(view.id)}
+              title={view.name}
+            >
+              <span class="nav-icon">{view.icon}</span>
+              {#if !sidebarCollapsed}
+                <span class="nav-label">{view.name}</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      {/each}
+    </nav>
+
+    <div class="sidebar-footer">
+      <!-- Python status -->
+      <div class="status-item">
+        <span class="status-dot" style="background: {getStatusColor($pythonStatus)}"></span>
+        {#if !sidebarCollapsed}
+          <span class="status-label">Backend: {$pythonStatus}</span>
+          <button class="status-btn" on:click={togglePython}>
+            {$pythonStatus === 'ready' ? 'Stop' : 'Start'}
+          </button>
+        {/if}
+      </div>
+
+      <!-- Session stats -->
+      {#if !sidebarCollapsed}
+        <div class="session-stats">
+          <div class="stat">
+            <span class="value">{$totalTurns}</span>
+            <span class="label">Turns</span>
+          </div>
+          <div class="stat">
+            <span class="value">{$totalDelta.toFixed(4)}</span>
+            <span class="label">Delta</span>
+          </div>
+        </div>
+      {/if}
+
+      <button class="collapse-btn" on:click={() => sidebarCollapsed = !sidebarCollapsed}>
+        {sidebarCollapsed ? '>' : '<'}
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main content area -->
+  <div class="main">
+    <!-- Top bar with signal monitor (only show on certain views) -->
+    {#if ['discourse', 'experiments'].includes($currentView)}
+      <header class="topbar">
+        <SignalMonitor width={750} height={140} mode="oscilloscope" />
+
+        <div class="quick-stats">
+          {#each Object.entries(NEUROTRANSMITTERS).slice(0, 4) as [key, nt]}
+            <div class="quick-stat" style="border-color: {nt.color}">
+              <span class="icon">{nt.icon}</span>
+              <span class="name">{nt.shortName}</span>
+            </div>
+          {/each}
+        </div>
+      </header>
+    {/if}
+
+    <!-- Content area -->
+    <div class="content" class:full-height={!['discourse', 'experiments'].includes($currentView)}>
+      {#if $currentView === 'server'}
+        <ServerControl />
+
+      {:else if $currentView === 'control'}
+        <ControlPanel
+          on:openAdapters={() => currentView.set('adapters')}
+          on:openExperiments={() => currentView.set('experiments')}
+          on:goToServer={() => currentView.set('server')}
+        />
+
+      {:else if $currentView === 'models'}
+        <ModelSelector onSelect={handleModelSelect} />
+
+      {:else if $currentView === 'topics'}
+        <TopicsExplorer on:select={handleTopicSelect} on:start={handleTopicSelect} />
+
+      {:else if $currentView === 'prompts'}
+        <PromptLibrary on:use={handlePromptUse} />
+
+      {:else if $currentView === 'discourse'}
+        <div class="layout-split">
+          <div class="panel-main">
+            <DiscourseRunner height={500} />
+          </div>
+          <div class="panel-side">
+            <LayerHeatmap width={350} />
+          </div>
+        </div>
+
+      {:else if $currentView === 'experiments'}
+        <ExperimentPanel />
+
+      {:else if $currentView === 'learning'}
+        <LearningDiscourses />
+
+      {:else if $currentView === 'documents'}
+        <DocumentViewer />
+
+      {:else if $currentView === 'encyclopedia'}
+        <Encyclopedia />
+
+      {:else if $currentView === 'visuals'}
+        <TransformerVisuals />
+
+      {:else if $currentView === 'adapters'}
+        <AdapterManager />
+
+      {:else if $currentView === 'reports'}
+        <TrainingReports />
+      {/if}
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="notifications">
+    {#each $notifications as notif (notif.id)}
+      <div class="notification {notif.type}">
+        {notif.message}
+      </div>
+    {/each}
+  </div>
+</main>
+
+<style>
+  :global(*) {
+    box-sizing: border-box;
+  }
+
+  :global(body) {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #08080c;
+    color: #ccc;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    background: #0d0d12;
+    border-right: 1px solid #1a1a24;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s;
+  }
+
+  .sidebar.collapsed {
+    width: 60px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid #1a1a24;
+  }
+
+  .logo .icon {
+    font-size: 24px;
+  }
+
+  .logo .title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  /* Model indicator */
+  .model-indicator {
+    margin: 12px;
+    padding: 10px 12px;
+    background: rgba(74, 153, 153, 0.1);
+    border-radius: 6px;
+    border-left: 3px solid;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .model-indicator .model-name {
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff;
+  }
+
+  .model-indicator .model-layers {
+    font-size: 10px;
+    color: #888;
+  }
+
+  .nav {
+    flex: 1;
+    padding: 8px;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    margin-bottom: 16px;
+  }
+
+  .section-label {
+    display: block;
+    font-size: 10px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 12px;
+    margin-bottom: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ccc;
+  }
+
+  .nav-item.active {
+    background: rgba(74, 153, 153, 0.15);
+    color: #4a9;
+  }
+
+  .nav-icon {
+    font-size: 16px;
+  }
+
+  .nav-label {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid #1a1a24;
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .status-label {
+    font-size: 11px;
+    color: #888;
+    flex: 1;
+  }
+
+  .status-btn {
+    font-size: 10px;
+    padding: 2px 8px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 3px;
+    color: #888;
+    cursor: pointer;
+  }
+
+  .session-stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+
+  .session-stats .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .session-stats .value {
+    font-size: 14px;
+    font-weight: bold;
+    color: #4a9;
+    font-family: monospace;
+  }
+
+  .session-stats .label {
+    font-size: 9px;
+    color: #666;
+    text-transform: uppercase;
+  }
+
+  .collapse-btn {
+    width: 100%;
+    padding: 6px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 4px;
+    color: #888;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  /* Main area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    display: flex;
+    gap: 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #1a1a24;
+    background: #0a0a0f;
+  }
+
+  .quick-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .quick-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 4px;
+    border-left: 3px solid;
+    font-size: 10px;
+  }
+
+  .quick-stat .icon {
+    font-size: 12px;
+  }
+
+  .quick-stat .name {
+    color: #888;
+    font-weight: bold;
+  }
+
+  .content {
+    flex: 1;
+    padding: 16px;
+    overflow: auto;
+  }
+
+  .content.full-height {
+    padding: 0;
+  }
+
+  .layout-split {
+    display: flex;
+    gap: 16px;
+    height: 100%;
+  }
+
+  .panel-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-side {
+    width: 380px;
+    flex-shrink: 0;
+  }
+
+  /* Notifications */
+  .notifications {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1000;
+  }
+
+  .notification {
+    padding: 12px 20px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 8px;
+    font-size: 13px;
+    animation: slideIn 0.2s ease;
+  }
+
+  .notification.success {
+    border-color: #4a9;
+    background: rgba(74, 153, 153, 0.1);
+  }
+
+  .notification.error {
+    border-color: #f44;
+    background: rgba(244, 68, 68, 0.1);
+  }
+
+  .notification.warning {
+    border-color: #fa0;
+    background: rgba(255, 160, 0, 0.1);
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateX(100px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+</style>

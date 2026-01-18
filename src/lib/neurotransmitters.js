@@ -1,0 +1,315 @@
+/**
+ * Neurotransmitter definitions and color schemes
+ *
+ * Based on V7 research:
+ * - Dopamine: Insight, reward, improvement trajectory
+ * - GABA: Clarity, inhibition, consolidation
+ * - Norepinephrine: Focus, efficiency, noise filtering
+ * - Acetylcholine: Learning mode, attention, retrieval
+ * - Serotonin: Stability, sustained coherence
+ * - Glutamate: Raw activation, firing magnitude
+ */
+
+export const NEUROTRANSMITTERS = {
+  dopamine: {
+    name: 'Dopamine',
+    shortName: 'DA',
+    color: '#FFD700',        // Gold
+    colorRGB: [255, 215, 0],
+    bgColor: 'rgba(255, 215, 0, 0.15)',
+    description: 'Insight spike, improvement trajectory, reward prediction error',
+    biology: 'Motivation, wanting, reward prediction error',
+    implementation: 'da = fire[t] - fire[t-1]',
+    phase: 'Evaluation',
+    icon: '⚡'
+  },
+
+  gaba: {
+    name: 'GABA',
+    shortName: 'GABA',
+    color: '#4169E1',        // Royal Blue
+    colorRGB: [65, 105, 225],
+    bgColor: 'rgba(65, 105, 225, 0.15)',
+    description: 'Clarity, calm, inhibition, not overfiring',
+    biology: 'Raises threshold, prevents over-excitation',
+    implementation: '1.0 / (1.0 + entropy + variance)',
+    phase: 'Consolidation',
+    icon: '🌊'
+  },
+
+  ne: {
+    name: 'Norepinephrine',
+    shortName: 'NE',
+    color: '#DC143C',        // Crimson
+    colorRGB: [220, 20, 60],
+    bgColor: 'rgba(220, 20, 60, 0.15)',
+    description: 'Focus, efficiency, noise filtering, directness',
+    biology: 'Alertness, signal clarity',
+    implementation: '|fire - baseline|',
+    phase: 'Encoding',
+    icon: '🎯'
+  },
+
+  ach: {
+    name: 'Acetylcholine',
+    shortName: 'ACh',
+    color: '#32CD32',        // Lime Green
+    colorRGB: [50, 205, 50],
+    bgColor: 'rgba(50, 205, 50, 0.15)',
+    description: 'Learning mode, attention to context, retrieval',
+    biology: 'Focus, memory consolidation',
+    implementation: 'distant_attention / recent_attention',
+    phase: 'Encoding',
+    icon: '🧠'
+  },
+
+  serotonin: {
+    name: 'Serotonin',
+    shortName: '5-HT',
+    color: '#9370DB',        // Medium Purple
+    colorRGB: [147, 112, 219],
+    bgColor: 'rgba(147, 112, 219, 0.15)',
+    description: 'Sustained coherence, patience, stability',
+    biology: 'Mood regulation, stability',
+    implementation: '1.0 / (1.0 + variance(gaba))',
+    phase: 'Gate',
+    icon: '☯️'
+  },
+
+  glutamate: {
+    name: 'Glutamate',
+    shortName: 'GLU',
+    color: '#FFFFFF',        // White
+    colorRGB: [255, 255, 255],
+    bgColor: 'rgba(255, 255, 255, 0.15)',
+    description: 'Raw activation, firing magnitude',
+    biology: 'Primary excitatory signal',
+    implementation: 'mean(|KV values|)',
+    phase: 'Encoding',
+    icon: '✨'
+  }
+};
+
+/**
+ * Learning phases from the three-phase model
+ */
+export const LEARNING_PHASES = {
+  encoding: {
+    name: 'Encoding',
+    description: 'Patterns form in KV cache, weights are plastic',
+    dominant: ['glutamate', 'ach'],
+    active: ['ne', 'dopamine'],
+    suppressed: ['gaba'],
+    color: '#FF6B6B'
+  },
+  evaluation: {
+    name: 'Evaluation',
+    description: 'Which patterns were improving? Mark for consolidation',
+    dominant: ['dopamine'],
+    active: ['ne', 'serotonin'],
+    suppressed: [],
+    color: '#FFD93D'
+  },
+  consolidation: {
+    name: 'Consolidation',
+    description: 'Plasticity decreases, patterns freeze into weights',
+    dominant: ['gaba'],
+    active: ['serotonin'],
+    suppressed: ['glutamate'],
+    color: '#6BCB77'
+  }
+};
+
+/**
+ * Get color with opacity
+ */
+export function getColorWithOpacity(nt, opacity) {
+  const { colorRGB } = NEUROTRANSMITTERS[nt];
+  return `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, ${opacity})`;
+}
+
+/**
+ * Get gradient for signal strength visualization
+ */
+export function getSignalGradient(nt, value) {
+  const { colorRGB } = NEUROTRANSMITTERS[nt];
+  const intensity = Math.min(1, Math.max(0, value));
+  return `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, ${0.3 + intensity * 0.7})`;
+}
+
+/**
+ * Format signal value for display
+ */
+export function formatSignalValue(value, precision = 3) {
+  return value.toFixed(precision);
+}
+
+/**
+ * Get signal status text
+ */
+export function getSignalStatus(nt, value) {
+  const thresholds = {
+    dopamine: { low: 0.2, high: 0.5 },
+    gaba: { low: 0.4, high: 0.7 },
+    ne: { low: 0.3, high: 0.6 },
+    ach: { low: 0.3, high: 0.6 },
+    serotonin: { low: 0.4, high: 0.7 },
+    glutamate: { low: 0.3, high: 0.6 }
+  };
+
+  const { low, high } = thresholds[nt];
+
+  if (value < low) return 'Low';
+  if (value > high) return 'High';
+  return 'Normal';
+}
+
+/**
+ * V8 Neurotransmitter Zone Mappings (per-head architecture)
+ * Based on V8_CONCEPT_BOUNDARY_LEARNING.md
+ */
+export const V8_ZONES = {
+  glu: {
+    name: 'Glutamate Zone',
+    layers: [0, 10],
+    system: 'Base Activation',
+    color: '#32CD32',
+    icon: '✨',
+    computation: 'sum(activation[0:10]) - base firing'
+  },
+  gaba: {
+    name: 'GABA Zone',
+    layers: [10, 20],
+    system: 'Inhibition/Filtering',
+    color: '#4169E1',
+    icon: '🌊',
+    computation: 'delta(activation[10:20]) - NEGATIVE = filtering worked'
+  },
+  ach: {
+    name: 'Acetylcholine Zone',
+    layers: [20, 50],
+    system: 'Focus/Attention',
+    color: '#FFD700',
+    icon: '🧠',
+    computation: 'attention_entropy[20:50] - low entropy = focused'
+  },
+  ne: {
+    name: 'Norepinephrine Zone',
+    layers: [50, 70],
+    system: 'Signal Amplification',
+    color: '#DC143C',
+    icon: '🎯',
+    computation: 'peak(activation[50:70]) - signal strength'
+  },
+  da: {
+    name: 'Dopamine Zone',
+    layers: [70, 80],
+    system: 'Reward/Metacognition',
+    color: '#9370DB',
+    icon: '⚡',
+    computation: 'delta(activation[70:80]) - metacognitive shift'
+  }
+};
+
+/**
+ * Get zone color for layer
+ */
+export function getZoneColorForLayer(layer) {
+  if (layer < 10) return V8_ZONES.glu.color;
+  if (layer < 20) return V8_ZONES.gaba.color;
+  if (layer < 50) return V8_ZONES.ach.color;
+  if (layer < 70) return V8_ZONES.ne.color;
+  return V8_ZONES.da.color;
+}
+
+/**
+ * Get zone name for layer
+ */
+export function getZoneForLayer(layer) {
+  if (layer < 10) return 'glu';
+  if (layer < 20) return 'gaba';
+  if (layer < 50) return 'ach';
+  if (layer < 70) return 'ne';
+  return 'da';
+}
+
+/**
+ * Speculative decoding signals
+ *
+ * These are learning signals derived from draft/target model mismatch.
+ * The rejection pattern IS the dopamine-like surprise signal.
+ */
+export const SPECULATIVE_SIGNALS = {
+  rejection_rate: {
+    name: 'Rejection Rate',
+    shortName: 'RR',
+    color: '#FF6B6B',
+    colorRGB: [255, 107, 107],
+    bgColor: 'rgba(255, 107, 107, 0.15)',
+    description: 'Fraction of draft tokens rejected by target model',
+    interpretation: 'High rejection rate = many corrections needed = high learning signal',
+    biology: 'Prediction error detection',
+    implementation: '1 - acceptance_rate',
+    phase: 'Evaluation',
+    icon: '❌'
+  },
+
+  kl_divergence: {
+    name: 'KL Divergence',
+    shortName: 'KL',
+    color: '#FFD700',  // Gold - same as dopamine
+    colorRGB: [255, 215, 0],
+    bgColor: 'rgba(255, 215, 0, 0.15)',
+    description: 'Probability mismatch between draft and target predictions',
+    interpretation: 'High KL = draft was very wrong = strong learning signal',
+    biology: 'Dopamine-like surprise signal (prediction error magnitude)',
+    implementation: 'D_KL(draft || target) = sum(target * log(target / draft))',
+    phase: 'Evaluation',
+    icon: '📊'
+  },
+
+  acceptance_streak: {
+    name: 'Acceptance Streak',
+    shortName: 'AS',
+    color: '#4169E1',  // Royal Blue - like GABA
+    colorRGB: [65, 105, 225],
+    bgColor: 'rgba(65, 105, 225, 0.15)',
+    description: 'Longest sequence of consecutively accepted tokens',
+    interpretation: 'High streak = model is confident and stable',
+    biology: 'Serotonin-like stability signal',
+    implementation: 'max(consecutive_accepts)',
+    phase: 'Gate',
+    icon: '✓'
+  },
+
+  confidence_delta: {
+    name: 'Confidence Delta',
+    shortName: 'Δ',
+    color: '#32CD32',  // Lime Green
+    colorRGB: [50, 205, 50],
+    bgColor: 'rgba(50, 205, 50, 0.15)',
+    description: 'Difference between target and draft model confidence',
+    interpretation: 'Positive = target more confident than draft',
+    biology: 'Certainty gradient',
+    implementation: 'mean(target_confidence - draft_confidence)',
+    phase: 'Evaluation',
+    icon: '📈'
+  }
+};
+
+/**
+ * Get color with opacity for speculative signals
+ */
+export function getSpeculativeColorWithOpacity(signal, opacity) {
+  const { colorRGB } = SPECULATIVE_SIGNALS[signal];
+  return `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, ${opacity})`;
+}
+
+/**
+ * Get gradient for speculative signal strength
+ */
+export function getSpeculativeGradient(signal, value) {
+  const { colorRGB } = SPECULATIVE_SIGNALS[signal];
+  const intensity = Math.min(1, Math.max(0, value));
+  return `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, ${0.3 + intensity * 0.7})`;
+}
