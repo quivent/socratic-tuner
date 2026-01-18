@@ -13,7 +13,7 @@
 
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
-  import { currentSignals, signalHistory, isGenerating } from '../lib/stores.js';
+  import { currentSignals, signalHistory, isGenerating, streamingActive, currentGenerationSignals } from '../lib/stores.js';
   import { NEUROTRANSMITTERS, SPECULATIVE_SIGNALS, getSignalGradient, formatSignalValue, getSignalStatus, getSpeculativeGradient } from '../lib/neurotransmitters.js';
 
   export let width = 800;
@@ -116,26 +116,67 @@
     if (showLabels) {
       drawLabels();
     }
+
+    // Draw GABA gate indicator overlay
+    drawGabaGateIndicator();
   }
 
   function drawGrid() {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    const trackHeight = height / signalOrder.length;
+
+    // Major grid lines (darker)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = 1;
 
-    // Vertical lines
-    for (let x = 0; x < width; x += 50) {
+    // Vertical major lines every 100px
+    for (let x = 0; x < width; x += 100) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
       ctx.stroke();
     }
 
-    // Horizontal lines
-    for (let y = 0; y < height; y += 30) {
+    // Horizontal lines at track boundaries
+    for (let i = 0; i <= signalOrder.length; i++) {
+      const y = i * trackHeight;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
       ctx.stroke();
+    }
+
+    // Minor grid lines (lighter)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+
+    // Vertical minor lines every 25px
+    for (let x = 25; x < width; x += 25) {
+      if (x % 100 !== 0) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+    }
+
+    // Horizontal center lines for each track
+    for (let i = 0; i < signalOrder.length; i++) {
+      const y = i * trackHeight + trackHeight / 2;
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Scale markers on the left
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.font = '8px monospace';
+    for (let i = 0; i < signalOrder.length; i++) {
+      const y = i * trackHeight;
+      ctx.fillText('1.0', 2, y + 10);
+      ctx.fillText('0.5', 2, y + trackHeight / 2 + 3);
+      ctx.fillText('0.0', 2, y + trackHeight - 4);
     }
   }
 
@@ -147,13 +188,34 @@
       const { color, colorRGB } = NEUROTRANSMITTERS[nt];
       const yBase = trackIdx * trackHeight + trackHeight / 2;
 
-      // Draw signal line
+      // Draw fading trail effect
+      if (data.length > 1) {
+        for (let trailOffset = 3; trailOffset >= 1; trailOffset--) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, ${0.1 / trailOffset})`;
+          ctx.lineWidth = 3 - trailOffset;
+
+          for (let i = trailOffset; i < data.length; i++) {
+            const x = (i / maxPoints) * width;
+            const prevY = yBase - (data[i - trailOffset] * trackHeight * 0.4);
+
+            if (i === trailOffset) {
+              ctx.moveTo(x, prevY);
+            } else {
+              ctx.lineTo(x, prevY);
+            }
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Draw main signal line with smooth interpolation
       ctx.beginPath();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
 
-      // Glow effect
-      ctx.shadowBlur = 10;
+      // Enhanced glow effect
+      ctx.shadowBlur = 15;
       ctx.shadowColor = color;
 
       for (let i = 0; i < data.length; i++) {
@@ -163,7 +225,12 @@
         if (i === 0) {
           ctx.moveTo(x, y);
         } else {
-          ctx.lineTo(x, y);
+          // Use quadratic curves for smoother lines
+          const prevX = ((i - 1) / maxPoints) * width;
+          const prevY = yBase - (data[i - 1] * trackHeight * 0.4);
+          const cpX = (prevX + x) / 2;
+          const cpY = (prevY + y) / 2;
+          ctx.quadraticCurveTo(prevX, prevY, cpX, cpY);
         }
       }
 
@@ -171,6 +238,7 @@
 
       // Fill under the line with gradient
       if (data.length > 1) {
+        ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.moveTo(0, yBase);
 
@@ -184,7 +252,8 @@
         ctx.closePath();
 
         const gradient = ctx.createLinearGradient(0, yBase - trackHeight / 2, 0, yBase);
-        gradient.addColorStop(0, `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, 0.3)`);
+        gradient.addColorStop(0, `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, 0.35)`);
+        gradient.addColorStop(0.5, `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, 0.15)`);
         gradient.addColorStop(1, `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, 0.05)`);
         ctx.fillStyle = gradient;
         ctx.fill();
@@ -192,18 +261,28 @@
 
       ctx.shadowBlur = 0;
 
-      // Draw track separator
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, trackIdx * trackHeight);
-      ctx.lineTo(width, trackIdx * trackHeight);
-      ctx.stroke();
+      // Draw track label with background
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect(30, trackIdx * trackHeight + 3, 40, 14);
 
-      // Draw track label
       ctx.fillStyle = color;
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(NEUROTRANSMITTERS[nt].shortName, 5, trackIdx * trackHeight + 12);
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(NEUROTRANSMITTERS[nt].shortName, 35, trackIdx * trackHeight + 14);
+
+      // Current value indicator
+      if (data.length > 0) {
+        const currentValue = data[data.length - 1];
+        const currentY = yBase - (currentValue * trackHeight * 0.4);
+
+        // Pulsing dot
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = color;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(width - 10, currentY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
     });
   }
 
@@ -279,6 +358,41 @@
     const currentIdx = modes.indexOf(mode);
     mode = modes[(currentIdx + 1) % modes.length];
   }
+
+  // GABA gate detection
+  $: {
+    const gabaValue = signals.gaba[signals.gaba.length - 1] || 0;
+    gabaGateActive = gabaValue > 0.7; // High GABA = inhibition active
+  }
+
+  function drawGabaGateIndicator() {
+    if (!gabaGateActive) return;
+
+    // Draw border overlay
+    ctx.strokeStyle = '#4169E1';
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#4169E1';
+
+    // Animated border
+    const pulseAlpha = 0.5 + 0.3 * Math.sin(Date.now() / 500);
+    ctx.globalAlpha = pulseAlpha;
+
+    ctx.beginPath();
+    ctx.rect(2, 2, width - 4, height - 4);
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    // GABA gate label
+    ctx.fillStyle = 'rgba(65, 105, 225, 0.9)';
+    ctx.fillRect(width - 90, 5, 85, 20);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('🌊 GABA GATE', width - 85, 18);
+  }
 </script>
 
 <div class="signal-monitor" style="width: {width}px;">
@@ -297,7 +411,10 @@
           Speculative
         </button>
       {/if}
-      {#if $isGenerating}
+      {#if $streamingActive}
+        <span class="generating streaming">STREAMING</span>
+        <span class="token-count">{$currentGenerationSignals.length} tokens</span>
+      {:else if $isGenerating}
         <span class="generating">LIVE</span>
       {/if}
     </div>
@@ -422,6 +539,17 @@
     font-size: 10px;
     font-weight: bold;
     animation: pulse 1s infinite;
+  }
+
+  .generating.streaming {
+    color: #4a9;
+  }
+
+  .token-count {
+    color: #666;
+    font-size: 9px;
+    margin-left: 6px;
+    font-family: monospace;
   }
 
   @keyframes pulse {

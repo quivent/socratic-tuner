@@ -61,8 +61,8 @@ pub struct KVCache {
 #[derive(Debug, Clone, Deserialize)]
 pub struct LayerCache {
     pub layer_idx: usize,
-    pub k_cache: Vec<Vec<f32>>,  // [seq_len, hidden_dim]
-    pub v_cache: Vec<Vec<f32>>,  // [seq_len, hidden_dim]
+    pub k_cache: Vec<Vec<f32>>, // [seq_len, hidden_dim]
+    pub v_cache: Vec<Vec<f32>>, // [seq_len, hidden_dim]
 }
 
 /// Request for KV cache extraction
@@ -240,9 +240,7 @@ impl GenerationClient {
         };
 
         (0..num_tokens)
-            .map(|token_idx| {
-                self.compute_kv_signals(kv_cache, turn_idx, token_idx as i32)
-            })
+            .map(|token_idx| self.compute_kv_signals(kv_cache, turn_idx, token_idx as i32))
             .collect()
     }
 
@@ -395,11 +393,16 @@ impl GenerationClient {
         };
 
         // Simulate realistic patterns based on token position
+        // NOTE: This is a fallback - prefer using MLX-provided signals when available
         NeurotransmitterSignals {
             turn_idx,
             token_idx,
             gaba: 0.5 + 0.3 * (phase * 2.0).sin(),
-            dopamine: if token_idx % 10 == 0 { 0.8 } else { 0.2 + 0.1 * phase.sin() },
+            dopamine: if token_idx % 10 == 0 {
+                0.8
+            } else {
+                0.2 + 0.1 * phase.sin()
+            },
             ne: 0.6 + 0.2 * (phase * 1.5).cos(),
             glutamate: 0.4 + 0.3 * phase.sin(),
             ach: 0.5 + 0.2 * (phase * 3.0).cos(),
@@ -408,6 +411,72 @@ impl GenerationClient {
             perplexity: 10.0 + 5.0 * (phase * 2.0).cos(),
             attention_sparsity: 0.4 + 0.2 * phase.sin(),
         }
+    }
+
+    /// Parse token internals from MLX response to generate signals
+    fn parse_mlx_token_signals(
+        &self,
+        token_internals: &[crate::mlx::TokenInternals],
+        turn_idx: i32,
+    ) -> Vec<NeurotransmitterSignals> {
+        token_internals
+            .iter()
+            .map(|ti| {
+                // Extract zone-based neurotransmitter signals if available
+                let (glutamate, gaba, ach, ne, dopamine) = if let Some(ref zones) = ti.zone_stats {
+                    let glu = zones
+                        .iter()
+                        .find(|z| z.zone_name == "GLU")
+                        .map(|z| z.mean_abs)
+                        .unwrap_or(0.0);
+
+                    let gaba_val = zones
+                        .iter()
+                        .find(|z| z.zone_name == "GABA")
+                        .map(|z| z.delta) // Use delta for GABA
+                        .unwrap_or(0.0);
+
+                    let ach_val = zones
+                        .iter()
+                        .find(|z| z.zone_name == "ACh")
+                        .map(|z| z.mean_abs)
+                        .unwrap_or(0.0);
+
+                    let ne_val = zones
+                        .iter()
+                        .find(|z| z.zone_name == "NE")
+                        .map(|z| z.max_abs)
+                        .unwrap_or(0.0);
+
+                    let da_val = zones
+                        .iter()
+                        .find(|z| z.zone_name == "DA")
+                        .map(|z| z.delta)
+                        .unwrap_or(0.0);
+
+                    (glu, gaba_val, ach_val, ne_val, da_val)
+                } else {
+                    (0.0, 0.0, 0.0, 0.0, 0.0)
+                };
+
+                // Compute serotonin from GABA stability
+                let serotonin = 1.0 / (1.0 + gaba.abs());
+
+                NeurotransmitterSignals {
+                    turn_idx,
+                    token_idx: ti.token_idx,
+                    glutamate,
+                    gaba,
+                    ach,
+                    ne,
+                    dopamine,
+                    serotonin,
+                    entropy: ti.entropy,
+                    perplexity: ti.perplexity,
+                    attention_sparsity: 1.0 - ti.confidence, // High confidence = low sparsity
+                }
+            })
+            .collect()
     }
 }
 

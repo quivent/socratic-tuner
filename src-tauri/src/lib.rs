@@ -8,26 +8,27 @@ pub mod db;
 pub mod generation;
 pub mod mlx;
 pub mod python;
+pub mod signal_tracker;
 pub mod signals;
 pub mod speculative;
 
-use std::sync::Mutex;
 use commands::AppState;
 use db::Database;
 use mlx::MLXManager;
 use python::PythonManager;
+use signal_tracker::SignalTracker;
+use std::sync::Mutex;
 
 /// Create and configure the Tauri application
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Determine data directory for app storage
     // Uses SOCRATIC_DATA_PATH env var, or defaults to ~/.socratic-tuner
-    let data_dir = std::env::var("SOCRATIC_DATA_PATH")
-        .unwrap_or_else(|_| {
-            std::env::var("HOME")
-                .map(|h| format!("{}/.socratic-tuner", h))
-                .unwrap_or_else(|_| ".socratic-tuner".to_string())
-        });
+    let data_dir = std::env::var("SOCRATIC_DATA_PATH").unwrap_or_else(|_| {
+        std::env::var("HOME")
+            .map(|h| format!("{}/.socratic-tuner", h))
+            .unwrap_or_else(|_| ".socratic-tuner".to_string())
+    });
 
     // Initialize database
     std::fs::create_dir_all(&data_dir).expect("Failed to create data directory");
@@ -40,11 +41,15 @@ pub fn run() {
     // Initialize MLX manager
     let mlx = MLXManager::new();
 
+    // Initialize signal tracker
+    let signal_tracker = SignalTracker::new();
+
     // Create shared state
     let state = AppState {
         db: Mutex::new(db),
         python: Mutex::new(python),
         mlx: Mutex::new(mlx),
+        signal_tracker: Mutex::new(signal_tracker),
     };
 
     tauri::Builder::default()
@@ -68,6 +73,10 @@ pub fn run() {
             commands::load_adapter,
             commands::get_adapter_stats,
             commands::export_adapter,
+            commands::get_adapter_lineage,
+            commands::set_adapter_parent,
+            commands::migrate_adapter_to_safetensors,
+            commands::batch_migrate_adapters,
             // Document commands
             commands::list_research_docs,
             commands::read_document,

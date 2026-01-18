@@ -12,9 +12,10 @@
   import { createEventDispatcher } from 'svelte';
   import {
     activeDiscourse, discourseTurns, currentSignals,
-    isGenerating, generationProgress, layerDistribution
+    isGenerating, generationProgress, layerDistribution,
+    streamingTokens, currentGenerationSignals, streamingActive
   } from '../lib/stores.js';
-  import { sendPrompt, createDiscourse } from '../lib/api.js';
+  import { sendPrompt, sendPromptStreaming, createDiscourse } from '../lib/api.js';
   import { NEUROTRANSMITTERS, formatSignalValue } from '../lib/neurotransmitters.js';
 
   export let height = 600;
@@ -43,6 +44,9 @@
     inputText = '';
 
     isGenerating.set(true);
+    streamingActive.set(true);
+    streamingTokens.set('');
+    currentGenerationSignals.set([]);
     generationProgress.set(0);
 
     try {
@@ -58,51 +62,91 @@
         signals: null,
         layer_distribution: null,
         delta: 0,
-        pending: true
+        pending: true,
+        streaming: true
       };
 
       discourseTurns.update(turns => [...turns, userTurn]);
       scrollToBottom();
 
-      // Send to backend
-      const response = await sendPrompt(discourse.id, prompt, turnIdx);
+      // Handle token-by-token streaming
+      const onToken = (token, signals) => {
+        // Accumulate tokens
+        streamingTokens.update(current => current + token);
 
-      // Update turn with response
-      discourseTurns.update(turns => turns.map(t =>
-        t.id === userTurn.id
-          ? {
-              ...t,
-              id: response.turn_idx.toString(),
-              model_response: response.response,
-              signals: response.signals,
-              layer_distribution: response.layer_distribution,
-              delta: response.delta,
-              pending: false
-            }
-          : t
-      ));
+        // Add signal to real-time signals array
+        if (signals) {
+          currentGenerationSignals.update(sigs => [...sigs, signals]);
 
-      // Update current signals
-      currentSignals.set({
-        dopamine: response.signals.dopamine_peak,
-        gaba: response.signals.gaba_mean,
-        ne: response.signals.ne_mean,
-        ach: response.signals.ach_peak,
-        serotonin: response.signals.serotonin_score,
-        glutamate: response.signals.glutamate_mean
-      });
+          // Update current signal display
+          currentSignals.set({
+            dopamine: signals.dopamine,
+            gaba: signals.gaba,
+            ne: signals.ne,
+            ach: signals.ach,
+            serotonin: signals.serotonin,
+            glutamate: signals.glutamate
+          });
+        }
 
-      // Update layer distribution
-      layerDistribution.set(response.layer_distribution);
+        scrollToBottom();
+      };
 
-      dispatch('turnComplete', response);
+      const onComplete = (response) => {
+        // Update turn with complete response
+        discourseTurns.update(turns => turns.map(t =>
+          t.id === userTurn.id
+            ? {
+                ...t,
+                id: response.turn_idx.toString(),
+                model_response: response.response,
+                signals: response.signals,
+                layer_distribution: response.layer_distribution,
+                delta: response.delta,
+                pending: false,
+                streaming: false
+              }
+            : t
+        ));
+
+        // Update final aggregated signals
+        currentSignals.set({
+          dopamine: response.signals.dopamine_peak,
+          gaba: response.signals.gaba_mean,
+          ne: response.signals.ne_mean,
+          ach: response.signals.ach_peak,
+          serotonin: response.signals.serotonin_score,
+          glutamate: response.signals.glutamate_mean
+        });
+
+        // Update layer distribution
+        layerDistribution.set(response.layer_distribution);
+
+        dispatch('turnComplete', response);
+      };
+
+      const onError = (error) => {
+        console.error('Generation failed:', error);
+        // Remove pending turn
+        discourseTurns.update(turns => turns.filter(t => !t.pending));
+      };
+
+      // Use streaming API
+      await sendPromptStreaming(
+        discourse.id,
+        prompt,
+        turnIdx,
+        onToken,
+        onComplete,
+        onError
+      );
 
     } catch (error) {
-      console.error('Generation failed:', error);
-      // Remove pending turn
+      console.error('Generation setup failed:', error);
       discourseTurns.update(turns => turns.filter(t => !t.pending));
     } finally {
       isGenerating.set(false);
+      streamingActive.set(false);
       scrollToBottom();
     }
   }
@@ -164,7 +208,12 @@
           <div class="message model pending">
             <div class="avatar">A</div>
             <div class="content">
-              <span class="typing">Generating...</span>
+              {#if turn.streaming && $streamingTokens}
+                <span class="streaming-text">{$streamingTokens}</span>
+                <span class="cursor">▊</span>
+              {:else}
+                <span class="typing">Generating...</span>
+              {/if}
             </div>
           </div>
         {:else if turn.model_response}
@@ -380,9 +429,24 @@
     animation: blink 1s infinite;
   }
 
+  .streaming-text {
+    color: #ccc;
+  }
+
+  .cursor {
+    color: #4a9;
+    animation: cursorBlink 0.8s infinite;
+    margin-left: 2px;
+  }
+
   @keyframes blink {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; }
+  }
+
+  @keyframes cursorBlink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
   }
 
   .turn-signals {

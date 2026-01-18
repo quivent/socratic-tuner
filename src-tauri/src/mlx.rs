@@ -2,11 +2,11 @@
 //!
 //! Manages the MLX server process and communicates with it via HTTP.
 
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 const MLX_SERVER_PORT: u16 = 8080;
 const MLX_SERVER_HOST: &str = "127.0.0.1";
@@ -47,10 +47,10 @@ pub struct MLXModelsResponse {
 /// Memory statistics
 #[derive(Debug, Clone)]
 pub struct MemoryStats {
-    pub system_total: u64,    // MB
-    pub system_used: u64,     // MB
-    pub system_free: u64,     // MB
-    pub process_memory: u64,  // MB (MLX server process)
+    pub system_total: u64,   // MB
+    pub system_used: u64,    // MB
+    pub system_free: u64,    // MB
+    pub process_memory: u64, // MB (MLX server process)
 }
 
 /// MLX server manager
@@ -73,7 +73,9 @@ impl MLXManager {
                 .expect("Failed to create HTTP client"),
             current_model: Arc::new(Mutex::new(None)),
             adapter_weights: Arc::new(Mutex::new(None)),
-            speculative_config: Arc::new(Mutex::new(crate::speculative::SpeculativeConfig::default())),
+            speculative_config: Arc::new(Mutex::new(
+                crate::speculative::SpeculativeConfig::default(),
+            )),
             speculative_stats: Arc::new(Mutex::new(None)),
         }
     }
@@ -216,7 +218,7 @@ impl MLXManager {
 
     /// Get system memory statistics
     pub fn get_memory_stats(&self) -> MemoryStats {
-        use sysinfo::{System, Pid, ProcessesToUpdate};
+        use sysinfo::{Pid, ProcessesToUpdate, System};
 
         let mut sys = System::new_all();
         sys.refresh_all();
@@ -262,18 +264,26 @@ impl MLXManager {
     }
 
     /// Set speculative decoding configuration
-    pub fn set_speculative_config(&self, config: crate::speculative::SpeculativeConfig) -> Result<(), String> {
+    pub fn set_speculative_config(
+        &self,
+        config: crate::speculative::SpeculativeConfig,
+    ) -> Result<(), String> {
         *self.speculative_config.lock().unwrap() = config;
         Ok(())
     }
 
     /// Get speculative decoding statistics from last generation
-    pub fn get_speculative_stats(&self) -> Result<Option<crate::speculative::SpeculativeStats>, String> {
+    pub fn get_speculative_stats(
+        &self,
+    ) -> Result<Option<crate::speculative::SpeculativeStats>, String> {
         Ok(self.speculative_stats.lock().unwrap().clone())
     }
 
     /// Set speculative decoding statistics (called after generation)
-    pub fn set_speculative_stats(&self, stats: crate::speculative::SpeculativeStats) -> Result<(), String> {
+    pub fn set_speculative_stats(
+        &self,
+        stats: crate::speculative::SpeculativeStats,
+    ) -> Result<(), String> {
         *self.speculative_stats.lock().unwrap() = Some(stats);
         Ok(())
     }
@@ -281,7 +291,10 @@ impl MLXManager {
     /// Send a completion request to MLX server
     #[allow(dead_code)]
     pub fn complete(&self, prompt: &str, max_tokens: u32) -> Result<String, String> {
-        let url = format!("http://{}:{}/v1/completions", MLX_SERVER_HOST, MLX_SERVER_PORT);
+        let url = format!(
+            "http://{}:{}/v1/completions",
+            MLX_SERVER_HOST, MLX_SERVER_PORT
+        );
 
         let request_body = serde_json::json!({
             "prompt": prompt,
@@ -289,7 +302,8 @@ impl MLXManager {
             "temperature": 0.7,
         });
 
-        let response = self.http_client
+        let response = self
+            .http_client
             .post(&url)
             .json(&request_body)
             .send()
@@ -299,7 +313,8 @@ impl MLXManager {
             return Err(format!("Server returned error: {}", response.status()));
         }
 
-        let response_json: Value = response.json()
+        let response_json: Value = response
+            .json()
             .map_err(|e| format!("Failed to parse response: {}", e))?;
 
         let text = response_json["choices"][0]["text"]
@@ -313,7 +328,10 @@ impl MLXManager {
     /// Send a chat completion request to MLX server
     #[allow(dead_code)]
     pub fn chat_complete(&self, messages: Vec<(String, String)>) -> Result<String, String> {
-        let url = format!("http://{}:{}/v1/chat/completions", MLX_SERVER_HOST, MLX_SERVER_PORT);
+        let url = format!(
+            "http://{}:{}/v1/chat/completions",
+            MLX_SERVER_HOST, MLX_SERVER_PORT
+        );
 
         let messages_json: Vec<Value> = messages
             .into_iter()
@@ -331,7 +349,8 @@ impl MLXManager {
             "temperature": 0.7,
         });
 
-        let response = self.http_client
+        let response = self
+            .http_client
             .post(&url)
             .json(&request_body)
             .send()
@@ -341,7 +360,8 @@ impl MLXManager {
             return Err(format!("Server returned error: {}", response.status()));
         }
 
-        let response_json: Value = response.json()
+        let response_json: Value = response
+            .json()
             .map_err(|e| format!("Failed to parse response: {}", e))?;
 
         let text = response_json["choices"][0]["message"]["content"]
@@ -357,7 +377,10 @@ impl MLXManager {
         &self,
         messages: Vec<(String, String)>,
     ) -> Result<ChatCompletionWithKV, String> {
-        let url = format!("http://{}:{}/v1/chat/completions", MLX_SERVER_HOST, MLX_SERVER_PORT);
+        let url = format!(
+            "http://{}:{}/v1/chat/completions",
+            MLX_SERVER_HOST, MLX_SERVER_PORT
+        );
 
         let messages_json: Vec<Value> = messages
             .into_iter()
@@ -376,7 +399,8 @@ impl MLXManager {
             "return_kv_cache": true, // Request KV cache
         });
 
-        let response = self.http_client
+        let response = self
+            .http_client
             .post(&url)
             .json(&request_body)
             .send()
@@ -386,7 +410,8 @@ impl MLXManager {
             return Err(format!("Server returned error: {}", response.status()));
         }
 
-        let response_json: Value = response.json()
+        let response_json: Value = response
+            .json()
             .map_err(|e| format!("Failed to parse response: {}", e))?;
 
         let text = response_json["choices"][0]["message"]["content"]
@@ -416,8 +441,14 @@ impl MLXManager {
         Ok(ChatCompletionWithKV {
             text,
             kv_cache,
-            num_heads: response_json.get("num_heads").and_then(|v| v.as_u64()).map(|v| v as usize),
-            head_dim: response_json.get("head_dim").and_then(|v| v.as_u64()).map(|v| v as usize),
+            num_heads: response_json
+                .get("num_heads")
+                .and_then(|v| v.as_u64())
+                .map(|v| v as usize),
+            head_dim: response_json
+                .get("head_dim")
+                .and_then(|v| v.as_u64())
+                .map(|v| v as usize),
             zone_summary,
             token_internals,
         })
@@ -429,7 +460,10 @@ impl MLXManager {
     }
 
     /// Load adapter weights into session
-    pub fn load_adapter_weights(&mut self, weights: HashMap<String, Vec<f32>>) -> Result<(), String> {
+    pub fn load_adapter_weights(
+        &mut self,
+        weights: HashMap<String, Vec<f32>>,
+    ) -> Result<(), String> {
         // Store weights in memory
         *self.adapter_weights.lock().unwrap() = Some(weights.clone());
 
@@ -471,11 +505,11 @@ pub struct KVCacheData {
 /// Pre-computed zone signals from Socratic server
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ZoneSummary {
-    pub glu: f64,   // Glutamate (encoding)
-    pub gaba: f64,  // GABA (consolidation delta)
-    pub ach: f64,   // Acetylcholine (attention)
-    pub ne: f64,    // Norepinephrine (amplification)
-    pub da: f64,    // Dopamine (improvement delta)
+    pub glu: f64,  // Glutamate (encoding)
+    pub gaba: f64, // GABA (consolidation delta)
+    pub ach: f64,  // Acetylcholine (attention)
+    pub ne: f64,   // Norepinephrine (amplification)
+    pub da: f64,   // Dopamine (improvement delta)
 }
 
 /// Per-token internal state from Socratic server

@@ -167,13 +167,16 @@ export function getSignalStatus(nt, value) {
 /**
  * V8 Neurotransmitter Zone Mappings (per-head architecture)
  * Based on V8_CONCEPT_BOUNDARY_LEARNING.md
+ *
+ * NOTE: These zones map model layers to neurotransmitter analogs
+ * Colors match the neurotransmitter definitions above for consistency
  */
 export const V8_ZONES = {
   glu: {
     name: 'Glutamate Zone',
     layers: [0, 10],
     system: 'Base Activation',
-    color: '#32CD32',
+    color: '#FFFFFF', // White - matches glutamate definition
     icon: '✨',
     computation: 'sum(activation[0:10]) - base firing'
   },
@@ -181,33 +184,41 @@ export const V8_ZONES = {
     name: 'GABA Zone',
     layers: [10, 20],
     system: 'Inhibition/Filtering',
-    color: '#4169E1',
+    color: '#4169E1', // Blue - matches GABA definition
     icon: '🌊',
     computation: 'delta(activation[10:20]) - NEGATIVE = filtering worked'
   },
-  ach: {
-    name: 'Acetylcholine Zone',
-    layers: [20, 50],
-    system: 'Focus/Attention',
-    color: '#FFD700',
-    icon: '🧠',
-    computation: 'attention_entropy[20:50] - low entropy = focused'
-  },
   ne: {
     name: 'Norepinephrine Zone',
-    layers: [50, 70],
+    layers: [20, 35],
     system: 'Signal Amplification',
-    color: '#DC143C',
+    color: '#DC143C', // Red - matches NE definition
     icon: '🎯',
-    computation: 'peak(activation[50:70]) - signal strength'
+    computation: 'peak(activation[20:35]) - signal strength'
+  },
+  ach: {
+    name: 'Acetylcholine Zone',
+    layers: [35, 50],
+    system: 'Focus/Attention',
+    color: '#32CD32', // Green - matches ACh definition
+    icon: '🧠',
+    computation: 'attention_entropy[35:50] - low entropy = focused'
+  },
+  serotonin: {
+    name: 'Serotonin Zone',
+    layers: [50, 65],
+    system: 'Stability/Coherence',
+    color: '#9370DB', // Purple - matches serotonin definition
+    icon: '☯️',
+    computation: 'variance(activation[50:65]) - low variance = stable'
   },
   da: {
     name: 'Dopamine Zone',
-    layers: [70, 80],
+    layers: [65, 80],
     system: 'Reward/Metacognition',
-    color: '#9370DB',
+    color: '#FFD700', // Gold - matches dopamine definition
     icon: '⚡',
-    computation: 'delta(activation[70:80]) - metacognitive shift'
+    computation: 'delta(activation[65:80]) - metacognitive shift'
   }
 };
 
@@ -217,8 +228,9 @@ export const V8_ZONES = {
 export function getZoneColorForLayer(layer) {
   if (layer < 10) return V8_ZONES.glu.color;
   if (layer < 20) return V8_ZONES.gaba.color;
+  if (layer < 35) return V8_ZONES.ne.color;
   if (layer < 50) return V8_ZONES.ach.color;
-  if (layer < 70) return V8_ZONES.ne.color;
+  if (layer < 65) return V8_ZONES.serotonin.color;
   return V8_ZONES.da.color;
 }
 
@@ -228,8 +240,9 @@ export function getZoneColorForLayer(layer) {
 export function getZoneForLayer(layer) {
   if (layer < 10) return 'glu';
   if (layer < 20) return 'gaba';
+  if (layer < 35) return 'ne';
   if (layer < 50) return 'ach';
-  if (layer < 70) return 'ne';
+  if (layer < 65) return 'serotonin';
   return 'da';
 }
 

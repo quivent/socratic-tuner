@@ -38,6 +38,11 @@ export const layerDistribution = writable({
 export const isGenerating = writable(false);
 export const generationProgress = writable(0);
 
+// Streaming state
+export const streamingTokens = writable(''); // Accumulating tokens
+export const currentGenerationSignals = writable([]); // Real-time per-token signals
+export const streamingActive = writable(false);
+
 // Python backend status
 export const pythonStatus = writable('stopped');
 

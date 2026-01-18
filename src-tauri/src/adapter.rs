@@ -1,8 +1,9 @@
 //! LoRA adapter weight management
 //!
 //! Handles saving, loading, and analyzing LoRA adapter weights.
-//! Uses a simple JSON format for now (can be upgraded to safetensors later).
+//! Uses safetensors format for efficient storage and cross-platform compatibility.
 
+use safetensors::tensor::{SafeTensors, TensorView};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -11,12 +12,33 @@ use std::path::Path;
 /// Metadata stored with adapter
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AdapterMetadata {
+    pub name: String,
     pub turn_count: i32,
     pub total_delta: f64,
     pub parent_id: Option<String>,
     pub created_at: String,
     pub discourse_id: Option<String>,
     pub notes: Option<String>,
+    pub base_model: String,
+    pub rank: usize,
+    pub alpha: f64,
+}
+
+impl Default for AdapterMetadata {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            turn_count: 0,
+            total_delta: 0.0,
+            parent_id: None,
+            created_at: chrono::Utc::now().to_rfc3339(),
+            discourse_id: None,
+            notes: None,
+            base_model: "llama-3.2-1B".to_string(),
+            rank: 16,
+            alpha: 32.0,
+        }
+    }
 }
 
 /// Weight statistics computed from adapter tensors
@@ -31,9 +53,9 @@ pub struct WeightStatistics {
     pub layer_count: usize,
 }
 
-/// Adapter file format (JSON for simplicity)
+/// Legacy adapter file format (JSON - for backwards compatibility)
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct AdapterFile {
+struct LegacyAdapterFile {
     metadata: AdapterMetadata,
     weights: HashMap<String, Vec<f32>>,
 }
@@ -57,35 +79,91 @@ impl ExportFormat {
     }
 }
 
-/// Save adapter weights to file
+/// Save adapter weights to safetensors file
 pub fn save_adapter(
     path: &Path,
     weights: &HashMap<String, Vec<f32>>,
     metadata: &AdapterMetadata,
 ) -> Result<(), String> {
-    let adapter_file = AdapterFile {
-        metadata: metadata.clone(),
-        weights: weights.clone(),
-    };
+    // Convert metadata to JSON for safetensors header
+    let metadata_json = serde_json::to_string(metadata)
+        .map_err(|e| format!("Failed to serialize metadata: {}", e))?;
 
-    let json = serde_json::to_string_pretty(&adapter_file)
-        .map_err(|e| format!("Failed to serialize adapter: {}", e))?;
+    // Prepare metadata map for safetensors
+    let mut metadata_map = HashMap::new();
+    metadata_map.insert("__metadata__".to_string(), metadata_json.clone());
 
-    fs::write(path, json)
-        .map_err(|e| format!("Failed to write adapter file: {}", e))?;
+    // Convert weights to TensorView format
+    let mut tensors: Vec<(String, TensorView)> = Vec::new();
+
+    for (name, data) in weights.iter() {
+        let shape = vec![data.len()];
+        let tensor = TensorView::new(safetensors::Dtype::F32, shape, bytemuck::cast_slice(data))
+            .map_err(|e| format!("Failed to create tensor view for {}: {}", name, e))?;
+
+        tensors.push((name.clone(), tensor));
+    }
+
+    // Serialize to safetensors format
+    let serialized = safetensors::serialize(
+        tensors.iter().map(|(n, t)| (n.as_str(), t)),
+        Some(metadata_map),
+    )
+    .map_err(|e| format!("Failed to serialize safetensors: {}", e))?;
+
+    // Write to file
+    fs::write(path, serialized).map_err(|e| format!("Failed to write safetensors file: {}", e))?;
+
+    // Also write metadata to a sidecar JSON file for easy access
+    // (safetensors v0.7 has limited metadata extraction capabilities)
+    let metadata_path = path.with_extension("meta.json");
+    fs::write(&metadata_path, metadata_json)
+        .map_err(|e| format!("Failed to write metadata file: {}", e))?;
 
     Ok(())
 }
 
-/// Load adapter weights from file
-pub fn load_adapter(
-    path: &Path,
-) -> Result<(HashMap<String, Vec<f32>>, AdapterMetadata), String> {
-    let data = fs::read_to_string(path)
-        .map_err(|e| format!("Failed to read adapter file: {}", e))?;
+/// Load adapter weights from file (supports both safetensors and legacy JSON)
+pub fn load_adapter(path: &Path) -> Result<(HashMap<String, Vec<f32>>, AdapterMetadata), String> {
+    let data = fs::read(path).map_err(|e| format!("Failed to read adapter file: {}", e))?;
 
-    let adapter_file: AdapterFile = serde_json::from_str(&data)
-        .map_err(|e| format!("Failed to parse adapter file: {}", e))?;
+    // Try safetensors first
+    match load_safetensors(&data) {
+        Ok(result) => return Ok(result),
+        Err(_) => {
+            // Fall back to legacy JSON format
+            load_legacy_json(path)
+        }
+    }
+}
+
+/// Load adapter from safetensors format
+fn load_safetensors(data: &[u8]) -> Result<(HashMap<String, Vec<f32>>, AdapterMetadata), String> {
+    let safetensors = SafeTensors::deserialize(data)
+        .map_err(|e| format!("Failed to deserialize safetensors: {}", e))?;
+
+    // Extract weights
+    let mut weights = HashMap::new();
+    for name in safetensors.names() {
+        let tensor = safetensors
+            .tensor(name)
+            .map_err(|e| format!("Failed to get tensor {}: {}", name, e))?;
+
+        // Convert to Vec<f32>
+        let f32_data: Vec<f32> = bytemuck::cast_slice(tensor.data()).to_vec();
+        weights.insert(name.to_string(), f32_data);
+    }
+
+    // Return a default metadata (we'll load it separately from the sidecar file)
+    Ok((weights, AdapterMetadata::default()))
+}
+
+/// Load adapter from legacy JSON format
+fn load_legacy_json(path: &Path) -> Result<(HashMap<String, Vec<f32>>, AdapterMetadata), String> {
+    let data = fs::read_to_string(path).map_err(|e| format!("Failed to read JSON file: {}", e))?;
+
+    let adapter_file: LegacyAdapterFile = serde_json::from_str(&data)
+        .map_err(|e| format!("Failed to parse JSON adapter file: {}", e))?;
 
     Ok((adapter_file.weights, adapter_file.metadata))
 }
@@ -137,11 +215,7 @@ pub fn export_adapter(
     match format {
         ExportFormat::Safetensors => {
             let (weights, metadata) = load_adapter(input_path)?;
-            
-            // TODO: Use real safetensors library once API is understood
-            // For now, just save as JSON with .safetensors extension
             save_adapter(output_path, &weights, &metadata)?;
-            
             Ok(())
         }
         ExportFormat::PyTorch => {
@@ -160,8 +234,17 @@ pub fn export_adapter(
                 script_path.display()
             ))
         }
-        ExportFormat::GGUF => {
-            Err("GGUF export not yet implemented.".to_string())
-        }
+        ExportFormat::GGUF => Err("GGUF export not yet implemented.".to_string()),
     }
+}
+
+/// Migrate legacy JSON adapter to safetensors format
+pub fn migrate_to_safetensors(json_path: &Path, safetensors_path: &Path) -> Result<(), String> {
+    // Load from JSON
+    let (weights, metadata) = load_legacy_json(json_path)?;
+
+    // Save as safetensors
+    save_adapter(safetensors_path, &weights, &metadata)?;
+
+    Ok(())
 }

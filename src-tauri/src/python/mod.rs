@@ -6,11 +6,11 @@
 //! - Wave propagation and LoRA updates
 //! - KV cache management
 
-use std::process::{Child, Command, Stdio};
+use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
+use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 
 /// Neurotransmitter signals from a generation step
@@ -36,7 +36,7 @@ pub struct NeurotransmitterSignals {
 /// Layer distribution data
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LayerDistribution {
-    pub percentages: Vec<f64>,  // 80 layers
+    pub percentages: Vec<f64>, // 80 layers
     pub top_10_layers: Vec<(i32, f64)>,
     pub total_delta: f64,
 }
@@ -47,7 +47,7 @@ pub struct TurnResponse {
     pub turn_idx: i32,
     pub prompt: String,
     pub response: String,
-    pub signals: Vec<NeurotransmitterSignals>,  // Per-token signals
+    pub signals: Vec<NeurotransmitterSignals>, // Per-token signals
     pub aggregated: AggregatedSignals,
     pub layer_dist: LayerDistribution,
     pub delta: f64,
@@ -79,10 +79,19 @@ pub enum ProcessState {
 #[derive(Debug, Serialize)]
 #[serde(tag = "type")]
 pub enum PythonCommand {
-    Init { model_path: String, adapter_path: Option<String> },
-    Generate { prompt: String },
-    Save { path: String },
-    Load { path: String },
+    Init {
+        model_path: String,
+        adapter_path: Option<String>,
+    },
+    Generate {
+        prompt: String,
+    },
+    Save {
+        path: String,
+    },
+    Load {
+        path: String,
+    },
     Status,
     Shutdown,
 }
@@ -92,12 +101,26 @@ pub enum PythonCommand {
 #[serde(tag = "type")]
 pub enum PythonResponse {
     Ready,
-    TurnComplete { data: TurnResponse },
-    Saved { path: String },
-    Loaded { path: String },
-    Status { state: String, turn_count: i32, total_delta: f64 },
-    Error { message: String },
-    Signal { signals: NeurotransmitterSignals },  // Real-time signal stream
+    TurnComplete {
+        data: TurnResponse,
+    },
+    Saved {
+        path: String,
+    },
+    Loaded {
+        path: String,
+    },
+    Status {
+        state: String,
+        turn_count: i32,
+        total_delta: f64,
+    },
+    Error {
+        message: String,
+    },
+    Signal {
+        signals: NeurotransmitterSignals,
+    }, // Real-time signal stream
 }
 
 /// Python process manager
@@ -178,17 +201,14 @@ impl PythonManager {
 
     /// Send a command to the Python process
     pub fn send_command(&mut self, cmd: PythonCommand) -> Result<(), String> {
-        let process = self.process.as_mut()
-            .ok_or("Process not running")?;
+        let process = self.process.as_mut().ok_or("Process not running")?;
 
-        let stdin = process.stdin.as_mut()
-            .ok_or("Failed to get stdin")?;
+        let stdin = process.stdin.as_mut().ok_or("Failed to get stdin")?;
 
         let json = serde_json::to_string(&cmd)
             .map_err(|e| format!("Failed to serialize command: {}", e))?;
 
-        writeln!(stdin, "{}", json)
-            .map_err(|e| format!("Failed to write to stdin: {}", e))?;
+        writeln!(stdin, "{}", json).map_err(|e| format!("Failed to write to stdin: {}", e))?;
 
         Ok(())
     }
@@ -214,23 +234,29 @@ impl Drop for PythonManager {
 pub fn generate_mock_signals(turn_idx: i32, token_count: i32) -> Vec<NeurotransmitterSignals> {
     use std::f64::consts::PI;
 
-    (0..token_count).map(|t| {
-        let phase = (t as f64 / token_count as f64) * PI;
+    (0..token_count)
+        .map(|t| {
+            let phase = (t as f64 / token_count as f64) * PI;
 
-        NeurotransmitterSignals {
-            turn_idx,
-            token_idx: t,
-            gaba: 0.5 + 0.3 * (phase * 2.0).sin(),
-            dopamine: if t == token_count / 2 { 0.8 } else { 0.2 + 0.1 * phase.sin() },
-            ne: 0.6 + 0.2 * (phase * 1.5).cos(),
-            glutamate: 0.4 + 0.3 * (phase).sin(),
-            ach: if turn_idx > 3 { 0.7 } else { 0.3 },
-            serotonin: 0.5,
-            entropy: 2.0 + 0.5 * (phase * 3.0).sin(),
-            perplexity: 10.0 + 5.0 * (phase * 2.0).cos(),
-            attention_sparsity: 0.4 + 0.2 * phase.sin(),
-        }
-    }).collect()
+            NeurotransmitterSignals {
+                turn_idx,
+                token_idx: t,
+                gaba: 0.5 + 0.3 * (phase * 2.0).sin(),
+                dopamine: if t == token_count / 2 {
+                    0.8
+                } else {
+                    0.2 + 0.1 * phase.sin()
+                },
+                ne: 0.6 + 0.2 * (phase * 1.5).cos(),
+                glutamate: 0.4 + 0.3 * (phase).sin(),
+                ach: if turn_idx > 3 { 0.7 } else { 0.3 },
+                serotonin: 0.5,
+                entropy: 2.0 + 0.5 * (phase * 3.0).sin(),
+                perplexity: 10.0 + 5.0 * (phase * 2.0).cos(),
+                attention_sparsity: 0.4 + 0.2 * phase.sin(),
+            }
+        })
+        .collect()
 }
 
 /// Generate mock layer distribution
@@ -257,7 +283,9 @@ pub fn generate_mock_layer_distribution() -> LayerDistribution {
     }
 
     // Top 10
-    let mut indexed: Vec<(i32, f64)> = percentages.iter().enumerate()
+    let mut indexed: Vec<(i32, f64)> = percentages
+        .iter()
+        .enumerate()
         .map(|(i, &p)| (i as i32, p))
         .collect();
     indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());

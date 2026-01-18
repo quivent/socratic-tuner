@@ -69,7 +69,8 @@ impl SpeculativeStats {
     ) -> Self {
         // Find rejection positions
         let mut rejection_positions = Vec::new();
-        for (i, (&draft, &accepted)) in draft_tokens.iter().zip(accepted_tokens.iter()).enumerate() {
+        for (i, (&draft, &accepted)) in draft_tokens.iter().zip(accepted_tokens.iter()).enumerate()
+        {
             if draft != accepted {
                 rejection_positions.push(i);
             }
@@ -139,18 +140,26 @@ impl SpeculativeSignals {
         }
 
         // KL divergence metrics
-        let mean_kl_divergence = stats.kl_divergences.iter().sum::<f64>() / stats.kl_divergences.len() as f64;
-        let peak_kl_divergence = stats.kl_divergences.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        let mean_kl_divergence =
+            stats.kl_divergences.iter().sum::<f64>() / stats.kl_divergences.len() as f64;
+        let peak_kl_divergence = stats
+            .kl_divergences
+            .iter()
+            .cloned()
+            .fold(f64::NEG_INFINITY, f64::max);
 
         // Rejection rate
         let rejection_rate = 1.0 - stats.acceptance_rate;
 
         // Acceptance streaks
-        let (max_streak, mean_streak) = compute_acceptance_streaks(&stats.rejection_positions, stats.draft_tokens.len());
+        let (max_streak, mean_streak) =
+            compute_acceptance_streaks(&stats.rejection_positions, stats.draft_tokens.len());
 
         // Confidence delta
         let confidence_delta = if stats.draft_confidences.len() == stats.target_confidences.len() {
-            let sum: f64 = stats.draft_confidences.iter()
+            let sum: f64 = stats
+                .draft_confidences
+                .iter()
                 .zip(stats.target_confidences.iter())
                 .map(|(d, t)| t - d)
                 .sum();
@@ -161,9 +170,8 @@ impl SpeculativeSignals {
 
         // Position weights (normalized KL divergences)
         let max_kl = peak_kl_divergence.max(1e-8); // Avoid division by zero
-        let position_weights: Vec<f64> = stats.kl_divergences.iter()
-            .map(|&kl| kl / max_kl)
-            .collect();
+        let position_weights: Vec<f64> =
+            stats.kl_divergences.iter().map(|&kl| kl / max_kl).collect();
 
         // Rejection mask
         let mut rejection_mask = vec![0.0; stats.draft_tokens.len()];

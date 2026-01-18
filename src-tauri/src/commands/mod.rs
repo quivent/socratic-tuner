@@ -2,21 +2,21 @@
 //!
 //! All commands exposed to the Svelte frontend.
 
+use serde::Serialize;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::State;
-use serde::Serialize;
 
 use crate::adapter::{self, AdapterMetadata, WeightStatistics};
-use crate::db::{Database, Experiment, Discourse, Turn, Adapter, TurnSignals};
+use crate::db::{Adapter, Database, Discourse, Experiment, Turn, TurnSignals};
+use crate::generation::{ChatMessage, GenerationClient};
 use crate::mlx::MLXManager;
 use crate::python::{
-    PythonManager, ProcessState, NeurotransmitterSignals,
-    LayerDistribution, AggregatedSignals, generate_mock_layer_distribution,
+    generate_mock_layer_distribution, AggregatedSignals, LayerDistribution,
+    NeurotransmitterSignals, ProcessState, PythonManager,
 };
-use crate::generation::{GenerationClient, ChatMessage};
-use crate::speculative::{SpeculativeConfig, SpeculativeStats, SpeculativeSignals};
+use crate::speculative::{SpeculativeConfig, SpeculativeSignals, SpeculativeStats};
 use std::collections::HashMap;
 
 /// Application state shared across commands
@@ -24,6 +24,7 @@ pub struct AppState {
     pub db: Mutex<Database>,
     pub python: Mutex<PythonManager>,
     pub mlx: Mutex<MLXManager>,
+    pub signal_tracker: Mutex<crate::signal_tracker::SignalTracker>,
 }
 
 // =============================================================================
@@ -36,8 +37,8 @@ pub struct ExperimentDefinition {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub category: String,  // "neurotransmitter", "thermal", "phase-separated"
-    pub signals: Vec<String>,  // Which neurotransmitters are involved
+    pub category: String,     // "neurotransmitter", "thermal", "phase-separated"
+    pub signals: Vec<String>, // Which neurotransmitters are involved
 }
 
 #[tauri::command]
@@ -47,32 +48,42 @@ pub fn get_experiment_definitions() -> Vec<ExperimentDefinition> {
         ExperimentDefinition {
             id: "V8_EXP_1".into(),
             name: "Concept Detection Validation".into(),
-            description: "Validate concept boundary detection from attention patterns (>80% F1 score)".into(),
+            description:
+                "Validate concept boundary detection from attention patterns (>80% F1 score)".into(),
             category: "v8-concept".into(),
             signals: vec!["attention".into(), "concept_boundary".into()],
         },
         ExperimentDefinition {
             id: "V8_EXP_2".into(),
             name: "Per-Head vs Per-Layer Comparison".into(),
-            description: "Compare 5120 per-head signals to V7 80 per-layer signals for credit assignment".into(),
+            description:
+                "Compare 5120 per-head signals to V7 80 per-layer signals for credit assignment"
+                    .into(),
             category: "v8-concept".into(),
             signals: vec!["per_head_firing".into()],
         },
         ExperimentDefinition {
             id: "V8_EXP_3".into(),
             name: "GABA Gate Validation".into(),
-            description: "Test negative GABA delta as consolidation gate (2x retention for passed concepts)".into(),
+            description:
+                "Test negative GABA delta as consolidation gate (2x retention for passed concepts)"
+                    .into(),
             category: "v8-concept".into(),
             signals: vec!["gaba".into(), "concept_boundary".into()],
         },
         ExperimentDefinition {
             id: "V8_EXP_4".into(),
             name: "Full Hebbian + Neuromodulation Stack".into(),
-            description: "Complete DA × NE × activation with GABA gating at concept boundaries".into(),
+            description: "Complete DA × NE × activation with GABA gating at concept boundaries"
+                .into(),
             category: "v8-concept".into(),
-            signals: vec!["dopamine".into(), "ne".into(), "gaba".into(), "hebbian".into()],
+            signals: vec![
+                "dopamine".into(),
+                "ne".into(),
+                "gaba".into(),
+                "hebbian".into(),
+            ],
         },
-
         // V7 Neurotransmitter Experiments (1-10)
         ExperimentDefinition {
             id: "V7_EXP_1".into(),
@@ -114,9 +125,15 @@ pub fn get_experiment_definitions() -> Vec<ExperimentDefinition> {
             name: "Full Neurotransmitter Stack".into(),
             description: "All systems working together".into(),
             category: "neurotransmitter".into(),
-            signals: vec!["glutamate".into(), "gaba".into(), "dopamine".into(), "ne".into(), "ach".into(), "serotonin".into()],
+            signals: vec![
+                "glutamate".into(),
+                "gaba".into(),
+                "dopamine".into(),
+                "ne".into(),
+                "ach".into(),
+                "serotonin".into(),
+            ],
         },
-
         // Thermal Experiments (11-20)
         ExperimentDefinition {
             id: "V7_EXP_11".into(),
@@ -137,7 +154,14 @@ pub fn get_experiment_definitions() -> Vec<ExperimentDefinition> {
             name: "Full Thermal Cycle".into(),
             description: "Complete hot->cool cycle with all signals".into(),
             category: "thermal".into(),
-            signals: vec!["glutamate".into(), "gaba".into(), "dopamine".into(), "ne".into(), "ach".into(), "serotonin".into()],
+            signals: vec![
+                "glutamate".into(),
+                "gaba".into(),
+                "dopamine".into(),
+                "ne".into(),
+                "ach".into(),
+                "serotonin".into(),
+            ],
         },
         ExperimentDefinition {
             id: "V7_EXP_18".into(),
@@ -146,7 +170,6 @@ pub fn get_experiment_definitions() -> Vec<ExperimentDefinition> {
             category: "thermal".into(),
             signals: vec!["gaba".into(), "serotonin".into()],
         },
-
         // Phase-Separated Experiments (21-28)
         ExperimentDefinition {
             id: "V7_EXP_21".into(),
@@ -167,7 +190,14 @@ pub fn get_experiment_definitions() -> Vec<ExperimentDefinition> {
             name: "Full Signal Integration".into(),
             description: "Complete model with phase separation".into(),
             category: "phase-separated".into(),
-            signals: vec!["glutamate".into(), "gaba".into(), "dopamine".into(), "ne".into(), "ach".into(), "serotonin".into()],
+            signals: vec![
+                "glutamate".into(),
+                "gaba".into(),
+                "dopamine".into(),
+                "ne".into(),
+                "ach".into(),
+                "serotonin".into(),
+            ],
         },
         ExperimentDefinition {
             id: "V7_EXP_28".into(),
@@ -232,7 +262,10 @@ pub fn list_discourses(state: State<AppState>) -> Result<Vec<Discourse>, String>
 }
 
 #[tauri::command]
-pub fn get_discourse_turns(state: State<AppState>, discourse_id: String) -> Result<Vec<Turn>, String> {
+pub fn get_discourse_turns(
+    state: State<AppState>,
+    discourse_id: String,
+) -> Result<Vec<Turn>, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     db.get_turns(&discourse_id).map_err(|e| e.to_string())
 }
@@ -250,6 +283,8 @@ pub struct GenerationResponse {
     pub layer_distribution: LayerDistribution,
     pub delta: f64,
     pub token_signals: Vec<NeurotransmitterSignals>,
+    pub deltas: crate::signal_tracker::SignalDeltas,
+    pub trajectory_score: f64,
 }
 
 #[tauri::command]
@@ -263,21 +298,18 @@ pub async fn send_prompt(
     let client = GenerationClient::new();
 
     // Build chat messages (simple user prompt for now)
-    let messages = vec![
-        ChatMessage {
-            role: "user".to_string(),
-            content: prompt.clone(),
-        }
-    ];
+    let messages = vec![ChatMessage {
+        role: "user".to_string(),
+        content: prompt.clone(),
+    }];
 
     // Generate with streaming
-    let (response_text, gen_signals) = client
-        .generate_stream(messages, turn_idx)
-        .await?;
+    let (response_text, gen_signals) = client.generate_stream(messages, turn_idx).await?;
 
     // Convert generation::NeurotransmitterSignals to python::NeurotransmitterSignals
-    let token_signals: Vec<NeurotransmitterSignals> = gen_signals.iter().map(|s| {
-        NeurotransmitterSignals {
+    let token_signals: Vec<NeurotransmitterSignals> = gen_signals
+        .iter()
+        .map(|s| NeurotransmitterSignals {
             turn_idx: s.turn_idx,
             token_idx: s.token_idx,
             gaba: s.gaba,
@@ -289,8 +321,8 @@ pub async fn send_prompt(
             entropy: s.entropy,
             perplexity: s.perplexity,
             attention_sparsity: s.attention_sparsity,
-        }
-    }).collect();
+        })
+        .collect();
 
     // TODO: Get actual layer distribution from KV cache
     // For now, use mock layer distribution
@@ -316,7 +348,10 @@ pub async fn send_prompt(
         } else {
             0.0
         },
-        dopamine_peak: dopamine_scores.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+        dopamine_peak: dopamine_scores
+            .iter()
+            .cloned()
+            .fold(f64::NEG_INFINITY, f64::max),
         ne_mean: if !ne_scores.is_empty() {
             ne_scores.iter().sum::<f64>() / ne_scores.len() as f64
         } else {
@@ -329,7 +364,7 @@ pub async fn send_prompt(
             0.0
         },
         serotonin_score: 1.0 / (1.0 + gaba_variance),
-        consolidation_weight: 0.0,  // Computed later
+        consolidation_weight: 0.0, // Computed later
     };
 
     // Save turn to database
@@ -344,6 +379,20 @@ pub async fn send_prompt(
         consolidation_weight: aggregated.consolidation_weight,
     };
 
+    // Compute deltas from previous turn
+    let deltas = {
+        let tracker = state.signal_tracker.lock().map_err(|e| e.to_string())?;
+        tracker.compute_deltas(&discourse_id, &aggregated)
+    };
+
+    let trajectory_score = deltas.trajectory_score();
+
+    // Store signals for next turn delta computation
+    {
+        let tracker = state.signal_tracker.lock().map_err(|e| e.to_string())?;
+        tracker.store_signals(&discourse_id, aggregated.clone());
+    }
+
     let layer_json = serde_json::to_string(&layer_dist.percentages).unwrap_or_default();
 
     {
@@ -356,16 +405,19 @@ pub async fn send_prompt(
             &signals,
             &layer_json,
             layer_dist.total_delta,
-        ).map_err(|e| e.to_string())?;
+        )
+        .map_err(|e| e.to_string())?;
     }
 
     Ok(GenerationResponse {
         turn_idx,
         response: response_text,
         signals: aggregated,
+        delta: layer_dist.total_delta,
         layer_distribution: layer_dist,
-        delta: 0.001 + (turn_idx as f64 * 0.0002),
         token_signals,
+        deltas,
+        trajectory_score,
     })
 }
 
@@ -384,9 +436,13 @@ pub fn save_adapter(
     state: State<AppState>,
     name: String,
     discourse_id: Option<String>,
+    parent_id: Option<String>,
     turn_count: i32,
     total_delta: f64,
     notes: Option<String>,
+    base_model: Option<String>,
+    rank: Option<usize>,
+    alpha: Option<f64>,
 ) -> Result<Adapter, String> {
     // Use ADAPTERS_PATH env var, default to Lexar location
     let adapters_dir = std::env::var("ADAPTERS_PATH")
@@ -399,35 +455,38 @@ pub fn save_adapter(
 
     // Get current adapter weights from MLX manager
     let mlx = state.mlx.lock().map_err(|e| e.to_string())?;
-    let weights = mlx.get_adapter_weights()
-        .unwrap_or_else(|| {
-            // If no weights available, create a small mock adapter for testing
-            let mut mock_weights = HashMap::new();
-            // Create minimal LoRA structure (just a few layers for testing)
-            for layer in 0..4 {
-                let name_a = format!(
-                    "base_model.model.layers.{}.self_attn.q_proj.lora_A.weight",
-                    layer
-                );
-                let name_b = format!(
-                    "base_model.model.layers.{}.self_attn.q_proj.lora_B.weight",
-                    layer
-                );
-                // Small random weights for demonstration
-                mock_weights.insert(name_a, vec![0.001, -0.002, 0.0015]);
-                mock_weights.insert(name_b, vec![0.003, -0.001, 0.0025]);
-            }
-            mock_weights
-        });
+    let weights = mlx.get_adapter_weights().unwrap_or_else(|| {
+        // If no weights available, create a small mock adapter for testing
+        let mut mock_weights = HashMap::new();
+        // Create minimal LoRA structure (just a few layers for testing)
+        for layer in 0..4 {
+            let name_a = format!(
+                "base_model.model.layers.{}.self_attn.q_proj.lora_A.weight",
+                layer
+            );
+            let name_b = format!(
+                "base_model.model.layers.{}.self_attn.q_proj.lora_B.weight",
+                layer
+            );
+            // Small random weights for demonstration
+            mock_weights.insert(name_a, vec![0.001, -0.002, 0.0015]);
+            mock_weights.insert(name_b, vec![0.003, -0.001, 0.0025]);
+        }
+        mock_weights
+    });
 
-    // Create metadata
+    // Create metadata with safetensors-compatible fields
     let metadata = AdapterMetadata {
+        name: name.clone(),
         turn_count,
         total_delta,
-        parent_id: None, // TODO: Track parent adapters
+        parent_id: parent_id.clone(),
         created_at: chrono::Utc::now().to_rfc3339(),
         discourse_id: discourse_id.clone(),
         notes: notes.clone(),
+        base_model: base_model.unwrap_or_else(|| "llama-3.2-1B".to_string()),
+        rank: rank.unwrap_or(16),
+        alpha: alpha.unwrap_or(32.0),
     };
 
     // Save adapter to safetensors file
@@ -439,19 +498,17 @@ pub fn save_adapter(
         &name,
         path.to_str().unwrap(),
         discourse_id.as_deref(),
-        None,
+        parent_id.as_deref(),
         turn_count,
         total_delta,
         notes.as_deref(),
-    ).map_err(|e| e.to_string())
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// Load adapter weights into current session
 #[tauri::command]
-pub fn load_adapter(
-    state: State<AppState>,
-    path: String,
-) -> Result<AdapterMetadata, String> {
+pub fn load_adapter(state: State<AppState>, path: String) -> Result<AdapterMetadata, String> {
     let path_buf = PathBuf::from(&path);
 
     // Load adapter from file
@@ -466,9 +523,7 @@ pub fn load_adapter(
 
 /// Get adapter statistics without loading full weights
 #[tauri::command]
-pub fn get_adapter_stats(
-    path: String,
-) -> Result<(AdapterMetadata, WeightStatistics), String> {
+pub fn get_adapter_stats(path: String) -> Result<(AdapterMetadata, WeightStatistics), String> {
     let path_buf = PathBuf::from(&path);
     adapter::get_adapter_stats(&path_buf)
 }
@@ -487,6 +542,79 @@ pub fn export_adapter(
     adapter::export_adapter(&input, &output, export_format)
 }
 
+/// Get adapter lineage chain (adapter → parent → grandparent → ...)
+#[tauri::command]
+pub fn get_adapter_lineage(
+    state: State<AppState>,
+    adapter_id: String,
+) -> Result<Vec<Adapter>, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    db.get_adapter_lineage(&adapter_id)
+        .map_err(|e| e.to_string())
+}
+
+/// Set the parent adapter for an adapter (useful for manual lineage correction)
+#[tauri::command]
+pub fn set_adapter_parent(
+    state: State<AppState>,
+    adapter_id: String,
+    parent_id: Option<String>,
+) -> Result<(), String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    db.set_adapter_parent(&adapter_id, parent_id.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+/// Migrate a legacy JSON adapter to safetensors format
+#[tauri::command]
+pub fn migrate_adapter_to_safetensors(
+    json_path: String,
+    safetensors_path: String,
+) -> Result<(), String> {
+    let json = PathBuf::from(&json_path);
+    let safetensors = PathBuf::from(&safetensors_path);
+
+    adapter::migrate_to_safetensors(&json, &safetensors)
+}
+
+/// Batch migrate all JSON adapters in a directory to safetensors
+#[tauri::command]
+pub fn batch_migrate_adapters(adapters_dir: Option<String>) -> Result<Vec<String>, String> {
+    let dir = adapters_dir.map(PathBuf::from).unwrap_or_else(|| {
+        std::env::var("ADAPTERS_PATH")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| PathBuf::from("$MODELS_DIR/eigen/adapters"))
+    });
+
+    if !dir.exists() {
+        return Err(format!(
+            "Adapters directory does not exist: {}",
+            dir.display()
+        ));
+    }
+
+    let mut migrated = Vec::new();
+
+    for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+
+        if path.extension().and_then(|e| e.to_str()) == Some("json") {
+            let safetensors_path = path.with_extension("safetensors");
+
+            match adapter::migrate_to_safetensors(&path, &safetensors_path) {
+                Ok(_) => {
+                    migrated.push(path.to_str().unwrap().to_string());
+                }
+                Err(e) => {
+                    eprintln!("Failed to migrate {}: {}", path.display(), e);
+                }
+            }
+        }
+    }
+
+    Ok(migrated)
+}
 
 // =============================================================================
 // DOCUMENT COMMANDS
@@ -584,23 +712,22 @@ pub fn get_python_status(state: State<AppState>) -> String {
         ProcessState::Ready => "ready",
         ProcessState::Busy => "busy",
         ProcessState::Error(_) => "error",
-    }.to_string()
+    }
+    .to_string()
 }
 
 #[tauri::command]
 pub fn start_python_backend(state: State<AppState>) -> Result<(), String> {
     let mut python = state.python.lock().map_err(|e| e.to_string())?;
 
-    let python_path = std::env::var("SOCRATIC_PYTHON")
-        .unwrap_or_else(|_| "python3".to_string());
+    let python_path = std::env::var("SOCRATIC_PYTHON").unwrap_or_else(|_| "python3".to_string());
 
     // Use MLX_FORK_PATH for the socratic server script
-    let mlx_fork_path = std::env::var("MLX_FORK_PATH")
-        .unwrap_or_else(|_| {
-            std::env::var("HOME")
-                .map(|h| format!("{}/mlx-fork/mlx-lm", h))
-                .unwrap_or_else(|_| "mlx-fork/mlx-lm".to_string())
-        });
+    let mlx_fork_path = std::env::var("MLX_FORK_PATH").unwrap_or_else(|_| {
+        std::env::var("HOME")
+            .map(|h| format!("{}/mlx-fork/mlx-lm", h))
+            .unwrap_or_else(|_| "mlx-fork/mlx-lm".to_string())
+    });
     let script_path = PathBuf::from(&mlx_fork_path).join("socratic_server.py");
 
     python.start(&python_path, script_path.to_str().unwrap())
@@ -619,16 +746,16 @@ pub fn stop_python_backend(state: State<AppState>) -> Result<(), String> {
 /// Response for inference status
 #[derive(Debug, Clone, Serialize)]
 pub struct InferenceStatus {
-    pub server_status: String,  // stopped, starting, running, error
-    pub loaded_model: Option<String>,  // "1B", "3B", "70B", or None
-    pub load_progress: u8,  // 0-100
+    pub server_status: String,        // stopped, starting, running, error
+    pub loaded_model: Option<String>, // "1B", "3B", "70B", or None
+    pub load_progress: u8,            // 0-100
     pub memory: InferenceMemory,
     pub performance: InferencePerformance,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct InferenceMemory {
-    pub system_total: u64,  // MB
+    pub system_total: u64, // MB
     pub system_used: u64,
     pub system_free: u64,
     pub process_memory: u64,
@@ -639,10 +766,10 @@ pub struct InferenceMemory {
 #[derive(Debug, Clone, Serialize)]
 pub struct InferencePerformance {
     pub tokens_per_second: f64,
-    pub avg_latency: f64,  // ms
+    pub avg_latency: f64, // ms
     pub total_tokens: u64,
     pub total_requests: u64,
-    pub uptime: u64,  // seconds
+    pub uptime: u64, // seconds
 }
 
 #[tauri::command]
@@ -671,17 +798,17 @@ pub fn get_inference_status(state: State<AppState>) -> InferenceStatus {
     InferenceStatus {
         server_status,
         loaded_model: mlx_status.model_loaded,
-        load_progress: 0,  // MLX doesn't provide granular load progress
+        load_progress: 0, // MLX doesn't provide granular load progress
         memory: InferenceMemory {
             system_total: mem_stats.system_total,
             system_used: mem_stats.system_used,
             system_free: mem_stats.system_free,
             process_memory: mem_stats.process_memory,
-            kv_cache_size: 0,  // Would need to parse from MLX server logs
-            model_weights: 0,  // Would need to parse from MLX server logs
+            kv_cache_size: 0, // Would need to parse from MLX server logs
+            model_weights: 0, // Would need to parse from MLX server logs
         },
         performance: InferencePerformance {
-            tokens_per_second: 0.0,  // Would need to track via completion requests
+            tokens_per_second: 0.0, // Would need to track via completion requests
             avg_latency: 0.0,
             total_tokens: 0,
             total_requests: 0,
@@ -738,10 +865,16 @@ pub fn enable_speculative_decoding(
 ) -> Result<(), String> {
     // Validate model IDs
     if !["1B", "3B"].contains(&draft_model.as_str()) {
-        return Err(format!("Invalid draft model: {}. Must be 1B or 3B", draft_model));
+        return Err(format!(
+            "Invalid draft model: {}. Must be 1B or 3B",
+            draft_model
+        ));
     }
     if !["3B", "70B"].contains(&target_model.as_str()) {
-        return Err(format!("Invalid target model: {}. Must be 3B or 70B", target_model));
+        return Err(format!(
+            "Invalid target model: {}. Must be 3B or 70B",
+            target_model
+        ));
     }
 
     // Draft model must be smaller than target
@@ -802,7 +935,9 @@ pub fn get_speculative_stats(state: State<AppState>) -> Result<Option<Speculativ
 
 /// Get derived signals from the last speculative generation
 #[tauri::command]
-pub fn get_speculative_signals(state: State<AppState>) -> Result<Option<SpeculativeSignals>, String> {
+pub fn get_speculative_signals(
+    state: State<AppState>,
+) -> Result<Option<SpeculativeSignals>, String> {
     let mlx = state.mlx.lock().map_err(|e| e.to_string())?;
 
     if let Some(stats) = mlx.get_speculative_stats()? {
@@ -853,10 +988,10 @@ pub struct NeurotransmitterWeights {
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct TrainingConfig {
     pub nt_weights: NeurotransmitterWeights,
-    pub consolidation_mode: String,  // da_weighted, uniform, gaba_gated, zone_specific, three_phase
+    pub consolidation_mode: String, // da_weighted, uniform, gaba_gated, zone_specific, three_phase
     pub consolidation_threshold: f64,
     pub gaba_gate_enabled: bool,
-    pub learning_phase: String,  // encoding, evaluation, consolidation
+    pub learning_phase: String, // encoding, evaluation, consolidation
     pub auto_phase_transition: bool,
     pub learning_rate: f64,
     pub batch_size: usize,
@@ -891,8 +1026,8 @@ impl Default for TrainingConfig {
 /// Consolidation progress tracking
 #[derive(Debug, Clone, Serialize)]
 pub struct ConsolidationProgress {
-    pub phase: String,  // preparing, filtering, training, saving
-    pub progress: u8,   // 0-100
+    pub phase: String, // preparing, filtering, training, saving
+    pub progress: u8,  // 0-100
     pub message: String,
     pub turns_processed: usize,
     pub turns_included: usize,
@@ -942,7 +1077,13 @@ pub fn set_nt_weights(weights: NeurotransmitterWeights) -> Result<(), String> {
 /// Update consolidation mode
 #[tauri::command]
 pub fn set_consolidation_mode(mode: String, threshold: f64, gaba_gate: bool) -> Result<(), String> {
-    let valid_modes = ["da_weighted", "uniform", "gaba_gated", "zone_specific", "three_phase"];
+    let valid_modes = [
+        "da_weighted",
+        "uniform",
+        "gaba_gated",
+        "zone_specific",
+        "three_phase",
+    ];
     if !valid_modes.contains(&mode.as_str()) {
         return Err(format!("Invalid consolidation mode: {}", mode));
     }
@@ -997,39 +1138,44 @@ pub async fn trigger_consolidation(
     }
 
     // Filter turns based on consolidation mode
-    let filtered_turns: Vec<_> = turns.iter().filter(|turn| {
-        match config.consolidation_mode.as_str() {
-            "da_weighted" => {
-                // Include if dopamine signal exceeds threshold
-                turn.signals.dopamine_peak >= config.consolidation_threshold
-            }
-            "gaba_gated" => {
-                // Include if GABA signal is below threshold (clarity)
-                if config.gaba_gate_enabled {
-                    turn.signals.gaba_mean < config.consolidation_threshold
-                } else {
-                    true
+    let filtered_turns: Vec<_> = turns
+        .iter()
+        .filter(|turn| {
+            match config.consolidation_mode.as_str() {
+                "da_weighted" => {
+                    // Include if dopamine signal exceeds threshold
+                    turn.signals.dopamine_peak >= config.consolidation_threshold
                 }
-            }
-            "zone_specific" => {
-                // Include based on combined signal strength
-                let signal_strength = turn.signals.dopamine_peak * config.nt_weights.dopamine
-                    + turn.signals.ne_mean * config.nt_weights.ne
-                    + turn.signals.ach_peak * config.nt_weights.ach;
-                signal_strength > config.consolidation_threshold
-            }
-            "three_phase" => {
-                // Include based on current phase
-                match config.learning_phase.as_str() {
-                    "encoding" => turn.signals.glutamate_mean > 0.3,
-                    "evaluation" => turn.signals.dopamine_peak > 0.5,
-                    "consolidation" => turn.signals.gaba_mean < 0.5 && turn.signals.serotonin_score > 0.4,
-                    _ => true,
+                "gaba_gated" => {
+                    // Include if GABA signal is below threshold (clarity)
+                    if config.gaba_gate_enabled {
+                        turn.signals.gaba_mean < config.consolidation_threshold
+                    } else {
+                        true
+                    }
                 }
+                "zone_specific" => {
+                    // Include based on combined signal strength
+                    let signal_strength = turn.signals.dopamine_peak * config.nt_weights.dopamine
+                        + turn.signals.ne_mean * config.nt_weights.ne
+                        + turn.signals.ach_peak * config.nt_weights.ach;
+                    signal_strength > config.consolidation_threshold
+                }
+                "three_phase" => {
+                    // Include based on current phase
+                    match config.learning_phase.as_str() {
+                        "encoding" => turn.signals.glutamate_mean > 0.3,
+                        "evaluation" => turn.signals.dopamine_peak > 0.5,
+                        "consolidation" => {
+                            turn.signals.gaba_mean < 0.5 && turn.signals.serotonin_score > 0.4
+                        }
+                        _ => true,
+                    }
+                }
+                _ => true, // uniform - include all
             }
-            _ => true, // uniform - include all
-        }
-    }).collect();
+        })
+        .collect();
 
     // Calculate weights for each included turn
     let mut weights_summary: HashMap<String, f64> = HashMap::new();
@@ -1037,12 +1183,8 @@ pub async fn trigger_consolidation(
 
     for turn in &filtered_turns {
         let weight = match config.consolidation_mode.as_str() {
-            "da_weighted" => {
-                turn.signals.dopamine_peak * config.nt_weights.dopamine
-            }
-            "gaba_gated" => {
-                (1.0 - turn.signals.gaba_mean) * config.nt_weights.gaba
-            }
+            "da_weighted" => turn.signals.dopamine_peak * config.nt_weights.dopamine,
+            "gaba_gated" => (1.0 - turn.signals.gaba_mean) * config.nt_weights.gaba,
             "zone_specific" | "three_phase" => {
                 turn.signals.dopamine_peak * config.nt_weights.dopamine
                     + turn.signals.ne_mean * config.nt_weights.ne
@@ -1075,31 +1217,48 @@ pub async fn trigger_consolidation(
         .unwrap_or_else(|_| PathBuf::from("$MODELS_DIR/eigen/adapters"));
     fs::create_dir_all(&adapters_dir).map_err(|e| e.to_string())?;
 
-    let filename = format!("{}.safetensors", adapter_name.replace(" ", "_").to_lowercase());
+    let filename = format!(
+        "{}.safetensors",
+        adapter_name.replace(" ", "_").to_lowercase()
+    );
     let adapter_path = adapters_dir.join(&filename);
 
     // Create adapter with current weights
     let mlx = state.mlx.lock().map_err(|e| e.to_string())?;
-    let weights = mlx.get_adapter_weights()
-        .unwrap_or_else(|| {
-            let mut mock_weights = HashMap::new();
-            for layer in 0..config.lora_rank {
-                mock_weights.insert(
-                    format!("base_model.model.layers.{}.self_attn.q_proj.lora_A.weight", layer),
-                    vec![0.001f32 * (layer as f32 + 1.0)],
-                );
-                mock_weights.insert(
-                    format!("base_model.model.layers.{}.self_attn.q_proj.lora_B.weight", layer),
-                    vec![0.002f32 * (layer as f32 + 1.0)],
-                );
-            }
-            mock_weights
-        });
+    let weights = mlx.get_adapter_weights().unwrap_or_else(|| {
+        let mut mock_weights = HashMap::new();
+        for layer in 0..config.lora_rank {
+            mock_weights.insert(
+                format!(
+                    "base_model.model.layers.{}.self_attn.q_proj.lora_A.weight",
+                    layer
+                ),
+                vec![0.001f32 * (layer as f32 + 1.0)],
+            );
+            mock_weights.insert(
+                format!(
+                    "base_model.model.layers.{}.self_attn.q_proj.lora_B.weight",
+                    layer
+                ),
+                vec![0.002f32 * (layer as f32 + 1.0)],
+            );
+        }
+        mock_weights
+    });
+
+    // Try to find the most recent adapter for this discourse to use as parent
+    let parent_adapter_id = {
+        let db = state.db.lock().map_err(|e| e.to_string())?;
+        db.get_discourse_adapters(&discourse_id)
+            .ok()
+            .and_then(|adapters| adapters.first().map(|a| a.id.clone()))
+    };
 
     let metadata = AdapterMetadata {
+        name: adapter_name.clone(),
         turn_count: filtered_turns.len() as i32,
         total_delta: total_weight,
-        parent_id: None,
+        parent_id: parent_adapter_id.clone(),
         created_at: chrono::Utc::now().to_rfc3339(),
         discourse_id: Some(discourse_id.clone()),
         notes: Some(format!(
@@ -1108,6 +1267,9 @@ pub async fn trigger_consolidation(
             config.consolidation_threshold,
             filtered_turns.len()
         )),
+        base_model: "llama-3.2-1B".to_string(),
+        rank: config.lora_rank,
+        alpha: config.lora_rank as f64 * 2.0,
     };
 
     adapter::save_adapter(&adapter_path, &weights, &metadata)?;
@@ -1119,11 +1281,12 @@ pub async fn trigger_consolidation(
             &adapter_name,
             adapter_path.to_str().unwrap(),
             Some(&discourse_id),
-            None,
+            parent_adapter_id.as_deref(),
             filtered_turns.len() as i32,
             total_weight,
             metadata.notes.as_deref(),
-        ).map_err(|e| e.to_string())?;
+        )
+        .map_err(|e| e.to_string())?;
     }
 
     let training_time = start_time.elapsed().as_millis() as u64;

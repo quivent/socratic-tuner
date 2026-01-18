@@ -3,6 +3,79 @@
  */
 
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+// =============================================================================
+// STREAMING GENERATION
+// =============================================================================
+
+/**
+ * Send prompt with simulated streaming token updates
+ *
+ * Since the backend returns complete responses with per-token signals,
+ * we simulate streaming by replaying the tokens with timing.
+ *
+ * @param {string} discourseId - The discourse ID
+ * @param {string} prompt - User prompt
+ * @param {number} turnIdx - Turn index
+ * @param {function} onToken - Callback(token, signals) for each token
+ * @param {function} onComplete - Callback(response) when generation completes
+ * @param {function} onError - Callback(error) on failure
+ */
+export async function sendPromptStreaming(
+  discourseId,
+  prompt,
+  turnIdx,
+  onToken,
+  onComplete,
+  onError
+) {
+  try {
+    // Call backend to get complete response
+    const response = await invoke('send_prompt', {
+      discourseId,
+      prompt,
+      turnIdx
+    });
+
+    // Simulate streaming by replaying tokens with signals
+    const text = response.response;
+    const tokenSignals = response.token_signals || [];
+
+    // Split text into words/tokens for streaming simulation
+    const words = text.split(' ');
+    let accumulatedText = '';
+
+    // Stream tokens with realistic timing
+    for (let i = 0; i < words.length; i++) {
+      const word = i < words.length - 1 ? words[i] + ' ' : words[i];
+      accumulatedText += word;
+
+      // Get corresponding signal if available
+      const signal = tokenSignals[i] || null;
+
+      // Call token callback
+      if (onToken) {
+        onToken(word, signal);
+      }
+
+      // Wait a bit to simulate streaming (20-50ms per token)
+      await new Promise(resolve => setTimeout(resolve, 20 + Math.random() * 30));
+    }
+
+    // Call completion callback
+    if (onComplete) {
+      onComplete(response);
+    }
+
+    return response;
+  } catch (error) {
+    if (onError) {
+      onError(error);
+    }
+    throw error;
+  }
+}
 
 // =============================================================================
 // EXPERIMENTS
