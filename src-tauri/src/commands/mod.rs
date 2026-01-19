@@ -11,6 +11,7 @@ use tauri::State;
 use crate::adapter::{self, AdapterMetadata, WeightStatistics};
 use crate::db::{Adapter, Database, Discourse, Experiment, Turn, TurnSignals};
 use crate::generation::{ChatMessage, GenerationClient};
+use crate::memory::{EmbeddingClient, EpisodicMemory, MemoryRetriever, MemoryStats, RetrievedTurn};
 use crate::mlx::MLXManager;
 use crate::python::{
     generate_mock_layer_distribution, AggregatedSignals, LayerDistribution,
@@ -18,6 +19,7 @@ use crate::python::{
 };
 use crate::speculative::{SpeculativeConfig, SpeculativeSignals, SpeculativeStats};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Application state shared across commands
 pub struct AppState {
@@ -1038,11 +1040,14 @@ pub struct ConsolidationProgress {
 #[derive(Debug, Clone, Serialize)]
 pub struct ConsolidationResult {
     pub success: bool,
-    pub adapter_path: Option<String>,
-    pub turns_consolidated: usize,
-    pub final_loss: f64,
+    pub adapter_id: String,
+    pub adapter_path: String,
+    pub turns_used: usize,
+    pub before_perplexity: f64,
+    pub after_perplexity: f64,
+    pub improvement: f64,
+    pub parent_adapter: Option<String>,
     pub training_time_ms: u64,
-    pub weights_summary: HashMap<String, f64>,
 }
 
 // In-memory training config storage
@@ -1115,6 +1120,7 @@ pub async fn trigger_consolidation(
     state: State<'_, AppState>,
     discourse_id: String,
     adapter_name: String,
+    parent_adapter_id: Option<String>,
 ) -> Result<ConsolidationResult, String> {
     // Check if already running
     if CONSOLIDATION_RUNNING.swap(true, Ordering::SeqCst) {
@@ -1177,40 +1183,36 @@ pub async fn trigger_consolidation(
         })
         .collect();
 
-    // Calculate weights for each included turn
-    let mut weights_summary: HashMap<String, f64> = HashMap::new();
-    let mut total_weight = 0.0;
-
-    for turn in &filtered_turns {
-        let weight = match config.consolidation_mode.as_str() {
-            "da_weighted" => turn.signals.dopamine_peak * config.nt_weights.dopamine,
-            "gaba_gated" => (1.0 - turn.signals.gaba_mean) * config.nt_weights.gaba,
+    // Compute weight from signals for each turn
+    fn compute_weight_from_signals(signals: &TurnSignals, config: &TrainingConfig) -> f64 {
+        match config.consolidation_mode.as_str() {
+            "da_weighted" => signals.dopamine_peak * config.nt_weights.dopamine,
+            "gaba_gated" => (1.0 - signals.gaba_mean) * config.nt_weights.gaba,
             "zone_specific" | "three_phase" => {
-                turn.signals.dopamine_peak * config.nt_weights.dopamine
-                    + turn.signals.ne_mean * config.nt_weights.ne
-                    + turn.signals.ach_peak * config.nt_weights.ach
-                    + turn.signals.glutamate_mean * config.nt_weights.glutamate
-                    - turn.signals.gaba_mean * config.nt_weights.gaba * 0.5
+                signals.dopamine_peak * config.nt_weights.dopamine
+                    + signals.ne_mean * config.nt_weights.ne
+                    + signals.ach_peak * config.nt_weights.ach
+                    + signals.glutamate_mean * config.nt_weights.glutamate
+                    - signals.gaba_mean * config.nt_weights.gaba * 0.5
             }
             _ => 1.0, // uniform
-        };
-
-        total_weight += weight;
-        weights_summary.insert(format!("turn_{}", turn.turn_idx), weight);
-    }
-
-    // Normalize weights
-    if total_weight > 0.0 {
-        for v in weights_summary.values_mut() {
-            *v /= total_weight;
         }
     }
 
-    // For now, simulate training (actual MLX training would be async)
-    // In production, this would call the MLX LoRA trainer
-    let simulated_loss = 0.05 + (0.1 / (filtered_turns.len() as f64 + 1.0));
+    // Create weighted turns with signals
+    let weighted_turns: Vec<WeightedTurn> = filtered_turns
+        .iter()
+        .map(|turn| {
+            let weight = compute_weight_from_signals(&turn.signals, &config);
+            WeightedTurn {
+                prompt: turn.user_prompt.clone(),
+                response: turn.model_response.clone(),
+                signals: turn.signals.clone(),
+                weight,
+            }
+        })
+        .collect();
 
-    // Save adapter with consolidation metadata
     // Use ADAPTERS_PATH env var, default to Lexar location
     let adapters_dir = std::env::var("ADAPTERS_PATH")
         .map(PathBuf::from)
@@ -1223,71 +1225,55 @@ pub async fn trigger_consolidation(
     );
     let adapter_path = adapters_dir.join(&filename);
 
-    // Create adapter with current weights
-    let mlx = state.mlx.lock().map_err(|e| e.to_string())?;
-    let weights = mlx.get_adapter_weights().unwrap_or_else(|| {
-        let mut mock_weights = HashMap::new();
-        for layer in 0..config.lora_rank {
-            mock_weights.insert(
-                format!(
-                    "base_model.model.layers.{}.self_attn.q_proj.lora_A.weight",
-                    layer
-                ),
-                vec![0.001f32 * (layer as f32 + 1.0)],
-            );
-            mock_weights.insert(
-                format!(
-                    "base_model.model.layers.{}.self_attn.q_proj.lora_B.weight",
-                    layer
-                ),
-                vec![0.002f32 * (layer as f32 + 1.0)],
-            );
-        }
-        mock_weights
-    });
-
-    // Try to find the most recent adapter for this discourse to use as parent
-    let parent_adapter_id = {
-        let db = state.db.lock().map_err(|e| e.to_string())?;
-        db.get_discourse_adapters(&discourse_id)
-            .ok()
-            .and_then(|adapters| adapters.first().map(|a| a.id.clone()))
+    // Prepare training request
+    let training_request = crate::mlx::SocraticTrainingRequest {
+        turns: weighted_turns
+            .iter()
+            .map(|t| crate::mlx::TrainingTurn {
+                prompt: t.prompt.clone(),
+                response: t.response.clone(),
+                signals: crate::mlx::SignalsJson {
+                    dopamine_peak: t.signals.dopamine_peak,
+                    gaba_mean: t.signals.gaba_mean,
+                    ne_mean: t.signals.ne_mean,
+                    total_delta: t.signals.consolidation_weight,
+                },
+                weight: t.weight,
+            })
+            .collect(),
+        base_adapter: parent_adapter_id.clone(),
+        output_path: adapter_path.to_str().unwrap().to_string(),
+        config: crate::mlx::TrainingConfig {
+            learning_rate: config.learning_rate,
+            iterations: config.max_iters as i32,
+            lora_rank: config.lora_rank as i32,
+        },
     };
 
-    let metadata = AdapterMetadata {
-        name: adapter_name.clone(),
-        turn_count: filtered_turns.len() as i32,
-        total_delta: total_weight,
-        parent_id: parent_adapter_id.clone(),
-        created_at: chrono::Utc::now().to_rfc3339(),
-        discourse_id: Some(discourse_id.clone()),
-        notes: Some(format!(
-            "Consolidated with {} mode, threshold {:.2}, {} turns",
-            config.consolidation_mode,
-            config.consolidation_threshold,
-            filtered_turns.len()
-        )),
-        base_model: "llama-3.2-1B".to_string(),
-        rank: config.lora_rank,
-        alpha: config.lora_rank as f64 * 2.0,
-    };
+    // Call MLX training endpoint (standalone async function to avoid Send issues)
+    let training_result = crate::mlx::train_socratic(training_request).await?;
 
-    adapter::save_adapter(&adapter_path, &weights, &metadata)?;
-
-    // Record in database
-    {
+    // Store REAL results in database
+    let adapter_id = {
         let db = state.db.lock().map_err(|e| e.to_string())?;
-        db.create_adapter(
-            &adapter_name,
-            adapter_path.to_str().unwrap(),
-            Some(&discourse_id),
-            parent_adapter_id.as_deref(),
-            filtered_turns.len() as i32,
-            total_weight,
-            metadata.notes.as_deref(),
-        )
-        .map_err(|e| e.to_string())?;
-    }
+        let adapter = db
+            .create_adapter(
+                &adapter_name,
+                &training_result.adapter_path,
+                Some(&discourse_id),
+                parent_adapter_id.as_deref(),
+                weighted_turns.len() as i32,
+                training_result.improvement,
+                Some(&format!(
+                    "Consolidated with {} mode, before={:.4}, after={:.4}",
+                    config.consolidation_mode,
+                    training_result.before_perplexity,
+                    training_result.after_perplexity
+                )),
+            )
+            .map_err(|e| e.to_string())?;
+        adapter.id
+    };
 
     let training_time = start_time.elapsed().as_millis() as u64;
 
@@ -1295,16 +1281,234 @@ pub async fn trigger_consolidation(
 
     Ok(ConsolidationResult {
         success: true,
-        adapter_path: Some(adapter_path.to_str().unwrap().to_string()),
-        turns_consolidated: filtered_turns.len(),
-        final_loss: simulated_loss,
+        adapter_id,
+        adapter_path: training_result.adapter_path,
+        turns_used: weighted_turns.len(),
+        before_perplexity: training_result.before_perplexity,
+        after_perplexity: training_result.after_perplexity,
+        improvement: training_result.improvement,
+        parent_adapter: parent_adapter_id,
         training_time_ms: training_time,
-        weights_summary,
     })
+}
+
+/// Weighted turn for training
+#[derive(Debug, Clone)]
+struct WeightedTurn {
+    prompt: String,
+    response: String,
+    signals: TurnSignals,
+    weight: f64,
 }
 
 /// Check if consolidation is running
 #[tauri::command]
 pub fn is_consolidation_running() -> bool {
     CONSOLIDATION_RUNNING.load(Ordering::SeqCst)
+}
+
+// =============================================================================
+// STEERING VECTOR COMMANDS
+// =============================================================================
+
+/// Extract steering vector from high-quality turns
+#[tauri::command]
+pub async fn extract_steering_vector(
+    state: State<'_, AppState>,
+    discourse_id: String,
+    quality_threshold: f64,
+) -> Result<SteeringVectorResult, String> {
+    // Get turns from discourse
+    let turns = {
+        let db = state.db.lock().map_err(|e| e.to_string())?;
+        db.get_turns(&discourse_id).map_err(|e| e.to_string())?
+    };
+
+    if turns.is_empty() {
+        return Err("No turns in discourse".to_string());
+    }
+
+    // Convert to steering turns with quality scores
+    let steering_turns: Vec<crate::mlx::SteeringTurn> = turns
+        .iter()
+        .filter_map(|turn| {
+            // Compute quality score from signals
+            let quality = turn.signals.dopamine_peak * 0.4
+                + turn.signals.ne_mean * 0.3
+                + (1.0 - turn.signals.gaba_mean) * 0.3;
+
+            if quality >= quality_threshold {
+                Some(crate::mlx::SteeringTurn {
+                    prompt: turn.user_prompt.clone(),
+                    response: turn.model_response.clone(),
+                    quality_score: quality,
+                })
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    if steering_turns.is_empty() {
+        return Err(format!(
+            "No turns meet quality threshold of {:.2}",
+            quality_threshold
+        ));
+    }
+
+    // Call MLX steering extraction endpoint
+    let result = crate::mlx::extract_steering(steering_turns, quality_threshold).await?;
+
+    Ok(SteeringVectorResult {
+        vector_path: result.vector_path,
+        turns_used: result.turns_used,
+        avg_quality: result.avg_quality,
+    })
+}
+
+/// Apply steering vector to current model
+#[tauri::command]
+pub async fn apply_steering_vector(
+    _state: State<'_, AppState>,
+    vector_path: String,
+    scale: f64,
+) -> Result<(), String> {
+    crate::mlx::apply_steering(&vector_path, scale).await
+}
+
+/// Remove steering vector from current model
+#[tauri::command]
+pub async fn remove_steering_vector(_state: State<'_, AppState>) -> Result<(), String> {
+    crate::mlx::remove_steering().await
+}
+
+/// Steering vector result
+#[derive(Debug, Clone, Serialize)]
+pub struct SteeringVectorResult {
+    pub vector_path: String,
+    pub turns_used: usize,
+    pub avg_quality: f64,
+}
+
+// =============================================================================
+// EPISODIC MEMORY COMMANDS
+// =============================================================================
+
+/// Store a turn in episodic memory with embedding and quality score
+#[tauri::command]
+pub async fn store_turn_memory(
+    state: State<'_, AppState>,
+    turn_id: String,
+) -> Result<(), String> {
+    // 1. Get turn from database
+    let turn = {
+        let db = state.db.lock().map_err(|e| e.to_string())?;
+        db.get_turn_by_id(&turn_id)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| format!("Turn not found: {}", turn_id))?
+    };
+
+    // 2. Compute quality score from signals
+    let quality_score = EpisodicMemory::compute_quality(&turn.signals, turn.delta);
+
+    // Only store high-quality turns (quality > 0.5)
+    if quality_score < 0.5 {
+        return Ok(()); // Skip low-quality turns
+    }
+
+    // 3. Compute embedding via MLX
+    let embedding_client = EmbeddingClient::new();
+
+    // Combine prompt and response for semantic embedding
+    let text = format!("{}\n\n{}", turn.user_prompt, turn.model_response);
+    let embedding = embedding_client
+        .get_semantic_embedding(&text)
+        .await?;
+
+    // 4. Store in episodic memory
+    let db_path = std::env::var("SOCRATIC_DATA_PATH")
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|h| format!("{}/.socratic-tuner/socratic_tuner.db", h))
+                .unwrap_or_else(|_| ".socratic-tuner/socratic_tuner.db".to_string())
+        });
+
+    let db_arc = Arc::new(Database::new(&db_path).map_err(|e| e.to_string())?);
+    let episodic = EpisodicMemory::new(db_arc);
+    episodic.store_turn(&turn_id, &embedding, quality_score, 40)?;
+
+    Ok(())
+}
+
+/// Retrieve memories relevant to a prompt
+#[tauri::command]
+pub async fn retrieve_memories(
+    _state: State<'_, AppState>,
+    prompt: String,
+    top_k: usize,
+) -> Result<Vec<RetrievedTurn>, String> {
+    // Clone database path first
+    let db_path = std::env::var("SOCRATIC_DATA_PATH")
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|h| format!("{}/.socratic-tuner/socratic_tuner.db", h))
+                .unwrap_or_else(|_| ".socratic-tuner/socratic_tuner.db".to_string())
+        });
+
+    // Spawn blocking task for database operations
+    let memories = tokio::task::spawn_blocking(move || {
+        let db = Database::new(&db_path).map_err(|e| e.to_string())?;
+        let db_arc = Arc::new(db);
+        let memory = EpisodicMemory::new(db_arc.clone());
+
+        // Get embedding first
+        let client = EmbeddingClient::new();
+        let embedding = tokio::runtime::Handle::current()
+            .block_on(client.get_semantic_embedding(&prompt))?;
+
+        // Then search in memory
+        memory.retrieve_similar(&embedding, top_k, 0.5)
+    }).await.map_err(|e| e.to_string())??;
+
+    Ok(memories)
+}
+
+/// Get episodic memory statistics
+#[tauri::command]
+pub async fn get_memory_stats(
+    _state: State<'_, AppState>,
+) -> Result<MemoryStats, String> {
+    let db_path = std::env::var("SOCRATIC_DATA_PATH")
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|h| format!("{}/.socratic-tuner/socratic_tuner.db", h))
+                .unwrap_or_else(|_| ".socratic-tuner/socratic_tuner.db".to_string())
+        });
+
+    // Spawn blocking task for database operations
+    let stats = tokio::task::spawn_blocking(move || {
+        let db = Database::new(&db_path).map_err(|e| e.to_string())?;
+        let db_arc = Arc::new(db);
+        let episodic = EpisodicMemory::new(db_arc);
+        episodic.get_stats()
+    }).await.map_err(|e| e.to_string())??;
+
+    Ok(stats)
+}
+
+/// Format retrieved memories as context string
+#[tauri::command]
+pub fn format_memory_context(memories: Vec<RetrievedTurn>, full: bool) -> String {
+    if full {
+        MemoryRetriever::format_context_full(&memories)
+    } else {
+        MemoryRetriever::format_context(&memories)
+    }
+}
+
+/// Check if MLX embedding server is available
+#[tauri::command]
+pub async fn check_embedding_server() -> bool {
+    let client = EmbeddingClient::new();
+    client.check_availability().await
 }

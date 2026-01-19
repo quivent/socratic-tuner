@@ -12,8 +12,9 @@
 
   import { onMount, onDestroy } from 'svelte';
   import { NEUROTRANSMITTERS } from '../lib/neurotransmitters.js';
+  import { lastTrainingResult, activeDiscourse } from '../lib/stores.js';
 
-  // Mock data - replace with actual API calls
+  // Training runs data - will be populated from API
   let trainingRuns = [
     {
       id: 'run_001',
@@ -71,6 +72,34 @@
   let selectedRun = trainingRuns[0];
   let view = 'overview'; // 'overview', 'signals', 'compare'
   let compareRuns = [];
+
+  // Subscribe to real training results
+  $: if ($lastTrainingResult) {
+    // Add new training result to the list
+    const newRun = {
+      id: `run_${Date.now()}`,
+      name: `Discourse ${$activeDiscourse?.id || 'Unknown'}`,
+      model: '3B', // Get from actual model info
+      status: 'completed',
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      metrics: {
+        turns: $lastTrainingResult.turns_used,
+        totalDelta: 0, // Not in result yet
+        avgDaPerTurn: 0,
+        peakDa: 0,
+        finalGaba: 0,
+        consolidationRate: 0,
+        beforePerplexity: $lastTrainingResult.before_perplexity,
+        afterPerplexity: $lastTrainingResult.after_perplexity,
+        improvement: $lastTrainingResult.improvement
+      },
+      signals: [] // Will be empty for now
+    };
+
+    trainingRuns = [newRun, ...trainingRuns];
+    selectedRun = newRun;
+  }
 
   // Generate mock signal data
   function generateMockSignals(turns) {

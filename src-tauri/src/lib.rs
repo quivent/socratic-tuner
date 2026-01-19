@@ -6,6 +6,7 @@ pub mod adapter;
 pub mod commands;
 pub mod db;
 pub mod generation;
+pub mod memory;
 pub mod mlx;
 pub mod python;
 pub mod signal_tracker;
@@ -106,6 +107,16 @@ pub fn run() {
             commands::set_learning_phase,
             commands::trigger_consolidation,
             commands::is_consolidation_running,
+            // Steering vector commands
+            commands::extract_steering_vector,
+            commands::apply_steering_vector,
+            commands::remove_steering_vector,
+            // Episodic memory commands
+            commands::store_turn_memory,
+            commands::retrieve_memories,
+            commands::get_memory_stats,
+            commands::format_memory_context,
+            commands::check_embedding_server,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -14,11 +14,13 @@
   import { NEUROTRANSMITTERS, LEARNING_PHASES } from '../lib/neurotransmitters.js';
   import { MODELS, getZoneForLayer } from '../lib/models.js';
   import { FALSIFICATION_EXPERIMENTS, V7_EXPERIMENTS, getExperimentsForModel } from '../lib/experiments.js';
-  import { activeExperiment, pythonStatus, activeDiscourse } from '../lib/stores.js';
+  import { activeExperiment, pythonStatus, activeDiscourse, lastTrainingResult, trainingInProgress } from '../lib/stores.js';
   import {
     getTrainingConfig, setNtWeights, setConsolidationMode, setLearningPhase,
     triggerConsolidation, isConsolidationRunning, listAdapters
   } from '../lib/api.js';
+  import SteeringControls from './SteeringControls.svelte';
+  import MemoryPanel from './MemoryPanel.svelte';
 
   const dispatch = createEventDispatcher();
 
@@ -161,6 +163,7 @@
     }
 
     isConsolidating = true;
+    trainingInProgress.set(true);
     consolidationResult = null;
 
     try {
@@ -168,6 +171,7 @@
       const result = await triggerConsolidation($activeDiscourse.id, adapterName);
 
       consolidationResult = result;
+      lastTrainingResult.set(result);
 
       // Refresh adapters list
       const savedAdapters = await listAdapters();
@@ -184,6 +188,7 @@
       consolidationResult = { success: false, error: e.toString() };
     } finally {
       isConsolidating = false;
+      trainingInProgress.set(false);
     }
   }
 </script>
@@ -390,16 +395,37 @@
       </button>
 
       {#if consolidationResult}
-        <div class="consolidation-result" class:success={consolidationResult.success} class:error={!consolidationResult.success}>
-          {#if consolidationResult.success}
-            <span class="result-icon">✓</span>
-            <div class="result-info">
-              <span class="result-title">Consolidated {consolidationResult.turns_consolidated} turns</span>
-              <span class="result-detail">Loss: {consolidationResult.final_loss?.toFixed(4)} | Time: {consolidationResult.training_time_ms}ms</span>
-            </div>
-          {:else}
+        <div class="consolidation-result" class:success={!consolidationResult.error} class:error={consolidationResult.error}>
+          {#if consolidationResult.error}
             <span class="result-icon">✗</span>
             <span class="result-title">{consolidationResult.error || 'Consolidation failed'}</span>
+          {:else}
+            <span class="result-icon">✓</span>
+            <div class="result-info">
+              <div class="metrics-display">
+                <div class="metric-row">
+                  <span class="metric-label">Turns Used:</span>
+                  <span class="metric-value">{consolidationResult.turns_used}</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">Before Perplexity:</span>
+                  <span class="metric-value">{consolidationResult.before_perplexity?.toFixed(2)}</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">After Perplexity:</span>
+                  <span class="metric-value">{consolidationResult.after_perplexity?.toFixed(2)}</span>
+                </div>
+                <div class="metric-row improvement" class:positive={consolidationResult.improvement > 0}>
+                  <span class="metric-label">Improvement:</span>
+                  <span class="metric-value">{(consolidationResult.improvement * 100).toFixed(1)}%</span>
+                </div>
+              </div>
+              {#if consolidationResult.parent_adapter}
+                <div class="parent-info">
+                  <small>Parent: {consolidationResult.parent_adapter}</small>
+                </div>
+              {/if}
+            </div>
           {/if}
         </div>
       {/if}
@@ -460,6 +486,16 @@
       <button class="all-experiments-btn" on:click={() => dispatch('openExperiments')}>
         View All Experiments →
       </button>
+    </section>
+
+    <!-- Steering Controls -->
+    <section class="panel steering-panel">
+      <SteeringControls discourseId={$activeDiscourse?.id} />
+    </section>
+
+    <!-- Memory Panel -->
+    <section class="panel memory-panel-container">
+      <MemoryPanel currentPrompt="" />
     </section>
   </div>
 </div>
@@ -1084,6 +1120,47 @@
     opacity: 0.8;
   }
 
+  .metrics-display {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+
+  .metric-row.improvement {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .metric-row.improvement.positive {
+    color: #32CD32;
+  }
+
+  .metric-label {
+    color: #888;
+  }
+
+  .metric-value {
+    font-family: monospace;
+    font-weight: bold;
+  }
+
+  .parent-info {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 10px;
+    color: #666;
+  }
+
   /* Adapter Panel */
   .adapter-list {
     display: flex;
@@ -1208,6 +1285,19 @@
 
   .quick-exp .launch-btn:hover {
     opacity: 0.9;
+  }
+
+  /* Steering and Memory panels */
+  .steering-panel,
+  .memory-panel-container {
+    padding: 0;
+  }
+
+  .steering-panel :global(.steering-controls),
+  .memory-panel-container :global(.memory-panel) {
+    border: none;
+    border-radius: 0;
+    height: 100%;
   }
 
   /* Responsive */

@@ -90,7 +90,7 @@ pub struct Adapter {
 }
 
 /// Current schema version for migration tracking
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 3;
 
 /// Database manager
 pub struct Database {
@@ -132,6 +132,9 @@ impl Database {
         }
         if current_version < 2 {
             self.migrate_v2()?;
+        }
+        if current_version < 3 {
+            self.migrate_v3()?;
         }
 
         Ok(())
@@ -245,6 +248,56 @@ impl Database {
         self.conn.execute(
             "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
             params![2, Utc::now().to_rfc3339()],
+        )?;
+
+        Ok(())
+    }
+
+    /// Episodic memory support and training metrics (v3)
+    fn migrate_v3(&self) -> Result<()> {
+        self.conn.execute_batch(
+            r#"
+            -- Episodic memory: Add quality score and embedding flag to turns
+            ALTER TABLE turns ADD COLUMN quality_score REAL DEFAULT 0.0;
+            ALTER TABLE turns ADD COLUMN embedding_computed BOOLEAN DEFAULT 0;
+
+            -- Training metrics: Add perplexity and training info to adapters
+            ALTER TABLE adapters ADD COLUMN before_perplexity REAL;
+            ALTER TABLE adapters ADD COLUMN after_perplexity REAL;
+            ALTER TABLE adapters ADD COLUMN improvement REAL;
+            ALTER TABLE adapters ADD COLUMN training_iterations INTEGER;
+            ALTER TABLE adapters ADD COLUMN learning_rate REAL;
+
+            -- Episodic memory: Vector embeddings table (JSON storage for vectors)
+            -- We use JSON because sqlite-vec is not available in bundled rusqlite
+            -- Each embedding is a 4096-dim vector from layer 40 of the model
+            CREATE TABLE IF NOT EXISTS turn_embeddings (
+                turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+                embedding_layer INTEGER NOT NULL DEFAULT 40,
+                embedding_json TEXT NOT NULL,  -- JSON array of floats
+                dimension INTEGER NOT NULL DEFAULT 4096,
+                created_at TEXT NOT NULL
+            );
+
+            -- Index for quality-based retrieval
+            CREATE INDEX IF NOT EXISTS idx_turns_quality ON turns(quality_score DESC)
+                WHERE quality_score > 0.0;
+
+            -- Index for embedding lookups
+            CREATE INDEX IF NOT EXISTS idx_turn_embeddings_turn ON turn_embeddings(turn_id);
+
+            -- Index for efficient embedding retrieval
+            CREATE INDEX IF NOT EXISTS idx_turn_embeddings_computed ON turns(embedding_computed)
+                WHERE embedding_computed = 1;
+
+            ANALYZE;
+        "#,
+        )?;
+
+        // Record migration
+        self.conn.execute(
+            "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
+            params![3, Utc::now().to_rfc3339()],
         )?;
 
         Ok(())
@@ -765,6 +818,161 @@ impl Database {
             .collect::<Result<Vec<_>>>()?;
 
         Ok(discourses)
+    }
+
+    // === Episodic Memory Functions ===
+
+    /// Store turn embedding vector
+    pub fn store_turn_embedding(
+        &self,
+        turn_id: &str,
+        embedding: &[f32],
+        layer: i32,
+    ) -> Result<()> {
+        let dimension = embedding.len() as i32;
+        let embedding_json = serde_json::to_string(&embedding).map_err(|e| {
+            rusqlite::Error::ToSqlConversionFailure(Box::new(e))
+        })?;
+        let now = Utc::now().to_rfc3339();
+
+        self.conn.execute(
+            "INSERT OR REPLACE INTO turn_embeddings (turn_id, embedding_layer, embedding_json, dimension, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![turn_id, layer, embedding_json, dimension, now],
+        )?;
+
+        // Mark embedding as computed
+        self.conn.execute(
+            "UPDATE turns SET embedding_computed = 1 WHERE id = ?1",
+            params![turn_id],
+        )?;
+
+        Ok(())
+    }
+
+    /// Update turn quality score
+    pub fn update_turn_quality(&self, turn_id: &str, quality_score: f64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE turns SET quality_score = ?1 WHERE id = ?2",
+            params![quality_score, turn_id],
+        )?;
+        Ok(())
+    }
+
+    /// Get turn embedding
+    pub fn get_turn_embedding(&self, turn_id: &str) -> Result<Option<Vec<f32>>> {
+        let embedding_json: Option<String> = self.conn
+            .query_row(
+                "SELECT embedding_json FROM turn_embeddings WHERE turn_id = ?1",
+                [turn_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        match embedding_json {
+            Some(json_str) => {
+                let embedding: Vec<f32> = serde_json::from_str(&json_str)
+                    .map_err(|e| rusqlite::Error::FromSqlConversionFailure(
+                        0,
+                        rusqlite::types::Type::Text,
+                        Box::new(e)
+                    ))?;
+                Ok(Some(embedding))
+            }
+            None => Ok(None),
+        }
+    }
+
+    /// Get turn by ID
+    pub fn get_turn_by_id(&self, turn_id: &str) -> Result<Option<Turn>> {
+        let turn = self.conn
+            .query_row(
+                "SELECT id, discourse_id, turn_idx, user_prompt, model_response,
+                 gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
+                 consolidation_weight, layer_distribution, delta, created_at
+                 FROM turns WHERE id = ?1",
+                [turn_id],
+                |row| {
+                    Ok(Turn {
+                        id: row.get(0)?,
+                        discourse_id: row.get(1)?,
+                        turn_idx: row.get(2)?,
+                        user_prompt: row.get(3)?,
+                        model_response: row.get(4)?,
+                        signals: TurnSignals {
+                            turn_idx: row.get(2)?,
+                            gaba_mean: row.get(5)?,
+                            dopamine_peak: row.get(6)?,
+                            ne_mean: row.get(7)?,
+                            ach_peak: row.get(8)?,
+                            glutamate_mean: row.get(9)?,
+                            serotonin_score: row.get(10)?,
+                            consolidation_weight: row.get(11)?,
+                        },
+                        layer_distribution: row.get(12)?,
+                        delta: row.get(13)?,
+                        created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?)
+                            .unwrap()
+                            .into(),
+                    })
+                },
+            )
+            .optional()?;
+
+        Ok(turn)
+    }
+
+    /// Get all turns with embeddings (for similarity search)
+    pub fn get_turns_with_embeddings(&self, min_quality: f64) -> Result<Vec<(Turn, Vec<f32>)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT t.id, t.discourse_id, t.turn_idx, t.user_prompt, t.model_response,
+             t.gaba_mean, t.dopamine_peak, t.ne_mean, t.ach_peak, t.glutamate_mean,
+             t.serotonin_score, t.consolidation_weight, t.layer_distribution, t.delta,
+             t.created_at, e.embedding_json
+             FROM turns t
+             JOIN turn_embeddings e ON t.id = e.turn_id
+             WHERE t.quality_score >= ?1
+             ORDER BY t.quality_score DESC",
+        )?;
+
+        let results = stmt
+            .query_map([min_quality], |row| {
+                let turn = Turn {
+                    id: row.get(0)?,
+                    discourse_id: row.get(1)?,
+                    turn_idx: row.get(2)?,
+                    user_prompt: row.get(3)?,
+                    model_response: row.get(4)?,
+                    signals: TurnSignals {
+                        turn_idx: row.get(2)?,
+                        gaba_mean: row.get(5)?,
+                        dopamine_peak: row.get(6)?,
+                        ne_mean: row.get(7)?,
+                        ach_peak: row.get(8)?,
+                        glutamate_mean: row.get(9)?,
+                        serotonin_score: row.get(10)?,
+                        consolidation_weight: row.get(11)?,
+                    },
+                    layer_distribution: row.get(12)?,
+                    delta: row.get(13)?,
+                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?)
+                        .unwrap()
+                        .into(),
+                };
+
+                let embedding_json: String = row.get(15)?;
+                let embedding: Vec<f32> = serde_json::from_str(&embedding_json)
+                    .map_err(|e| rusqlite::Error::FromSqlConversionFailure(
+                        15,
+                        rusqlite::types::Type::Text,
+                        Box::new(e)
+                    ))?;
+
+                Ok((turn, embedding))
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(results)
     }
 }
 

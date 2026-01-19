@@ -74,6 +74,19 @@ export function removeNotification(id) {
   notifications.update(n => n.filter(notif => notif.id !== id));
 }
 
+// Steering vector state
+export const steeringActive = writable(false);
+export const steeringScale = writable(1.0);
+export const currentSteeringVector = writable(null);
+
+// Episodic memory state
+export const retrievedMemories = writable([]);
+export const memoryStats = writable({ total: 0, avgQuality: 0 });
+
+// Training state (updated for real metrics)
+export const lastTrainingResult = writable(null);
+export const trainingInProgress = writable(false);
+
 // Derived stores
 export const totalTurns = derived(discourseTurns, $turns => $turns.length);
 

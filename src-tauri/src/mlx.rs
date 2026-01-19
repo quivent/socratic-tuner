@@ -479,6 +479,143 @@ impl MLXManager {
         *self.adapter_weights.lock().unwrap() = None;
         Ok(())
     }
+
+}
+
+/// Call the /v1/train/socratic endpoint for real training
+/// Standalone async function to avoid Send issues with MutexGuard
+pub async fn train_socratic(
+    request: SocraticTrainingRequest,
+) -> Result<TrainingResult, String> {
+    let url = format!(
+        "http://{}:{}/v1/train/socratic",
+        MLX_SERVER_HOST, MLX_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(300))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client
+        .post(&url)
+        .json(&request)
+        .send()
+        .await
+        .map_err(|e| format!("Training request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("Training failed: {}", error));
+    }
+
+    let result: TrainingResult = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse training result: {}", e))?;
+
+    Ok(result)
+}
+
+/// Extract steering vector from high-quality turns
+/// Standalone async function to avoid Send issues with MutexGuard
+pub async fn extract_steering(
+    turns: Vec<SteeringTurn>,
+    quality_threshold: f64,
+) -> Result<SteeringVectorResult, String> {
+    let url = format!(
+        "http://{}:{}/v1/steering/extract",
+        MLX_SERVER_HOST, MLX_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let request_body = serde_json::json!({
+        "turns": turns,
+        "quality_threshold": quality_threshold,
+    });
+
+    let response = client
+        .post(&url)
+        .json(&request_body)
+        .send()
+        .await
+        .map_err(|e| format!("Steering extraction failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("Steering extraction failed: {}", error));
+    }
+
+    let result: SteeringVectorResult = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse steering result: {}", e))?;
+
+    Ok(result)
+}
+
+/// Apply steering vector to current model
+/// Standalone async function to avoid Send issues with MutexGuard
+pub async fn apply_steering(vector_path: &str, scale: f64) -> Result<(), String> {
+    let url = format!(
+        "http://{}:{}/v1/steering/apply",
+        MLX_SERVER_HOST, MLX_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let request_body = serde_json::json!({
+        "vector_path": vector_path,
+        "scale": scale,
+    });
+
+    let response = client
+        .post(&url)
+        .json(&request_body)
+        .send()
+        .await
+        .map_err(|e| format!("Apply steering failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("Apply steering failed: {}", error));
+    }
+
+    Ok(())
+}
+
+/// Remove steering vector from current model
+/// Standalone async function to avoid Send issues with MutexGuard
+pub async fn remove_steering() -> Result<(), String> {
+    let url = format!(
+        "http://{}:{}/v1/steering/remove",
+        MLX_SERVER_HOST, MLX_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client
+        .post(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Remove steering failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("Remove steering failed: {}", error));
+    }
+
+    Ok(())
 }
 
 /// Chat completion response with KV cache
@@ -546,6 +683,68 @@ impl Drop for MLXManager {
         // Clean up: stop server on drop
         let _ = self.stop_server();
     }
+}
+
+/// Socratic training request structure
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SocraticTrainingRequest {
+    pub turns: Vec<TrainingTurn>,
+    pub base_adapter: Option<String>,
+    pub output_path: String,
+    pub config: TrainingConfig,
+}
+
+/// Individual training turn with signals and weight
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrainingTurn {
+    pub prompt: String,
+    pub response: String,
+    pub signals: SignalsJson,
+    pub weight: f64,
+}
+
+/// Signals in JSON format for API
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SignalsJson {
+    pub dopamine_peak: f64,
+    pub gaba_mean: f64,
+    pub ne_mean: f64,
+    pub total_delta: f64,
+}
+
+/// Training configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrainingConfig {
+    pub learning_rate: f64,
+    pub iterations: i32,
+    pub lora_rank: i32,
+}
+
+/// Training result from MLX server
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrainingResult {
+    pub success: bool,
+    pub adapter_path: String,
+    pub before_perplexity: f64,
+    pub after_perplexity: f64,
+    pub improvement: f64,
+    pub turns_used: usize,
+}
+
+/// Steering vector extraction turn
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SteeringTurn {
+    pub prompt: String,
+    pub response: String,
+    pub quality_score: f64,
+}
+
+/// Steering vector extraction result
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SteeringVectorResult {
+    pub vector_path: String,
+    pub turns_used: usize,
+    pub avg_quality: f64,
 }
 
 #[cfg(test)]

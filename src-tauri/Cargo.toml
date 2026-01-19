@@ -32,6 +32,8 @@ safetensors = "0.7"
 sysinfo = "0.32"
 bytemuck = "1"
 lazy_static = "1.4"
+# For episodic memory (vector embeddings)
+ndarray = "0.15"
 
 [dev-dependencies]
 tempfile = "3"

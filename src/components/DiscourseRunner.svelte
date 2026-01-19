@@ -13,10 +13,12 @@
   import {
     activeDiscourse, discourseTurns, currentSignals,
     isGenerating, generationProgress, layerDistribution,
-    streamingTokens, currentGenerationSignals, streamingActive
+    streamingTokens, currentGenerationSignals, streamingActive,
+    retrievedMemories
   } from '../lib/stores.js';
-  import { sendPrompt, sendPromptStreaming, createDiscourse } from '../lib/api.js';
+  import { sendPrompt, sendPromptStreaming, createDiscourse, storeTurnMemory, retrieveMemories } from '../lib/api.js';
   import { NEUROTRANSMITTERS, formatSignalValue } from '../lib/neurotransmitters.js';
+  import MemoryPanel from './MemoryPanel.svelte';
 
   export let height = 600;
 
@@ -26,6 +28,7 @@
   let messagesContainer;
   let showSignalDetails = false;
   let selectedTurn = null;
+  let showMemories = true;
 
   // Create new discourse if none active
   async function ensureDiscourse() {
@@ -122,6 +125,9 @@
         // Update layer distribution
         layerDistribution.set(response.layer_distribution);
 
+        // Optionally store turn in memory
+        // await storeTurnMemory(response.turn_idx);
+
         dispatch('turnComplete', response);
       };
 
@@ -183,9 +189,15 @@
       <span>Turns: {$discourseTurns.length}</span>
       <span>Delta: {$discourseTurns.reduce((s, t) => s + t.delta, 0).toFixed(6)}</span>
     </div>
+    <button class="toggle-memory-btn" on:click={() => showMemories = !showMemories}>
+      {showMemories ? '👁️' : '👁️‍🗨️'} Memories
+    </button>
   </div>
 
-  <div class="messages" bind:this={messagesContainer}>
+  <div class="main-layout">
+    <div class="messages-column">
+
+    <div class="messages" bind:this={messagesContainer}>
     {#each $discourseTurns as turn (turn.id)}
       <div
         class="turn"
@@ -268,24 +280,31 @@
         Each turn will update the neural substrate.</p>
       </div>
     {/if}
+    </div>
+
+    <div class="input-area">
+      <textarea
+        bind:value={inputText}
+        on:keydown={handleKeyDown}
+        placeholder={$isGenerating ? 'Generating...' : 'Ask a question... (Enter to send)'}
+        disabled={$isGenerating}
+        rows="3"
+      ></textarea>
+      <button
+        class="send-btn"
+        on:click={handleSubmit}
+        disabled={$isGenerating || !inputText.trim()}
+      >
+        {$isGenerating ? '...' : 'Send'}
+      </button>
+    </div>
   </div>
 
-  <div class="input-area">
-    <textarea
-      bind:value={inputText}
-      on:keydown={handleKeyDown}
-      placeholder={$isGenerating ? 'Generating...' : 'Ask a question... (Enter to send)'}
-      disabled={$isGenerating}
-      rows="3"
-    ></textarea>
-    <button
-      class="send-btn"
-      on:click={handleSubmit}
-      disabled={$isGenerating || !inputText.trim()}
-    >
-      {$isGenerating ? '...' : 'Send'}
-    </button>
-  </div>
+  {#if showMemories}
+    <div class="memory-sidebar">
+      <MemoryPanel currentPrompt={inputText} autoSearch={true} />
+    </div>
+  {/if}
 
   {#if selectedTurn && selectedTurn.layer_distribution}
     <div class="layer-detail-panel">
@@ -324,6 +343,35 @@
     align-items: center;
     padding: 12px 16px;
     border-bottom: 1px solid #1a1a24;
+  }
+
+  .toggle-memory-btn {
+    padding: 6px 12px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #888;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .toggle-memory-btn:hover {
+    border-color: #9370DB;
+    color: #9370DB;
+  }
+
+  .main-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .messages-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   h3 {
@@ -598,5 +646,18 @@
   .top-layer {
     color: #4a9;
     font-family: monospace;
+  }
+
+  .memory-sidebar {
+    width: 320px;
+    border-left: 1px solid #1a1a24;
+    overflow: hidden;
+  }
+
+  .memory-sidebar :global(.memory-panel) {
+    max-height: none;
+    height: 100%;
+    border: none;
+    border-radius: 0;
   }
 </style>

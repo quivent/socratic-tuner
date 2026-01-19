@@ -283,13 +283,56 @@ export async function setLearningPhase(phase, autoTransition) {
   });
 }
 
-export async function triggerConsolidation(discourseId, adapterName) {
+export async function triggerConsolidation(discourseId, adapterName, parentAdapterId = null) {
   return await invoke('trigger_consolidation', {
     discourseId,
-    adapterName
+    adapterName,
+    parentAdapterId
   });
 }
 
 export async function isConsolidationRunning() {
   return await invoke('is_consolidation_running');
+}
+
+// =============================================================================
+// STEERING VECTORS
+// =============================================================================
+
+export async function extractSteeringVector(discourseId, qualityThreshold = 0.6) {
+  return await invoke('extract_steering_vector', {
+    discourseId,
+    qualityThreshold
+  });
+}
+
+export async function applySteeringVector(vectorPath, scale = 1.0) {
+  return await invoke('apply_steering_vector', {
+    vectorPath,
+    scale
+  });
+}
+
+export async function removeSteeringVector() {
+  return await invoke('remove_steering_vector');
+}
+
+export async function getSteeringStatus() {
+  return await invoke('get_steering_status');
+}
+
+// =============================================================================
+// EPISODIC MEMORY
+// =============================================================================
+
+export async function storeTurnMemory(turnId) {
+  return await invoke('store_turn_memory', { turnId });
+}
+
+export async function retrieveMemories(prompt, topK = 5) {
+  return await invoke('retrieve_memories', { prompt, topK });
+}
+
+export async function getMemoryStats() {
+  return await invoke('get_memory_stats');
 }
