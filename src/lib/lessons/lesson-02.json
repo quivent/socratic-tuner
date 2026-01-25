@@ -1,0 +1,24 @@
+{
+  "id": 1,
+  "title": "What Flows Through the Model",
+  "summary": "Understanding parameters vs activations",
+  "sections": [
+    {
+      "heading": "Two Types of Data",
+      "content": "There are TWO fundamentally different types of data in a neural network:\n\n**1. Parameters/Weights**: The learned knowledge\n- 70 billion numbers in \"70B\"\n- FIXED during inference\n- Stored in safetensors files on disk\n- Changed only during training/finetuning\n\n**2. Activations**: The flowing data\n- Computed fresh for each input\n- Temporary (exists only during this forward pass)\n- Different for \"Hello\" vs \"Goodbye\"\n- This is what we call \"hidden states\""
+    },
+    {
+      "heading": "Hidden State = Activation",
+      "content": "When people say \"hidden state\", they mean activations - the intermediate values flowing through the model RIGHT NOW.\n\nNOT weights. NOT parameters.\n\nThe hidden state is what the model is \"thinking\" for this specific input.\n\nExample:\n- Input: \"The cat\" → Hidden state after Layer 5 → [2, 8192] of temporary numbers\n- Input: \"Quantum physics\" → Different hidden state after Layer 5\n- But the WEIGHTS in Layer 5 are the same for both!"
+    },
+    {
+      "heading": "The 8192 Numbers",
+      "content": "Each token's vector (8192 numbers) flows through the model and gets transformed:\n\n**After embedding**: [0.23, -0.45, 0.89, ...]\n**After Layer 0**: [0.15, -0.23, 1.45, ...]  ← Changed by Layer 0's weights\n**After Layer 1**: [0.34, 0.12, -0.67, ...]  ← Changed by Layer 1's weights\n...\n**After Layer 79**: [2.34, -1.23, 0.45, ...]  ← Final hidden state\n\nThe weights transform the activations layer by layer."
+    },
+    {
+      "heading": "Why This Matters",
+      "content": "Understanding this distinction is critical:\n\n**Weights are knowledge**: What the model learned during training\n- Stored permanently\n- Shared across all inputs\n- Updated during finetuning\n\n**Activations are computation**: What the model is thinking right now\n- Temporary scratch work\n- Different for each input\n- KV cache stores some activations (Keys and Values)\n\nWhen we measure \"neurotransmitter signals\", we're measuring properties of ACTIVATIONS (specifically in the KV cache), NOT weights."
+    }
+  ],
+  "diagram": "\nWEIGHTS (Parameters)           ACTIVATIONS (Hidden States)\n───────────────────           ────────────────────────────\nStored in files               Computed in RAM\n70B numbers total             Varies by input length\nFixed during inference        Fresh each forward pass\nUniversal (same for all)      Specific (unique per input)\n\nFLOW:\nInput \"Hello\"\n     │\n     ▼\n[Embedding] ──weights──► Hidden State [1,1,8192]\n     │\n     ▼\n[Layer 0] ──weights──► Hidden State [1,1,8192] ← Different numbers now!\n     │\n     ▼\n[Layer 1] ──weights──► Hidden State [1,1,8192] ← Changed again!\n     │\n   (repeat 80 times)\n     │\n     ▼\nOutput probabilities"
+}

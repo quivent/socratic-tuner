@@ -1,0 +1,24 @@
+{
+  "id": 3,
+  "title": "Attention Heads - Splitting the Work",
+  "summary": "Parallel specialists looking for different patterns",
+  "sections": [
+    {
+      "heading": "Why Split?",
+      "content": "Instead of one giant attention operation with 8192 dimensions, we split into multiple smaller \"heads\":\n\n**Without heads**: One 8192-dim attention\n**With heads**: 64 parallel 128-dim attentions\n\nWhy?\n- Different heads can specialize in different patterns\n- One head might focus on grammar\n- Another on semantic relationships\n- Another on long-range dependencies\n\nIt's like having 64 specialists instead of 1 generalist."
+    },
+    {
+      "heading": "The Math",
+      "content": "For Llama 3.3 70B:\n\n**Hidden dimension**: 8192\n**Number of heads**: 64 query heads, 8 KV heads\n**Dimension per head**: 8192 ÷ 64 = 128\n\nEach head works with 128 dimensions:\n- Smaller matrices (faster computation)\n- More specialization (better performance)\n- Same total capacity (64 × 128 = 8192)\n\nAfter all heads compute attention, their outputs are concatenated back to 8192 dimensions."
+    },
+    {
+      "heading": "Grouped Query Attention (GQA)",
+      "content": "Llama 3 uses an optimization called GQA:\n\n**Standard Multi-Head Attention**:\n- 64 Query heads\n- 64 Key heads\n- 64 Value heads\n- Memory: 3 × 64 = 192 head-sized tensors in KV cache\n\n**Grouped Query Attention**:\n- 64 Query heads\n- 8 Key heads (each shared by 8 Query heads)\n- 8 Value heads (each shared by 8 Query heads)\n- Memory: 64 + 8 + 8 = 80 head-sized tensors in KV cache\n\nGQA saves ~60% of KV cache memory with minimal quality loss!"
+    },
+    {
+      "heading": "How Sharing Works",
+      "content": "With 8 KV heads serving 64 Q heads:\n\n**KV Head 0** serves Query heads 0-7\n**KV Head 1** serves Query heads 8-15\n**KV Head 2** serves Query heads 16-23\n...\n**KV Head 7** serves Query heads 56-63\n\nEach group of 8 Q heads shares the same K and V, but has its own Q.\n\nThis means:\n- 8x less memory for Keys and Values in KV cache\n- Still 64 different \"viewpoints\" (Q heads)\n- Only slight reduction in model quality"
+    }
+  ],
+  "diagram": "\nMULTI-HEAD ATTENTION SPLIT:\n\nInput [8192]\n     │\n     ▼\n┌────────────────────────────────────────────────────┐\n│  Split into 64 heads (128 dim each)                │\n└────────────────────────────────────────────────────┘\n     │\n     ├─► Head 0  [128] ──┐\n     ├─► Head 1  [128] ──┤\n     ├─► Head 2  [128] ──├─► Process in parallel\n     ├─► Head 3  [128] ──┤\n     │   ...            ──┤\n     └─► Head 63 [128] ──┘\n          │\n          ▼\n     Concat all heads\n          │\n          ▼\n     Output [8192]\n\nGROUPED QUERY ATTENTION:\n\n64 Q heads:  [H0][H1][H2][H3][H4][H5][H6][H7]...[H63]\n              │   │   │   │   │   │   │   │\n              └───┴───┴───┴───┴───┴───┴───┘\n                          │\n8 KV heads:          [KV0][KV1][KV2]...[KV7]\n                      ↑\n                      Each KV head shared by 8 Q heads"
+}

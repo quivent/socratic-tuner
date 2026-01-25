@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 const MLX_SERVER_HOST: &str = "127.0.0.1";
-const MLX_SERVER_PORT: u16 = 8080;
+const MLX_SERVER_PORT: u16 = 8081;
 
 /// Request to get embeddings
 #[derive(Debug, Clone, Serialize)]
@@ -19,6 +19,8 @@ struct EmbeddingRequest {
 #[derive(Debug, Clone, Deserialize)]
 struct EmbeddingResponse {
     embedding: Vec<f32>,
+    /// Dimension is part of the API response but not used directly (embedding.len() suffices)
+    #[allow(dead_code)]
     dimension: usize,
 }
 

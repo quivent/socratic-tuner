@@ -20,7 +20,7 @@
   import ExperimentPanel from './components/ExperimentPanel.svelte';
   import DocumentViewer from './components/DocumentViewer.svelte';
   import AdapterManager from './components/AdapterManager.svelte';
-  import LayerHeatmap from './components/LayerHeatmap.svelte';
+  import ActivationVisualizer from './components/ActivationVisualizer.svelte';
   import ModelSelector from './components/ModelSelector.svelte';
   import Encyclopedia from './components/Encyclopedia.svelte';
   import TopicsExplorer from './components/TopicsExplorer.svelte';
@@ -31,12 +31,15 @@
   import TransformerVisuals from './components/TransformerVisuals.svelte';
   import LearningDiscourses from './components/LearningDiscourses.svelte';
   import ServerControl from './components/ServerControl.svelte';
+  import EmergentMind from './components/EmergentMind.svelte';
 
   let sidebarCollapsed = false;
+  let selectedMindForDiscourse = null;
   let selectedModel = DEFAULT_MODEL;
 
   // Expanded navigation with all tabs
   const views = [
+    { id: 'emergent-mind', name: 'Emergent Mind', icon: '🌱', section: 'Start' },
     { id: 'server', name: 'Server', icon: '🖥️', section: 'Setup' },
     { id: 'control', name: 'Control', icon: '🎛️', section: 'Setup' },
     { id: 'models', name: 'Models', icon: '🤖', section: 'Setup' },
@@ -202,7 +205,16 @@
 
     <!-- Content area -->
     <div class="content" class:full-height={!['discourse', 'experiments'].includes($currentView)}>
-      {#if $currentView === 'server'}
+      {#if $currentView === 'emergent-mind'}
+        <EmergentMind
+          on:navigate={(e) => currentView.set(e.detail.view)}
+          on:startDiscourse={(e) => {
+            selectedMindForDiscourse = e.detail.mind;
+            currentView.set('discourse');
+          }}
+        />
+
+      {:else if $currentView === 'server'}
         <ServerControl />
 
       {:else if $currentView === 'control'}
@@ -224,10 +236,10 @@
       {:else if $currentView === 'discourse'}
         <div class="layout-split">
           <div class="panel-main">
-            <DiscourseRunner height={500} />
+            <DiscourseRunner height={500} preselectedMind={selectedMindForDiscourse} />
           </div>
           <div class="panel-side">
-            <LayerHeatmap width={350} />
+            <ActivationVisualizer mode="layer" width={350} />
           </div>
         </div>
 

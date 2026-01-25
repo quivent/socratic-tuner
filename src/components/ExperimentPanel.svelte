@@ -13,7 +13,7 @@
   import { activeExperiment } from '../lib/stores.js';
   import { getExperimentDefinitions, listExperiments, createExperiment, updateExperiment } from '../lib/api.js';
   import { NEUROTRANSMITTERS, LEARNING_PHASES, V8_ZONES } from '../lib/neurotransmitters.js';
-  import V8DetailView from './V8DetailView.svelte';
+  import ActivationVisualizer from './ActivationVisualizer.svelte';
 
   let experimentDefinitions = [];
   let savedExperiments = [];
@@ -169,7 +169,7 @@
       </button>
 
       {#if selectedDefinition.category === 'v8-concept'}
-        <V8DetailView definition={selectedDefinition} on:start={startExperiment} />
+        <ActivationVisualizer mode="heads" definition={selectedDefinition} on:start={startExperiment} />
       {:else}
         <div class="detail-header">
           <span class="exp-id">{selectedDefinition.id}</span>

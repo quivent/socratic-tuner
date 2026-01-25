@@ -233,7 +233,7 @@ fn compute_acceptance_streaks(rejection_positions: &[usize], total_len: usize) -
         return (0, 0.0);
     }
 
-    let max_streak = *streaks.iter().max().unwrap();
+    let max_streak = streaks.iter().max().copied().unwrap_or(0);
     let mean_streak = streaks.iter().sum::<usize>() as f64 / streaks.len() as f64;
 
     (max_streak, mean_streak)
@@ -288,9 +288,10 @@ mod tests {
         let rejections = vec![2, 5, 6];
         let (max, mean) = compute_acceptance_streaks(&rejections, 10);
 
-        // Streaks: [2, 3, 1, 3] -> positions 0-1, 3-5, (skip 6), 7-9
+        // Streaks: [2, 2, 3] -> positions 0-1, 3-4, 7-9
+        // Mean: 7/3 ≈ 2.333
         assert_eq!(max, 3);
-        assert!((mean - 2.25).abs() < 0.01);
+        assert!((mean - 2.333).abs() < 0.01);
     }
 
     #[test]
@@ -307,7 +308,7 @@ mod tests {
         assert_eq!(stats.acceptance_rate, 0.8);
 
         let signals = SpeculativeSignals::from_stats(&stats);
-        assert_eq!(signals.rejection_rate, 0.2);
+        assert!((signals.rejection_rate - 0.2).abs() < 0.0001);
         assert!(signals.mean_kl_divergence > 0.0);
         assert_eq!(signals.rejection_mask[2], 1.0);
         assert_eq!(signals.rejection_mask[0], 0.0);

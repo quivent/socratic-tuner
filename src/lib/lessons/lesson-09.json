@@ -1,0 +1,28 @@
+{
+  "id": 8,
+  "title": "Weights vs Cache - Temporary vs Permanent Memory",
+  "summary": "Understanding the two types of memory in transformers",
+  "sections": [
+    {
+      "heading": "Two Memory Systems",
+      "content": "Transformers have two completely different memory systems:\n\n**KV CACHE** = Working memory\n- Temporary (session-only)\n- Fast to write (just append)\n- Fast to read (attention mechanism)\n- Limited capacity (context window)\n- Literal (exact tokens)\n\n**WEIGHTS** = Long-term memory\n- Permanent (survives across sessions)\n- Slow to write (requires training)\n- Fast to read (inference)\n- Massive capacity (70 billion parameters)\n- Compressed (patterns, not examples)\n\nThis mirrors biological memory systems!"
+    },
+    {
+      "heading": "Working Memory (Cache)",
+      "content": "The KV cache is like your mental scratchpad:\n\n**Properties**:\n- Holds current conversation, recent examples\n- Cleared when session ends\n- Can't be expanded beyond context limit\n- Changes behavior temporarily\n\n**Examples**:\n- \"Earlier you said X...\" (references cache)\n- Few-shot examples in prompt (cached patterns)\n- Ongoing conversation (all in cache)\n\n**Analogy**:\nLike remembering a phone number for a few seconds while dialing.\nOnce you hang up, it's gone."
+    },
+    {
+      "heading": "Long-term Memory (Weights)",
+      "content": "The model weights are like learned skills and knowledge:\n\n**Properties**:\n- Contains everything from training\n- Persists forever (until retrained)\n- Can grow (through finetuning)\n- Changes behavior permanently\n\n**Examples**:\n- \"Paris is the capital of France\" (learned fact)\n- \"Questions usually end with ?\" (learned pattern)\n- Writing style, reasoning ability (learned skills)\n\n**Analogy**:\nLike knowing how to ride a bike.\nOnce learned (trained), you can always do it."
+    },
+    {
+      "heading": "The Conversion Problem",
+      "content": "The core question of Socratic finetuning:\n\n**How do we convert cache patterns into weight updates?**\n\nDuring a Socratic session:\n1. Good teaching fills the cache with useful patterns\n2. Model generates improved responses (visible in behavior)\n3. Those patterns exist ONLY in cache (temporary)\n4. When session ends, improvements are LOST\n\nTo make learning permanent:\n- Detect which cache patterns led to improvement\n- Derive weight deltas that recreate those patterns\n- Apply deltas to LoRA adapters\n- Now the pattern is in weights (permanent)\n\nThis is the KV-to-weight transformation problem."
+    },
+    {
+      "heading": "What Finetuning Does",
+      "content": "Finetuning updates weights based on examples:\n\n**Standard finetuning**:\n- Show example: \"Translate: hello → bonjour\"\n- Compute loss: how wrong was the model?\n- Backpropagate gradients\n- Update weights to reduce loss\n\n**Socratic finetuning hypothesis**:\n- Track KV cache patterns during good interactions\n- Identify patterns correlated with improvement (DA spikes)\n- Convert those patterns into weight updates\n- Apply updates when GABA indicates clarity (consolidation)\n\nThe goal: Make temporary cache improvements permanent in weights."
+    }
+  ],
+  "diagram": "\nTWO MEMORY SYSTEMS:\n\nKV CACHE (Working Memory)\n─────────────────────────\nScope:      This session only\nWrite:      O(1) - just append\nRead:       O(n) - attention over all tokens\nCapacity:   Limited (context window)\nPersistence: Cleared on exit\nContent:    Literal tokens and their K,V vectors\nPurpose:    Current task, active context\n\n    [Session 1]: \"Topology is...\" → cache\n    [Session 2]: (empty) ← forgot everything!\n\n\nWEIGHTS (Long-term Memory)\n──────────────────────────\nScope:      All sessions, forever\nWrite:      O(n) - training/finetuning (slow!)\nRead:       O(1) - parameter lookup (fast!)\nCapacity:   Massive (70B parameters)\nPersistence: Permanent (until retrained)\nContent:    Compressed patterns, skills, facts\nPurpose:    General knowledge, learned behavior\n\n    [Session 1]: (weight update from training)\n    [Session 2]: Same weights, same knowledge ✓\n\n\nTHE CONVERSION:\n───────────────\nCache pattern (temporary)\n     │\n     ├─ Detect improvement (DA spike)\n     ├─ Wait for clarity (GABA threshold)\n     └─ Derive weight delta\n          │\n          ▼\n     Weight update (permanent)\n\n\nANALOGY:\n────────\nCache:   Short-term memory (phone number while dialing)\nWeights: Long-term memory (knowing your own phone number)"
+}

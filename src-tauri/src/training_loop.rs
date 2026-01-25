@@ -1,0 +1,502 @@
+//! Training Loop - Connects signals to emergent model and collects training data
+//!
+//! This module bridges the gap between:
+//! - KV cache signal extraction (signals.rs, generation.rs)
+//! - Emergent identity model (emergent/model.rs)
+//! - LoRA training via MLX
+//!
+//! The closed loop:
+//!   prompt → steering → generation → DA extraction → emergent update → training data → LoRA
+
+use crate::emergent::model::{DaSignal, EmergentIdentityModel, SteeringVector};
+use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult};
+use crate::python::AggregatedSignals;
+use rusqlite;
+use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
+use std::sync::Mutex;
+
+/// A discourse turn with its extracted signals - candidate for training
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrainingCandidate {
+    /// The prompt that was sent
+    pub prompt: String,
+    /// The model's response
+    pub response: String,
+    /// DA signal extracted from KV cache
+    pub da_signal: DaSignalRecord,
+    /// Steering vector used (if any)
+    pub steering: Option<Vec<f32>>,
+    /// Turn index in discourse
+    pub turn_idx: i32,
+    /// Discourse ID
+    pub discourse_id: String,
+    /// Timestamp
+    pub timestamp: u64,
+    /// Whether this has been used for training
+    pub trained: bool,
+}
+
+/// Serializable DA signal record
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DaSignalRecord {
+    pub quality: f32,
+    pub novelty: f32,
+    pub coherence: f32,
+    pub aggregate: f32,
+}
+
+impl From<DaSignal> for DaSignalRecord {
+    fn from(da: DaSignal) -> Self {
+        Self {
+            quality: da.quality,
+            novelty: da.novelty,
+            coherence: da.coherence,
+            aggregate: da.aggregate(),
+        }
+    }
+}
+
+/// Training data collector and manager
+pub struct TrainingLoop {
+    /// Queue of candidates awaiting training
+    candidates: VecDeque<TrainingCandidate>,
+    /// DA threshold for inclusion in training
+    da_threshold: f32,
+    /// Maximum candidates to hold
+    max_candidates: usize,
+    /// Training batch size
+    batch_size: usize,
+    /// Total turns processed
+    turns_processed: u64,
+    /// Total candidates collected
+    candidates_collected: u64,
+    /// Total batches trained
+    batches_trained: u64,
+}
+
+impl Default for TrainingLoop {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TrainingLoop {
+    pub fn new() -> Self {
+        Self {
+            candidates: VecDeque::new(),
+            da_threshold: 0.6, // Only train on good responses
+            max_candidates: 1000,
+            batch_size: 8,
+            turns_processed: 0,
+            candidates_collected: 0,
+            batches_trained: 0,
+        }
+    }
+
+    /// Set the DA threshold for training inclusion
+    pub fn set_da_threshold(&mut self, threshold: f32) {
+        self.da_threshold = threshold.clamp(0.0, 1.0);
+    }
+
+    /// Set the batch size for training
+    pub fn set_batch_size(&mut self, size: usize) {
+        self.batch_size = size.max(1);
+    }
+
+    /// Extract DA signal from aggregated signals
+    /// Maps KV cache signals to emergent model's DaSignal format
+    pub fn extract_da_from_signals(signals: &AggregatedSignals) -> DaSignal {
+        // DA zone (layers 70-80) maps to quality
+        // Dopamine peak is our primary quality metric
+        let quality = (signals.dopamine_peak as f32).clamp(0.0, 1.0);
+
+        // Novelty from attention entropy (high ACh = novel attention patterns)
+        let novelty = (signals.ach_peak as f32 * 0.5).clamp(0.0, 1.0);
+
+        // Coherence from serotonin (stability) and low GABA variance
+        let coherence = signals.serotonin_score as f32;
+
+        DaSignal::new(quality, novelty, coherence)
+    }
+
+    /// Process a generation turn - extract signals and update emergent model
+    /// Returns the DA signal and whether it qualifies for training
+    pub fn process_turn(
+        &mut self,
+        model: &mut EmergentIdentityModel,
+        prompt: &str,
+        response: &str,
+        signals: &AggregatedSignals,
+        steering: Option<&SteeringVector>,
+        discourse_id: &str,
+        turn_idx: i32,
+    ) -> (DaSignal, bool) {
+        self.turns_processed += 1;
+
+        // Extract DA from KV cache signals
+        let da = Self::extract_da_from_signals(signals);
+
+        // Update emergent model with extracted DA
+        let _updated_steering = model.process_turn(prompt, da);
+
+        // Check if this qualifies for training
+        let qualifies = da.aggregate() >= self.da_threshold;
+
+        if qualifies {
+            let candidate = TrainingCandidate {
+                prompt: prompt.to_string(),
+                response: response.to_string(),
+                da_signal: da.into(),
+                steering: steering.map(|s| s.values.clone()),
+                turn_idx,
+                discourse_id: discourse_id.to_string(),
+                timestamp: std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos() as u64, // Use nanos for uniqueness in tests
+                trained: false,
+            };
+
+            self.candidates.push_back(candidate);
+            self.candidates_collected += 1;
+
+            // Trim if over capacity
+            while self.candidates.len() > self.max_candidates {
+                self.candidates.pop_front();
+            }
+        }
+
+        (da, qualifies)
+    }
+
+    /// Get candidates ready for training (not yet trained, meeting threshold)
+    pub fn get_training_batch(&mut self) -> Vec<TrainingCandidate> {
+        let batch: Vec<TrainingCandidate> = self
+            .candidates
+            .iter()
+            .filter(|c| !c.trained)
+            .take(self.batch_size)
+            .cloned()
+            .collect();
+
+        // Mark as trained
+        for candidate in self.candidates.iter_mut() {
+            if batch.iter().any(|b| b.timestamp == candidate.timestamp) {
+                candidate.trained = true;
+            }
+        }
+
+        if !batch.is_empty() {
+            self.batches_trained += 1;
+        }
+
+        batch
+    }
+
+    /// Check if we have enough candidates for a training batch
+    pub fn has_training_batch(&self) -> bool {
+        self.candidates.iter().filter(|c| !c.trained).count() >= self.batch_size
+    }
+
+    /// Get training loop statistics
+    pub fn stats(&self) -> TrainingLoopStats {
+        let untrained = self.candidates.iter().filter(|c| !c.trained).count();
+
+        TrainingLoopStats {
+            turns_processed: self.turns_processed,
+            candidates_collected: self.candidates_collected,
+            candidates_pending: untrained as u64,
+            batches_trained: self.batches_trained,
+            da_threshold: self.da_threshold,
+            batch_size: self.batch_size,
+        }
+    }
+
+    /// Clear all candidates
+    pub fn clear(&mut self) {
+        self.candidates.clear();
+    }
+
+    /// Export candidates for external training
+    pub fn export_candidates(&self) -> Vec<TrainingCandidate> {
+        self.candidates.iter().cloned().collect()
+    }
+
+    /// Convert training candidates to MLX training format
+    pub fn to_training_request(
+        &self,
+        candidates: &[TrainingCandidate],
+        output_path: &str,
+        base_adapter: Option<String>,
+    ) -> SocraticTrainingRequest {
+        let turns: Vec<TrainingTurn> = candidates
+            .iter()
+            .map(|c| TrainingTurn {
+                prompt: c.prompt.clone(),
+                response: c.response.clone(),
+                signals: SignalsJson {
+                    dopamine_peak: c.da_signal.quality as f64,
+                    gaba_mean: 0.5, // Not stored in candidate, use neutral
+                    ne_mean: c.da_signal.novelty as f64,
+                    total_delta: c.da_signal.aggregate as f64,
+                },
+                weight: c.da_signal.aggregate as f64, // DA determines training weight
+            })
+            .collect();
+
+        SocraticTrainingRequest {
+            turns,
+            base_adapter,
+            output_path: output_path.to_string(),
+            config: TrainingConfig {
+                learning_rate: 1e-4,
+                iterations: 100,
+                lora_rank: 8,
+            },
+        }
+    }
+
+    /// Execute LoRA training on collected candidates
+    /// Returns the path to the new adapter
+    pub async fn train_lora(
+        &mut self,
+        output_path: &str,
+        base_adapter: Option<String>,
+    ) -> Result<TrainingResult, String> {
+        let batch = self.get_training_batch();
+        if batch.is_empty() {
+            return Err("No training candidates available".to_string());
+        }
+
+        let request = self.to_training_request(&batch, output_path, base_adapter);
+
+        // Call MLX training endpoint
+        crate::mlx::train_socratic(request).await
+    }
+}
+
+/// Statistics about the training loop
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrainingLoopStats {
+    pub turns_processed: u64,
+    pub candidates_collected: u64,
+    pub candidates_pending: u64,
+    pub batches_trained: u64,
+    pub da_threshold: f32,
+    pub batch_size: usize,
+}
+
+/// Thread-safe training loop state with optional persistence
+pub struct TrainingLoopState {
+    pub loop_: Mutex<TrainingLoop>,
+    pub db_path: Mutex<Option<String>>,
+}
+
+impl TrainingLoopState {
+    pub fn new() -> Self {
+        Self {
+            loop_: Mutex::new(TrainingLoop::new()),
+            db_path: Mutex::new(None),
+        }
+    }
+
+    /// Create with database persistence
+    pub fn with_persistence(data_dir: &str) -> Self {
+        let db_path = format!("{}/training_candidates.db", data_dir);
+
+        // Initialize database
+        if let Ok(conn) = rusqlite::Connection::open(&db_path) {
+            let _ = conn.execute(
+                "CREATE TABLE IF NOT EXISTS training_candidates (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    prompt TEXT NOT NULL,
+                    response TEXT NOT NULL,
+                    da_quality REAL NOT NULL,
+                    da_novelty REAL NOT NULL,
+                    da_coherence REAL NOT NULL,
+                    da_aggregate REAL NOT NULL,
+                    steering TEXT,
+                    turn_idx INTEGER NOT NULL,
+                    discourse_id TEXT NOT NULL,
+                    timestamp INTEGER NOT NULL,
+                    trained INTEGER DEFAULT 0
+                )",
+                [],
+            );
+        }
+
+        // Load existing candidates
+        let mut loop_ = TrainingLoop::new();
+        if let Ok(conn) = rusqlite::Connection::open(&db_path) {
+            if let Ok(mut stmt) = conn.prepare(
+                "SELECT prompt, response, da_quality, da_novelty, da_coherence, da_aggregate,
+                        steering, turn_idx, discourse_id, timestamp, trained
+                 FROM training_candidates ORDER BY timestamp DESC LIMIT 1000"
+            ) {
+                let candidates = stmt.query_map([], |row| {
+                    let steering_json: Option<String> = row.get(6)?;
+                    let steering = steering_json.and_then(|s| serde_json::from_str(&s).ok());
+
+                    Ok(TrainingCandidate {
+                        prompt: row.get(0)?,
+                        response: row.get(1)?,
+                        da_signal: DaSignalRecord {
+                            quality: row.get(2)?,
+                            novelty: row.get(3)?,
+                            coherence: row.get(4)?,
+                            aggregate: row.get(5)?,
+                        },
+                        steering,
+                        turn_idx: row.get(7)?,
+                        discourse_id: row.get(8)?,
+                        timestamp: row.get(9)?,
+                        trained: row.get::<_, i32>(10)? != 0,
+                    })
+                });
+
+                if let Ok(candidates) = candidates {
+                    for candidate in candidates.flatten() {
+                        loop_.candidates.push_back(candidate);
+                    }
+                }
+            }
+        }
+
+        Self {
+            loop_: Mutex::new(loop_),
+            db_path: Mutex::new(Some(db_path)),
+        }
+    }
+
+    /// Save a candidate to the database
+    pub fn persist_candidate(&self, candidate: &TrainingCandidate) -> Result<(), String> {
+        let db_path = self.db_path.lock().map_err(|e| e.to_string())?;
+        let db_path = match db_path.as_ref() {
+            Some(p) => p,
+            None => return Ok(()), // No persistence configured
+        };
+
+        let conn = rusqlite::Connection::open(db_path).map_err(|e| e.to_string())?;
+        let steering_json = candidate.steering.as_ref().map(|s| serde_json::to_string(s).unwrap_or_default());
+
+        conn.execute(
+            "INSERT INTO training_candidates
+             (prompt, response, da_quality, da_novelty, da_coherence, da_aggregate,
+              steering, turn_idx, discourse_id, timestamp, trained)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            rusqlite::params![
+                candidate.prompt,
+                candidate.response,
+                candidate.da_signal.quality,
+                candidate.da_signal.novelty,
+                candidate.da_signal.coherence,
+                candidate.da_signal.aggregate,
+                steering_json,
+                candidate.turn_idx,
+                candidate.discourse_id,
+                candidate.timestamp,
+                if candidate.trained { 1 } else { 0 }
+            ],
+        ).map_err(|e| e.to_string())?;
+
+        Ok(())
+    }
+}
+
+impl Default for TrainingLoopState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mock_signals(dopamine: f64) -> AggregatedSignals {
+        AggregatedSignals {
+            gaba_mean: 0.5,
+            dopamine_peak: dopamine,
+            ne_mean: 0.5,
+            ach_peak: 0.5,
+            glutamate_mean: 0.5,
+            serotonin_score: 0.8,
+            consolidation_weight: 0.0,
+        }
+    }
+
+    #[test]
+    fn test_da_extraction() {
+        let signals = mock_signals(0.8);
+        let da = TrainingLoop::extract_da_from_signals(&signals);
+
+        assert!(da.quality >= 0.7); // High dopamine = high quality
+        assert!(da.aggregate() > 0.5);
+    }
+
+    #[test]
+    fn test_training_qualification() {
+        let mut loop_ = TrainingLoop::new();
+        loop_.set_da_threshold(0.5);
+
+        let mut model = EmergentIdentityModel::new(64);
+
+        // High DA should qualify
+        let high_signals = mock_signals(0.9);
+        let (da, qualifies) = loop_.process_turn(
+            &mut model,
+            "Test prompt",
+            "Test response",
+            &high_signals,
+            None,
+            "test_discourse",
+            0,
+        );
+        assert!(qualifies, "High DA ({}) should qualify", da.aggregate());
+
+        // Low DA should not qualify
+        let low_signals = mock_signals(0.2);
+        let (da, qualifies) = loop_.process_turn(
+            &mut model,
+            "Bad prompt",
+            "Bad response",
+            &low_signals,
+            None,
+            "test_discourse",
+            1,
+        );
+        assert!(!qualifies, "Low DA ({}) should not qualify", da.aggregate());
+    }
+
+    #[test]
+    fn test_batch_collection() {
+        let mut loop_ = TrainingLoop::new();
+        loop_.set_da_threshold(0.5);
+        loop_.set_batch_size(2);
+
+        let mut model = EmergentIdentityModel::new(64);
+        let signals = mock_signals(0.8);
+
+        // Add 3 qualifying turns
+        for i in 0..3 {
+            loop_.process_turn(
+                &mut model,
+                &format!("Prompt {}", i),
+                &format!("Response {}", i),
+                &signals,
+                None,
+                "test",
+                i,
+            );
+        }
+
+        assert!(loop_.has_training_batch());
+
+        let batch = loop_.get_training_batch();
+        assert_eq!(batch.len(), 2);
+
+        let stats = loop_.stats();
+        assert_eq!(stats.candidates_pending, 1); // One left after batch
+    }
+}

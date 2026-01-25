@@ -1,0 +1,32 @@
+{
+  "id": 5,
+  "title": "The Attention Math",
+  "summary": "The actual computation step by step",
+  "sections": [
+    {
+      "heading": "The Full Formula",
+      "content": "The complete attention formula is:\n\n**Attention(Q, K, V) = softmax(Q @ K^T / √d_k) @ V**\n\nLet's break down each part:\n1. Q @ K^T: Compute similarity between Query and all Keys\n2. / √d_k: Scale by square root of head dimension (prevents large values)\n3. softmax: Convert scores to probabilities (sum to 1)\n4. @ V: Use probabilities as weights to combine Values"
+    },
+    {
+      "heading": "Step 1: Compute Scores",
+      "content": "**Q @ K^T**\n\nIf we have 3 past tokens and processing token 4:\n\nQ shape: [1, 128] (query for current token)\nK shape: [3, 128] (keys for all past tokens)\nK^T shape: [128, 3] (transposed)\n\nQ @ K^T = [1, 128] @ [128, 3] = [1, 3]\n\nResult: [4.5, 12.3, 2.1]\n- Score with token 0: 4.5\n- Score with token 1: 12.3 (highest - most relevant!)\n- Score with token 2: 2.1\n\nHigher score = more similar = more relevant."
+    },
+    {
+      "heading": "Step 2: Scale Scores",
+      "content": "**Divide by √d_k**\n\nWhy? Without scaling, scores can get very large (since we're summing 128 products).\nLarge scores → extreme softmax → gradient problems.\n\nd_k = 128 (head dimension)\n√d_k = √128 ≈ 11.31\n\nScaled scores:\n- 4.5 / 11.31 = 0.398\n- 12.3 / 11.31 = 1.088\n- 2.1 / 11.31 = 0.186\n\nThis keeps values in a reasonable range for softmax."
+    },
+    {
+      "heading": "Step 3: Softmax",
+      "content": "**softmax converts scores to probabilities**\n\nInput: [0.398, 1.088, 0.186]\n\nSoftmax formula: e^x_i / sum(e^x_j)\n\ne^0.398 = 1.489\ne^1.088 = 2.968\ne^0.186 = 1.204\n\nSum = 1.489 + 2.968 + 1.204 = 5.661\n\nProbabilities:\n- 1.489 / 5.661 = 0.263 (26.3%)\n- 2.968 / 5.661 = 0.524 (52.4%)\n- 1.204 / 5.661 = 0.213 (21.3%)\n\nSum = 1.0 (always!)\n\nInterpretation: Pay 52% attention to token 1, 26% to token 0, 21% to token 2."
+    },
+    {
+      "heading": "Step 4: Apply to Values",
+      "content": "**Weighted average of Values**\n\nAttention weights: [0.263, 0.524, 0.213]\nValues:\n- V_0 = [0.2, -0.5, 0.8, ..., 0.3]\n- V_1 = [0.9, 0.3, -0.2, ..., 0.7]\n- V_2 = [-0.3, 0.6, 0.4, ..., -0.1]\n\nOutput = 0.263 * V_0 + 0.524 * V_1 + 0.213 * V_2\n\nResult is a weighted combination - mostly V_1 (52%), some V_0 and V_2.\n\nThis is the \"attended information\" - what the model extracted from past context."
+    },
+    {
+      "heading": "Why This Works",
+      "content": "Attention is LEARNED LOOKUP:\n\n- Training teaches Q and K what patterns to look for\n- If \"soft\" usually needs info about nouns, Q and K learn to match nouns\n- V learns what information is useful to pass forward\n- All three (W_q, W_k, W_v) are trained together\n\nIt's differentiable search - the model learns what to search for and what to retrieve.\n\nThis is why transformers are so powerful: they learn to selectively route information based on context."
+    }
+  ],
+  "diagram": "\nATTENTION COMPUTATION:\n\nQ [1, 128]  current token's query\nK [3, 128]  past tokens' keys\nV [3, 128]  past tokens' values\n\nStep 1: Similarity scores\n─────────────────────────\nQ @ K^T = [1, 128] @ [128, 3] = [1, 3]\nResult: [4.5, 12.3, 2.1]  (raw scores)\n\nStep 2: Scale by √128 ≈ 11.31\n──────────────────────────────\n[4.5, 12.3, 2.1] / 11.31 = [0.398, 1.088, 0.186]\n\nStep 3: Softmax (to probabilities)\n───────────────────────────────────\nsoftmax([0.398, 1.088, 0.186]) = [0.263, 0.524, 0.213]\n                                    ↑     ↑       ↑\n                                   26%   52%     21%\n\nStep 4: Weight the Values\n──────────────────────────\n[0.263, 0.524, 0.213] @ V [3, 128]\n                          ↓\n                    Output [1, 128]\n\nThe output is a weighted combination of all past Values,\nwith weights determined by Query-Key similarity."
+}

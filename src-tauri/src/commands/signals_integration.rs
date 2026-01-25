@@ -5,8 +5,8 @@
 
 use tauri::State;
 use crate::commands::{AppState, GenerationResponse};
-use crate::db::TurnSignals;
-use crate::python::{NeurotransmitterSignals, LayerDistribution, AggregatedSignals, generate_mock_signals, generate_mock_layer_distribution};
+use crate::db::{TurnData, TurnSignals};
+use crate::python::{LayerDistribution, AggregatedSignals, generate_mock_signals, generate_mock_layer_distribution};
 use crate::signals::{extract_kv_cache_from_mlx, compute_layer_signals, compute_zone_signals, zone_to_neurotransmitter, normalize_signal};
 
 /// Real signal extraction implementation for send_prompt
@@ -17,6 +17,8 @@ pub async fn send_prompt_real(
     discourse_id: String,
     prompt: String,
     turn_idx: i32,
+    mind_id: Option<String>,
+    mind_name: Option<String>,
 ) -> Result<GenerationResponse, String> {
     // Get MLX manager
     let mlx = state.mlx.lock().map_err(|e| e.to_string())?;
@@ -25,7 +27,7 @@ pub async fn send_prompt_real(
     let status = mlx.check_status();
     if !status.running {
         drop(mlx); // Release lock before fallback
-        return send_prompt_mock_impl(state, discourse_id, prompt, turn_idx).await;
+        return send_prompt_mock_impl(state, discourse_id, prompt, turn_idx, mind_id, mind_name).await;
     }
 
     // Send chat completion request with KV cache extraction
@@ -95,7 +97,7 @@ pub async fn send_prompt_real(
                 let mut indexed: Vec<(i32, f64)> = percentages.iter().enumerate()
                     .map(|(i, &p)| (i as i32, p))
                     .collect();
-                indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+                indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
                 let top_10 = indexed.into_iter().take(10).collect();
 
                 LayerDistribution {
@@ -126,9 +128,8 @@ pub async fn send_prompt_real(
         let num_tokens = response_text.split_whitespace().count().max(10) as i32;
         let mut token_signals = Vec::new();
         for token_idx in 0..num_tokens {
-            let mut nt_signal = zone_to_neurotransmitter(&zone);
+            let mut nt_signal = zone_to_neurotransmitter(&zone, &kv_cache, token_idx);
             nt_signal.turn_idx = turn_idx;
-            nt_signal.token_idx = token_idx;
             token_signals.push(nt_signal);
         }
 
@@ -157,7 +158,7 @@ pub async fn send_prompt_real(
         let mut indexed: Vec<(i32, f64)> = percentages.iter().enumerate()
             .map(|(i, &p)| (i as i32, p))
             .collect();
-        indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         let top_10 = indexed.into_iter().take(10).collect();
 
         let total_delta = if !layer_signals.is_empty() {
@@ -220,24 +221,34 @@ pub async fn send_prompt_real(
 
     {
         let db = state.db.lock().map_err(|e| e.to_string())?;
-        db.add_turn(
-            &discourse_id,
+        let turn_data = TurnData {
+            discourse_id: &discourse_id,
             turn_idx,
-            &prompt,
-            &response_text,
-            &signals,
-            &layer_json,
-            layer_dist.total_delta,
-        ).map_err(|e| e.to_string())?;
+            user_prompt: &prompt,
+            model_response: &response_text,
+            signals: &signals,
+            layer_distribution: &layer_json,
+            delta: layer_dist.total_delta,
+            mind_id: mind_id.as_deref(),
+            mind_name: mind_name.as_deref(),
+        };
+        db.add_turn(&turn_data).map_err(|e| e.to_string())?;
     }
 
+    // Compute deltas (simplified - no previous state tracking in this path)
+    let deltas = crate::signal_tracker::SignalDeltas::zero();
+    let trajectory_score = 0.0;
+
+    let delta = layer_dist.total_delta;
     Ok(GenerationResponse {
         turn_idx,
         response: response_text,
         signals: aggregated,
         layer_distribution: layer_dist,
-        delta: layer_dist.total_delta,
+        delta,
         token_signals,
+        deltas,
+        trajectory_score,
     })
 }
 
@@ -247,6 +258,8 @@ async fn send_prompt_mock_impl(
     discourse_id: String,
     prompt: String,
     turn_idx: i32,
+    mind_id: Option<String>,
+    mind_name: Option<String>,
 ) -> Result<GenerationResponse, String> {
     let token_signals = generate_mock_signals(turn_idx, 50);
     let layer_dist = generate_mock_layer_distribution();
@@ -297,16 +310,23 @@ async fn send_prompt_mock_impl(
 
     {
         let db = state.db.lock().map_err(|e| e.to_string())?;
-        db.add_turn(
-            &discourse_id,
+        let turn_data = TurnData {
+            discourse_id: &discourse_id,
             turn_idx,
-            &prompt,
-            &response_text,
-            &signals,
-            &layer_json,
-            layer_dist.total_delta,
-        ).map_err(|e| e.to_string())?;
+            user_prompt: &prompt,
+            model_response: &response_text,
+            signals: &signals,
+            layer_distribution: &layer_json,
+            delta: layer_dist.total_delta,
+            mind_id: mind_id.as_deref(),
+            mind_name: mind_name.as_deref(),
+        };
+        db.add_turn(&turn_data).map_err(|e| e.to_string())?;
     }
+
+    // Compute deltas (simplified - no previous state tracking in mock path)
+    let deltas = crate::signal_tracker::SignalDeltas::zero();
+    let trajectory_score = 0.0;
 
     Ok(GenerationResponse {
         turn_idx,
@@ -315,5 +335,7 @@ async fn send_prompt_mock_impl(
         layer_distribution: layer_dist,
         delta: 0.001 + (turn_idx as f64 * 0.0002),
         token_signals,
+        deltas,
+        trajectory_score,
     })
 }

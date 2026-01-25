@@ -1,6 +1,9 @@
 //! MLX inference server integration
 //!
 //! Manages the MLX server process and communicates with it via HTTP.
+//! Supports two backends:
+//! - Eigen: Fast inference with speculative decoding (~/Eigen/eigen llm serve)
+//! - Socratic: Research features with training, steering, and KV cache extraction
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,8 +11,43 @@ use std::collections::HashMap;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-const MLX_SERVER_PORT: u16 = 8080;
+const EIGEN_SERVER_PORT: u16 = 8000;
+const SOCRATIC_SERVER_PORT: u16 = 8081;
 const MLX_SERVER_HOST: &str = "127.0.0.1";
+
+/// Backend type for MLX inference
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MLXBackend {
+    /// Eigen CLI - fast inference with speculative decoding
+    Eigen,
+    /// Socratic server - research features (training, steering, KV cache)
+    #[default]
+    Socratic,
+}
+
+impl MLXBackend {
+    pub fn port(&self) -> u16 {
+        match self {
+            MLXBackend::Eigen => EIGEN_SERVER_PORT,
+            MLXBackend::Socratic => SOCRATIC_SERVER_PORT,
+        }
+    }
+
+    pub fn name(&self) -> &'static str {
+        match self {
+            MLXBackend::Eigen => "Eigen",
+            MLXBackend::Socratic => "Socratic",
+        }
+    }
+
+    pub fn features(&self) -> Vec<&'static str> {
+        match self {
+            MLXBackend::Eigen => vec!["Speculative decoding", "1.5x faster", "Simple CLI"],
+            MLXBackend::Socratic => vec!["Fine-tuning", "Steering vectors", "KV cache", "Embeddings"],
+        }
+    }
+}
 
 /// Model ID to HuggingFace path mapping
 pub fn get_model_path(model_id: &str) -> Result<String, String> {
@@ -53,12 +91,33 @@ pub struct MemoryStats {
     pub process_memory: u64, // MB (MLX server process)
 }
 
+/// Speculative decoding configuration for server startup
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SpeculativeSettings {
+    pub enabled: bool,
+    pub draft_model: String,
+}
+
+/// Type alias for adapter weights storage
+type AdapterWeights = Arc<Mutex<Option<HashMap<String, Vec<f32>>>>>;
+
+impl Default for SpeculativeSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            draft_model: "mlx-community/Llama-3.2-1B-Instruct-4bit".to_string(),
+        }
+    }
+}
+
 /// MLX server manager
 pub struct MLXManager {
     process: Arc<Mutex<Option<Child>>>,
     http_client: reqwest::blocking::Client,
     current_model: Arc<Mutex<Option<String>>>,
-    adapter_weights: Arc<Mutex<Option<HashMap<String, Vec<f32>>>>>,
+    current_backend: Arc<Mutex<MLXBackend>>,
+    speculative_settings: Arc<Mutex<SpeculativeSettings>>,
+    adapter_weights: AdapterWeights,
     speculative_config: Arc<Mutex<crate::speculative::SpeculativeConfig>>,
     speculative_stats: Arc<Mutex<Option<crate::speculative::SpeculativeStats>>>,
 }
@@ -72,6 +131,8 @@ impl MLXManager {
                 .build()
                 .expect("Failed to create HTTP client"),
             current_model: Arc::new(Mutex::new(None)),
+            current_backend: Arc::new(Mutex::new(MLXBackend::default())),
+            speculative_settings: Arc::new(Mutex::new(SpeculativeSettings::default())),
             adapter_weights: Arc::new(Mutex::new(None)),
             speculative_config: Arc::new(Mutex::new(
                 crate::speculative::SpeculativeConfig::default(),
@@ -80,9 +141,39 @@ impl MLXManager {
         }
     }
 
+    /// Get current backend
+    pub fn get_backend(&self) -> MLXBackend {
+        self.current_backend.lock().map(|g| *g).unwrap_or_default()
+    }
+
+    /// Set backend (requires server restart)
+    pub fn set_backend(&self, backend: MLXBackend) {
+        if let Ok(mut guard) = self.current_backend.lock() {
+            *guard = backend;
+        }
+    }
+
+    /// Get speculative settings
+    pub fn get_speculative_settings(&self) -> SpeculativeSettings {
+        self.speculative_settings.lock().map(|g| g.clone()).unwrap_or_default()
+    }
+
+    /// Set speculative settings
+    pub fn set_speculative_settings(&self, settings: SpeculativeSettings) {
+        if let Ok(mut guard) = self.speculative_settings.lock() {
+            *guard = settings;
+        }
+    }
+
+    /// Get current server port based on backend
+    pub fn get_current_port(&self) -> u16 {
+        self.get_backend().port()
+    }
+
     /// Check if MLX server is running by querying /v1/models
     pub fn check_status(&self) -> MLXServerStatus {
-        let url = format!("http://{}:{}/v1/models", MLX_SERVER_HOST, MLX_SERVER_PORT);
+        let port = self.get_current_port();
+        let url = format!("http://{}:{}/v1/models", MLX_SERVER_HOST, port);
 
         match self.http_client.get(&url).send() {
             Ok(response) => {
@@ -97,7 +188,9 @@ impl MLXManager {
                             };
 
                             // Update current model cache
-                            *self.current_model.lock().unwrap() = model_loaded.clone();
+                            if let Ok(mut guard) = self.current_model.lock() {
+                                *guard = model_loaded.clone();
+                            }
 
                             MLXServerStatus {
                                 running: true,
@@ -121,7 +214,7 @@ impl MLXManager {
             }
             Err(_) => {
                 // Server not responding - check if process exists
-                let process_alive = self.process.lock().unwrap().is_some();
+                let process_alive = self.process.lock().map(|g| g.is_some()).unwrap_or(false);
                 MLXServerStatus {
                     running: false,
                     model_loaded: None,
@@ -135,7 +228,7 @@ impl MLXManager {
         }
     }
 
-    /// Start MLX server with a specific model
+    /// Start MLX server with a specific model using current backend settings
     pub fn start_server(&self, model_id: &str) -> Result<(), String> {
         // Check if already running
         if self.check_status().running {
@@ -144,43 +237,113 @@ impl MLXManager {
 
         // Get model path
         let model_path = get_model_path(model_id)?;
+        let backend = self.get_backend();
+        let spec_settings = self.get_speculative_settings();
 
-        // Start the Socratic server (custom fork with internal state extraction)
-        // Set MLX_FORK_PATH env var to override, otherwise defaults to ~/mlx-fork/mlx-lm
-        let socratic_server = std::env::var("MLX_FORK_PATH")
-            .map(|p| std::path::PathBuf::from(p).join("socratic_server.py"))
-            .unwrap_or_else(|_| {
-                std::env::var("HOME")
-                    .map(|h| std::path::PathBuf::from(h).join("mlx-fork/mlx-lm/socratic_server.py"))
-                    .unwrap_or_else(|_| std::path::PathBuf::from("socratic_server.py"))
-            });
+        let child = match backend {
+            MLXBackend::Eigen => {
+                // Use Eigen CLI: ~/Eigen/eigen llm serve
+                let eigen_path = std::env::var("EIGEN_PATH")
+                    .unwrap_or_else(|_| {
+                        std::env::var("HOME")
+                            .map(|h| format!("{}/Eigen/eigen", h))
+                            .unwrap_or_else(|_| "eigen".to_string())
+                    });
 
-        let child = Command::new("python3")
-            .arg(&socratic_server)
-            .arg("--model")
-            .arg(&model_path)
-            .arg("--port")
-            .arg(MLX_SERVER_PORT.to_string())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("Failed to start Socratic MLX server: {}", e))?;
+                let mut cmd = Command::new(&eigen_path);
+                cmd.arg("llm")
+                    .arg("serve")
+                    .arg("--model")
+                    .arg(&model_path)
+                    .arg("--port")
+                    .arg(EIGEN_SERVER_PORT.to_string());
+
+                // Eigen has speculative decoding built-in by default
+                // Use --no-draft to disable
+                if !spec_settings.enabled {
+                    cmd.arg("--no-draft");
+                } else {
+                    // Use custom draft model if specified
+                    cmd.arg("--draft-model").arg(&spec_settings.draft_model);
+                }
+
+                cmd.stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .map_err(|e| format!("Failed to start Eigen server: {}", e))?
+            }
+            MLXBackend::Socratic => {
+                // Use Socratic server (custom fork with research features)
+                let socratic_server = std::env::var("MLX_FORK_PATH")
+                    .map(|p| std::path::PathBuf::from(p).join("socratic_server.py"))
+                    .unwrap_or_else(|_| {
+                        std::env::var("HOME")
+                            .map(|h| std::path::PathBuf::from(h).join("mlx-fork/mlx-lm/socratic_server.py"))
+                            .unwrap_or_else(|_| std::path::PathBuf::from("socratic_server.py"))
+                    });
+
+                let mut cmd = Command::new("python3");
+                cmd.arg(&socratic_server)
+                    .arg("--model")
+                    .arg(&model_path)
+                    .arg("--port")
+                    .arg(SOCRATIC_SERVER_PORT.to_string());
+
+                // Add speculative decoding to Socratic if enabled
+                if spec_settings.enabled {
+                    cmd.arg("--draft-model").arg(&spec_settings.draft_model);
+                }
+
+                cmd.stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .map_err(|e| format!("Failed to start Socratic server: {}", e))?
+            }
+        };
 
         // Store process handle
-        *self.process.lock().unwrap() = Some(child);
+        let mut process_guard = self.process.lock().map_err(|e| format!("Lock error: {}", e))?;
+        *process_guard = Some(child);
+        drop(process_guard);
 
         // Store model ID
-        *self.current_model.lock().unwrap() = Some(model_id.to_string());
+        if let Ok(mut guard) = self.current_model.lock() {
+            *guard = Some(model_id.to_string());
+        }
 
-        // Wait a moment for server to start
-        std::thread::sleep(std::time::Duration::from_secs(2));
+        // Wait for server to start (Eigen is faster, Socratic needs more time)
+        let wait_secs = match backend {
+            MLXBackend::Eigen => 3,
+            MLXBackend::Socratic => 5,
+        };
+        std::thread::sleep(std::time::Duration::from_secs(wait_secs));
 
         Ok(())
     }
 
+    /// Start server with explicit backend and speculative settings
+    pub fn start_server_with_options(
+        &self,
+        model_id: &str,
+        backend: MLXBackend,
+        speculative_enabled: bool,
+        draft_model: Option<String>,
+    ) -> Result<(), String> {
+        // Update settings before starting
+        self.set_backend(backend);
+        self.set_speculative_settings(SpeculativeSettings {
+            enabled: speculative_enabled,
+            draft_model: draft_model.unwrap_or_else(|| {
+                "mlx-community/Llama-3.2-1B-Instruct-4bit".to_string()
+            }),
+        });
+
+        self.start_server(model_id)
+    }
+
     /// Stop the MLX server
     pub fn stop_server(&self) -> Result<(), String> {
-        let mut process_guard = self.process.lock().unwrap();
+        let mut process_guard = self.process.lock().map_err(|e| format!("Lock error: {}", e))?;
 
         if let Some(mut child) = process_guard.take() {
             // Try graceful shutdown first
@@ -192,7 +355,9 @@ impl MLXManager {
             let _ = child.wait();
 
             // Clear current model
-            *self.current_model.lock().unwrap() = None;
+            if let Ok(mut guard) = self.current_model.lock() {
+                *guard = None;
+            }
 
             Ok(())
         } else {
@@ -229,20 +394,21 @@ impl MLXManager {
         let free_mem = sys.available_memory() / 1024 / 1024;
 
         // Get MLX server process memory if running
-        let process_mem = if let Some(child) = self.process.lock().unwrap().as_ref() {
-            if let Some(pid) = child.id().try_into().ok() {
-                let pid = Pid::from_u32(pid);
-                sys.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
-                if let Some(process) = sys.process(pid) {
-                    process.memory() / 1024 / 1024
+        let process_mem = match self.process.lock() {
+            Ok(guard) => {
+                if let Some(child) = guard.as_ref() {
+                    let pid = Pid::from_u32(child.id());
+                    sys.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+                    if let Some(process) = sys.process(pid) {
+                        process.memory() / 1024 / 1024
+                    } else {
+                        0
+                    }
                 } else {
                     0
                 }
-            } else {
-                0
             }
-        } else {
-            0
+            Err(_) => 0,
         };
 
         MemoryStats {
@@ -255,12 +421,13 @@ impl MLXManager {
 
     /// Get current loaded model ID
     pub fn get_current_model(&self) -> Option<String> {
-        self.current_model.lock().unwrap().clone()
+        self.current_model.lock().ok().and_then(|g| g.clone())
     }
 
     /// Get speculative decoding configuration
     pub fn get_speculative_config(&self) -> Result<crate::speculative::SpeculativeConfig, String> {
-        Ok(self.speculative_config.lock().unwrap().clone())
+        let guard = self.speculative_config.lock().map_err(|e| format!("Lock error: {}", e))?;
+        Ok(guard.clone())
     }
 
     /// Set speculative decoding configuration
@@ -268,7 +435,8 @@ impl MLXManager {
         &self,
         config: crate::speculative::SpeculativeConfig,
     ) -> Result<(), String> {
-        *self.speculative_config.lock().unwrap() = config;
+        let mut guard = self.speculative_config.lock().map_err(|e| format!("Lock error: {}", e))?;
+        *guard = config;
         Ok(())
     }
 
@@ -276,7 +444,8 @@ impl MLXManager {
     pub fn get_speculative_stats(
         &self,
     ) -> Result<Option<crate::speculative::SpeculativeStats>, String> {
-        Ok(self.speculative_stats.lock().unwrap().clone())
+        let guard = self.speculative_stats.lock().map_err(|e| format!("Lock error: {}", e))?;
+        Ok(guard.clone())
     }
 
     /// Set speculative decoding statistics (called after generation)
@@ -284,16 +453,18 @@ impl MLXManager {
         &self,
         stats: crate::speculative::SpeculativeStats,
     ) -> Result<(), String> {
-        *self.speculative_stats.lock().unwrap() = Some(stats);
+        let mut guard = self.speculative_stats.lock().map_err(|e| format!("Lock error: {}", e))?;
+        *guard = Some(stats);
         Ok(())
     }
 
     /// Send a completion request to MLX server
     #[allow(dead_code)]
     pub fn complete(&self, prompt: &str, max_tokens: u32) -> Result<String, String> {
+        let port = self.get_current_port();
         let url = format!(
             "http://{}:{}/v1/completions",
-            MLX_SERVER_HOST, MLX_SERVER_PORT
+            MLX_SERVER_HOST, port
         );
 
         let request_body = serde_json::json!({
@@ -328,9 +499,10 @@ impl MLXManager {
     /// Send a chat completion request to MLX server
     #[allow(dead_code)]
     pub fn chat_complete(&self, messages: Vec<(String, String)>) -> Result<String, String> {
+        let port = self.get_current_port();
         let url = format!(
             "http://{}:{}/v1/chat/completions",
-            MLX_SERVER_HOST, MLX_SERVER_PORT
+            MLX_SERVER_HOST, port
         );
 
         let messages_json: Vec<Value> = messages
@@ -377,9 +549,10 @@ impl MLXManager {
         &self,
         messages: Vec<(String, String)>,
     ) -> Result<ChatCompletionWithKV, String> {
+        let port = self.get_current_port();
         let url = format!(
             "http://{}:{}/v1/chat/completions",
-            MLX_SERVER_HOST, MLX_SERVER_PORT
+            MLX_SERVER_HOST, port
         );
 
         let messages_json: Vec<Value> = messages
@@ -456,7 +629,7 @@ impl MLXManager {
 
     /// Get current adapter weights (for saving)
     pub fn get_adapter_weights(&self) -> Option<HashMap<String, Vec<f32>>> {
-        self.adapter_weights.lock().unwrap().clone()
+        self.adapter_weights.lock().ok().and_then(|g| g.clone())
     }
 
     /// Load adapter weights into session
@@ -465,7 +638,8 @@ impl MLXManager {
         weights: HashMap<String, Vec<f32>>,
     ) -> Result<(), String> {
         // Store weights in memory
-        *self.adapter_weights.lock().unwrap() = Some(weights.clone());
+        let mut guard = self.adapter_weights.lock().map_err(|e| format!("Lock error: {}", e))?;
+        *guard = Some(weights.clone());
 
         // In a full implementation, this would send weights to MLX server
         // For now, just store them locally
@@ -476,20 +650,165 @@ impl MLXManager {
 
     /// Clear loaded adapter weights
     pub fn clear_adapter_weights(&mut self) -> Result<(), String> {
-        *self.adapter_weights.lock().unwrap() = None;
+        let mut guard = self.adapter_weights.lock().map_err(|e| format!("Lock error: {}", e))?;
+        *guard = None;
         Ok(())
     }
 
 }
 
+// =============================================================================
+// MLXManagerV2: Unified Locking Design
+// =============================================================================
+//
+// The design below consolidates the 7 Arc<Mutex<>> wrappers in MLXManager into
+// a single RwLock. This provides:
+// - Atomic reads of multiple fields
+// - Clear locking hierarchy (no deadlocks)
+// - Reduced lock overhead
+//
+// FUTURE: Unified AppState pattern
+//
+// The entire app should use a single state struct:
+//
+// pub struct AppStateInner {
+//     pub db: Database,
+//     pub python: PythonManager,
+//     pub mlx: MLXManagerV2,
+//     pub kv_cache: KVCacheState,
+//     pub competition: CompetitionState,
+//     pub emergent: EmergentState,
+//     pub signals: SignalTracker,
+// }
+//
+// pub struct AppState {
+//     inner: RwLock<AppStateInner>,
+// }
+//
+// This eliminates the possibility of deadlocks from inconsistent
+// lock ordering across multiple managed states.
+
+/// Consolidated state for MLX manager (unified locking design)
+///
+/// This struct uses a single RwLock instead of 7 separate Arc<Mutex<>>
+/// wrappers. This provides:
+/// - Atomic reads of multiple fields
+/// - Clear locking hierarchy (no deadlocks)
+/// - Reduced lock overhead
+#[derive(Default)]
+pub struct MLXManagerState {
+    /// Server process handle
+    pub process: Option<Child>,
+    /// Currently loaded model
+    pub current_model: Option<String>,
+    /// Current backend type
+    pub current_backend: MLXBackend,
+    /// Speculative decoding settings
+    pub speculative_settings: SpeculativeSettings,
+    /// Adapter weights (loaded adapters)
+    pub adapter_weights: Option<HashMap<String, Vec<f32>>>,
+    /// Speculative decoding configuration
+    pub speculative_config: crate::speculative::SpeculativeConfig,
+    /// Speculative decoding statistics
+    pub speculative_stats: Option<crate::speculative::SpeculativeStats>,
+}
+
+/// MLX manager with unified locking (v2)
+///
+/// Future replacement for MLXManager. Uses a single RwLock for all mutable
+/// state, while keeping immutable fields (http_client) outside the lock.
+pub struct MLXManagerV2 {
+    /// All mutable state under one lock
+    state: std::sync::RwLock<MLXManagerState>,
+    /// HTTP client is immutable, no lock needed
+    http_client: reqwest::blocking::Client,
+}
+
+impl MLXManagerV2 {
+    /// Create a new MLXManagerV2
+    pub fn new() -> Self {
+        Self {
+            state: std::sync::RwLock::new(MLXManagerState::default()),
+            http_client: reqwest::blocking::Client::builder()
+                .timeout(std::time::Duration::from_secs(5))
+                .build()
+                .expect("Failed to create HTTP client"),
+        }
+    }
+
+    /// Read-only access to state
+    pub fn read(&self) -> std::sync::RwLockReadGuard<MLXManagerState> {
+        self.state.read().expect("RwLock poisoned")
+    }
+
+    /// Write access to state
+    pub fn write(&self) -> std::sync::RwLockWriteGuard<MLXManagerState> {
+        self.state.write().expect("RwLock poisoned")
+    }
+
+    /// Get current backend (convenience method)
+    pub fn get_backend(&self) -> MLXBackend {
+        self.read().current_backend
+    }
+
+    /// Get current model (convenience method)
+    pub fn get_model(&self) -> Option<String> {
+        self.read().current_model.clone()
+    }
+
+    /// Check if server is running (convenience method)
+    pub fn is_running(&self) -> bool {
+        self.read().process.is_some()
+    }
+
+    /// Get HTTP client (no lock needed)
+    pub fn client(&self) -> &reqwest::blocking::Client {
+        &self.http_client
+    }
+}
+
+impl Default for MLXManagerV2 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Provide conversion from old to new
+impl From<&MLXManager> for MLXManagerV2 {
+    fn from(old: &MLXManager) -> Self {
+        let new = Self::new();
+        {
+            let mut state = new.write();
+            // Copy state from old manager
+            state.current_model = old.current_model.lock().ok().and_then(|g| g.clone());
+            state.current_backend = old.current_backend.lock().map(|g| *g).unwrap_or_default();
+            state.speculative_settings = old
+                .speculative_settings
+                .lock()
+                .map(|g| g.clone())
+                .unwrap_or_default();
+            state.speculative_config = old
+                .speculative_config
+                .lock()
+                .map(|g| g.clone())
+                .unwrap_or_default();
+            state.speculative_stats = old.speculative_stats.lock().ok().and_then(|g| g.clone());
+            // Note: process and adapter_weights not copied - new manager starts fresh
+        }
+        new
+    }
+}
+
 /// Call the /v1/train/socratic endpoint for real training
 /// Standalone async function to avoid Send issues with MutexGuard
+/// NOTE: Training only works with Socratic backend
 pub async fn train_socratic(
     request: SocraticTrainingRequest,
 ) -> Result<TrainingResult, String> {
+    // Training only available on Socratic backend
     let url = format!(
         "http://{}:{}/v1/train/socratic",
-        MLX_SERVER_HOST, MLX_SERVER_PORT
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
     );
 
     let client = reqwest::Client::builder()
@@ -519,13 +838,15 @@ pub async fn train_socratic(
 
 /// Extract steering vector from high-quality turns
 /// Standalone async function to avoid Send issues with MutexGuard
+/// NOTE: Steering only works with Socratic backend
 pub async fn extract_steering(
     turns: Vec<SteeringTurn>,
     quality_threshold: f64,
 ) -> Result<SteeringVectorResult, String> {
+    // Steering only available on Socratic backend
     let url = format!(
         "http://{}:{}/v1/steering/extract",
-        MLX_SERVER_HOST, MLX_SERVER_PORT
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
     );
 
     let client = reqwest::Client::builder()
@@ -560,10 +881,12 @@ pub async fn extract_steering(
 
 /// Apply steering vector to current model
 /// Standalone async function to avoid Send issues with MutexGuard
+/// NOTE: Steering only works with Socratic backend
 pub async fn apply_steering(vector_path: &str, scale: f64) -> Result<(), String> {
+    // Steering only available on Socratic backend
     let url = format!(
         "http://{}:{}/v1/steering/apply",
-        MLX_SERVER_HOST, MLX_SERVER_PORT
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
     );
 
     let client = reqwest::Client::builder()
@@ -593,10 +916,12 @@ pub async fn apply_steering(vector_path: &str, scale: f64) -> Result<(), String>
 
 /// Remove steering vector from current model
 /// Standalone async function to avoid Send issues with MutexGuard
+/// NOTE: Steering only works with Socratic backend
 pub async fn remove_steering() -> Result<(), String> {
+    // Steering only available on Socratic backend
     let url = format!(
         "http://{}:{}/v1/steering/remove",
-        MLX_SERVER_HOST, MLX_SERVER_PORT
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
     );
 
     let client = reqwest::Client::builder()
@@ -616,6 +941,78 @@ pub async fn remove_steering() -> Result<(), String> {
     }
 
     Ok(())
+}
+
+/// Status of currently applied steering vector
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SteeringStatus {
+    /// Whether a steering vector is currently applied
+    pub applied: bool,
+    /// Path to the applied vector file (if any)
+    pub vector_path: Option<String>,
+    /// Scale factor being used (if any)
+    pub scale: Option<f64>,
+    /// Error message if status check failed
+    pub error: Option<String>,
+}
+
+/// Get current steering vector status from the Socratic server
+/// Standalone async function to avoid Send issues with MutexGuard
+/// NOTE: Steering only works with Socratic backend
+pub async fn get_steering_status() -> Result<SteeringStatus, String> {
+    // Steering only available on Socratic backend
+    let url = format!(
+        "http://{}:{}/v1/steering/status",
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client
+        .get(&url)
+        .send()
+        .await;
+
+    match response {
+        Ok(resp) => {
+            if resp.status().is_success() {
+                // Try to parse the server response
+                match resp.json::<SteeringStatus>().await {
+                    Ok(status) => Ok(status),
+                    Err(e) => {
+                        // Server responded but format unexpected - assume no steering applied
+                        Ok(SteeringStatus {
+                            applied: false,
+                            vector_path: None,
+                            scale: None,
+                            error: Some(format!("Failed to parse status: {}", e)),
+                        })
+                    }
+                }
+            } else {
+                // Server returned error - steering feature may not be available
+                Ok(SteeringStatus {
+                    applied: false,
+                    vector_path: None,
+                    scale: None,
+                    error: Some(format!("Server returned status: {}", resp.status())),
+                })
+            }
+        }
+        Err(_) => {
+            // Server not responding - return default status
+            // This is not necessarily an error, server might just be down
+            Ok(SteeringStatus {
+                applied: false,
+                vector_path: None,
+                scale: None,
+                error: None,
+            })
+        }
+    }
 }
 
 /// Chat completion response with KV cache

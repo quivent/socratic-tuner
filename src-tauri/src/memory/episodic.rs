@@ -114,7 +114,7 @@ impl EpisodicMemory {
             .collect();
 
         // Sort by similarity descending
-        similarities.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        similarities.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
 
         // Take top_k results
         let results: Vec<RetrievedTurn> = similarities
@@ -175,7 +175,7 @@ impl EpisodicMemory {
 }
 
 /// Compute cosine similarity between two vectors
-fn cosine_similarity(a: &[f32], b: &[f32]) -> f64 {
+pub fn cosine_similarity(a: &[f32], b: &[f32]) -> f64 {
     if a.len() != b.len() {
         return 0.0;
     }
@@ -230,10 +230,9 @@ mod tests {
         let delta = 0.00001; // Small delta
         let quality = EpisodicMemory::compute_quality(&signals, delta);
 
-        // Quality should be dominated by signal quality
-        // Expected: 0.8 * (1 - 0.2) * 0.7 * 0.7 + delta_factor * 0.3
-        // = 0.8 * 0.8 * 0.7 * 0.7 + 0.1 * 0.3
-        // ≈ 0.313 + 0.03 = 0.343
-        assert!(quality > 0.3 && quality < 0.4);
+        // signal_quality = da * (1 - gaba) * ne = 0.8 * 0.8 * 0.7 = 0.448
+        // delta_factor = (0.00001 * 1e5).min(1.0) = 1.0
+        // result = 0.448 * 0.7 + 1.0 * 0.3 = 0.3136 + 0.3 = 0.6136
+        assert!(quality > 0.5 && quality < 0.7);
     }
 }

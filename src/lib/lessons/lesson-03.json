@@ -1,0 +1,28 @@
+{
+  "id": 2,
+  "title": "The 80 Layers",
+  "summary": "Identical structure, different learned behavior",
+  "sections": [
+    {
+      "heading": "Stack of Identical Blocks",
+      "content": "Llama 3.3 70B has 80 transformer blocks, each with IDENTICAL architecture:\n\n**Each layer contains:**\n1. Multi-head attention (split into 64 query heads, 8 KV heads)\n2. Feed-forward network (MLP with gate, up, down projections)\n3. Layer normalization (before each sub-block)\n4. Residual connections (skip connections)\n\nThe CODE for Layer 0 is the same as Layer 79.\nBut the WEIGHTS are different (learned during training)."
+    },
+    {
+      "heading": "Input/Output Shape",
+      "content": "Every layer has the same input/output shape:\n\n**Input**: [batch, seq_len, 8192]\n**Output**: [batch, seq_len, 8192]\n\nThis means layers can stack perfectly:\n- Layer 0 outputs [?, ?, 8192]\n- Layer 1 expects input [?, ?, 8192]\n- Layer 1 outputs [?, ?, 8192]\n- Layer 2 expects input [?, ?, 8192]\n- ... and so on\n\nThe 8192 dimension stays constant through all 80 layers.\nOnly the VALUES change, not the shape."
+    },
+    {
+      "heading": "The Sequence",
+      "content": "Data flows sequentially through all 80 layers:\n\n**Embedding output** → Layer 0 input\n**Layer 0 output** → Layer 1 input\n**Layer 1 output** → Layer 2 input\n...\n**Layer 78 output** → Layer 79 input\n**Layer 79 output** → Vocabulary projection\n\nEach layer refines the representation, building up more abstract features."
+    },
+    {
+      "heading": "What Each Layer Learns",
+      "content": "Although all layers have identical structure, they learn different things through training:\n\n**Early layers (0-20)**:\n- Syntax, grammar, token relationships\n- \"Is this a noun or verb?\"\n- \"What's the subject of this sentence?\"\n\n**Middle layers (20-60)**:\n- Semantics, meaning, concepts\n- \"What topic is this about?\"\n- \"What's the relationship between these ideas?\"\n\n**Late layers (60-80)**:\n- Task-specific behavior\n- \"What response style should I use?\"\n- \"What token should I predict next?\""
+    },
+    {
+      "heading": "Observed Layer Zones",
+      "content": "During Socratic finetuning experiments, we observed different layers change by different amounts:\n\n**Layers 0-10**: +1.6% delta (input encoding - \"Glutamate zone\")\n**Layers 11-20**: -2.5% delta (NEGATIVE! Inhibition - \"GABA zone\")\n**Layers 21-50**: +26.2% delta (processing/learning - \"ACh zone\")\n**Layers 51-70**: +38.4% delta (amplification - \"NE zone\")\n**Layers 71-80**: +36.2% delta (behavioral output - \"DA zone\")\n\nThese are OBSERVATIONS from experiments, not architectural design choices.\nThe zones emerge from learning, not from different code."
+    }
+  ],
+  "diagram": "\nLAYER STRUCTURE (all 80 are identical):\n\n┌──────────────────────────────────┐\n│  Layer N (N = 0 to 79)           │\n├──────────────────────────────────┤\n│  Input: [batch, seq, 8192]       │\n│          │                       │\n│          ▼                       │\n│  ┌─────────────────┐             │\n│  │ Layer Norm      │             │\n│  └────────┬────────┘             │\n│           │                      │\n│           ▼                      │\n│  ┌─────────────────┐             │\n│  │ Multi-Head      │             │\n│  │ Attention       │ ◄─── KV Cache lives here!\n│  │ (64Q, 8KV)      │             │\n│  └────────┬────────┘             │\n│           │                      │\n│           ▼                      │\n│  ┌─────────────────┐             │\n│  │ Add & Norm      │             │\n│  └────────┬────────┘             │\n│           │                      │\n│           ▼                      │\n│  ┌─────────────────┐             │\n│  │ Feed-Forward    │             │\n│  │ (MLP)           │             │\n│  └────────┬────────┘             │\n│           │                      │\n│           ▼                      │\n│  ┌─────────────────┐             │\n│  │ Add & Norm      │             │\n│  └────────┬────────┘             │\n│           │                      │\n│  Output: [batch, seq, 8192]      │\n└──────────────────────────────────┘\n\n80 of these, stacked sequentially"
+}

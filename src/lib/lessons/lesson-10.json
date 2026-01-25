@@ -1,0 +1,28 @@
+{
+  "id": 9,
+  "title": "Layer Zones - Observed, Not Architectural",
+  "summary": "Different layers change differently during finetuning",
+  "sections": [
+    {
+      "heading": "The Architecture",
+      "content": "IMPORTANT: All 80 layers have IDENTICAL code and structure.\n\nThere's nothing in Llama 3's architecture that says:\n- \"Layer 10 is for inhibition\"\n- \"Layer 50 is for amplification\"\n\nThe architecture is uniform - every layer is the same transformer block.\n\nSo why do we talk about \"zones\"?\n\nBecause TRAINING causes different layers to learn different functions.\nThe zones are EMERGENT BEHAVIOR, not architectural design."
+    },
+    {
+      "heading": "Observed During Finetuning",
+      "content": "During Socratic finetuning experiments, we measured how much each layer's weights changed:\n\n**Layers 0-10**: +1.6% average delta\n**Layers 11-20**: -2.5% average delta (NEGATIVE!)\n**Layers 21-50**: +26.2% average delta\n**Layers 51-70**: +38.4% average delta\n**Layers 71-80**: +36.2% average delta\n\nThese are OBSERVATIONS from training runs.\nDifferent layers changed by different amounts.\nThe pattern was consistent across multiple experiments."
+    },
+    {
+      "heading": "Why We Call Them Zones",
+      "content": "The pattern resembles biological neurotransmitter functions:\n\n**Glutamate zone (0-10)**: Small positive delta\n- Early encoding layers\n- Basic input processing\n- Slight adjustment (+1.6%)\n\n**GABA zone (10-20)**: NEGATIVE delta\n- Signal filtering, inhibition\n- Reducing noise\n- ONLY zone with negative change (-2.5%)\n\n**Acetylcholine zone (20-50)**: Large positive delta\n- Learning, memory formation\n- Semantic processing\n- Major changes (+26.2%)\n\n**Norepinephrine zone (50-70)**: Largest positive delta\n- Amplification, salience\n- Abstract reasoning\n- Maximum change (+38.4%)\n\n**Dopamine zone (70-80)**: Large positive delta\n- Output behavior, decisions\n- Task-specific adaptation\n- Strong change (+36.2%)\n\nThis is a HYPOTHESIS, not proven fact!"
+    },
+    {
+      "heading": "What This Might Mean",
+      "content": "Possible interpretations:\n\n**Early layers** (0-10):\n- Already well-trained on basic features\n- Input encoding is mostly universal\n- Less task-specific change needed\n\n**GABA zone** (10-20):\n- NEGATIVE delta might mean \"unlearning\" noise\n- Removing incorrect patterns\n- Sharpening signal by reducing irrelevant activations\n\n**Middle layers** (20-50):\n- Where most semantic learning happens\n- Task-specific knowledge gets encoded here\n- Largest volume of change (30 layers × 26%)\n\n**Late layers** (50-80):\n- Highest per-layer change\n- Behavior and output style\n- Where \"personality\" and task behavior live\n\nBut these are interpretations of observed data, not proven mechanisms!"
+    },
+    {
+      "heading": "What NOT to Conclude",
+      "content": "DO NOT conclude:\n- \"Layer 15 is THE GABA layer\" (it's a zone, not a single layer)\n- \"This is how Meta designed it\" (it's emergent, not designed)\n- \"This always happens\" (only observed in our experiments)\n- \"Other models have same zones\" (might differ!)\n\nDO conclude:\n- Different layers have different training sensitivity\n- Negative deltas exist (not all learning is additive)\n- Later layers change more (behavioral vs semantic)\n- There are patterns worth investigating\n\nThis is RESEARCH FINDINGS, not established science.\nWe're observing phenomena and proposing explanations."
+    }
+  ],
+  "diagram": "\nLAYER ZONES (emergent, not architectural):\n\nLayer  │ Delta  │ Hypothesized Function\n───────┼────────┼──────────────────────────\n0-10   │ +1.6%  │ GLUTAMATE - Input encoding\n       │        │ Basic features, syntax\n───────┼────────┼──────────────────────────\n11-20  │ -2.5%  │ GABA - Signal filtering\n       │  ↑     │ Inhibition, noise reduction\n       │  ONLY NEGATIVE ZONE!\n───────┼────────┼──────────────────────────\n21-50  │ +26.2% │ ACETYLCHOLINE - Learning\n       │        │ Semantic processing\n       │        │ Memory formation\n───────┼────────┼──────────────────────────\n51-70  │ +38.4% │ NOREPINEPHRINE - Amplification\n       │  ↑     │ Abstract reasoning\n       │  HIGHEST!  Focus, salience\n───────┼────────┼──────────────────────────\n71-80  │ +36.2% │ DOPAMINE - Behavior\n       │        │ Output decisions\n       │        │ Task-specific style\n\nALL LAYERS HAVE IDENTICAL ARCHITECTURE!\nZones emerge from TRAINING, not design.\n\nEVIDENCE:\n─────────\n✓ Consistent pattern across experiments\n✓ Matches biological neurotransmitter roles\n✓ Negative delta only in \"inhibition\" zone\n\nUNKNOWNS:\n─────────\n? Do other models show same zones?\n? Are zones task-dependent?\n? Can we target specific zones for efficiency?\n\nThis is HYPOTHESIS-GENERATING data, not proof."
+}

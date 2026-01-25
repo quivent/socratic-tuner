@@ -1,0 +1,28 @@
+{
+  "id": 6,
+  "title": "KV Cache",
+  "summary": "The memory optimization that makes generation fast",
+  "sections": [
+    {
+      "heading": "The Problem",
+      "content": "Without caching, generation is incredibly wasteful:\n\n**Generating token 1**: Compute Q, K, V for token 0\n**Generating token 2**: Compute Q, K, V for tokens 0, 1 (recompute token 0!)\n**Generating token 3**: Compute Q, K, V for tokens 0, 1, 2 (recompute everything!)\n**Generating token 100**: Compute for all 100 tokens (99 are duplicates!)\n\nFor a 100-token response:\n- Token 0 computed: 100 times\n- Token 50 computed: 50 times\n- Token 99 computed: 1 time\n\nThis is O(n²) redundant computation!"
+    },
+    {
+      "heading": "The Solution",
+      "content": "KV Cache: Store the Key and Value vectors for all past tokens.\n\n**When generating token N:**\n1. Load cached K and V for tokens 0 to N-1\n2. Compute NEW Q, K, V only for token N\n3. Append new K and V to cache\n4. Compute attention using all K and V (mix of cached + new)\n\nNow each token's K and V are computed exactly ONCE.\n\nWhy cache K and V but not Q?\n- Q is only needed for the current token (no reuse)\n- K and V are needed for ALL future tokens (reuse many times)"
+    },
+    {
+      "heading": "Cache Structure",
+      "content": "For Llama 3.3 70B:\n\n**Shape per layer**: [num_heads, sequence_length, head_dim]\n                     [8, seq_len, 128]\n\n**Total cache**: 80 layers × 2 (K and V) × 8 heads × seq_len × 128 × 2 bytes (fp16)\n\n**At 2K context**:\n  80 × 2 × 8 × 2048 × 128 × 2 = ~655 MB\n\n**At 8K context**:\n  80 × 2 × 8 × 8192 × 128 × 2 = ~2.6 GB\n\nThe cache grows linearly with sequence length!"
+    },
+    {
+      "heading": "Generation Flow",
+      "content": "**Prefill phase** (processing prompt):\n- Input: \"The cat sat on the mat. What happened?\"\n- Compute K, V for ALL tokens in parallel\n- Store in cache: [80 layers, 8 heads, 9 tokens, 128 dim]\n- Generate first response token: \"The\"\n\n**Generation phase** (each new token):\nToken 1: \"The\"\n  - Compute Q, K, V for \"The\" only\n  - Append K, V to cache (now 10 tokens cached)\n  - Attention uses all 10 tokens\n\nToken 2: \"cat\"\n  - Compute Q, K, V for \"cat\" only\n  - Append K, V to cache (now 11 tokens cached)\n  - Attention uses all 11 tokens\n\nAnd so on... Each token sees ALL previous context efficiently."
+    },
+    {
+      "heading": "Why It's Fast",
+      "content": "**Without cache** (100 tokens):\n- Total K, V computations: 1 + 2 + 3 + ... + 100 = 5,050\n- Quadratic growth: O(n²)\n\n**With cache** (100 tokens):\n- Total K, V computations: 100 (one per token)\n- Linear growth: O(n)\n\nFor long responses, this is 50x faster!\n\nThe tradeoff:\n- Speed: 50x faster generation\n- Memory: Need RAM for cache (~2.6 GB at 8K context for 70B)\n\nThis is why context length is often limited by memory, not computation."
+    }
+  ],
+  "diagram": "\nWITHOUT CACHE (wasteful):\n─────────────────────────\nToken 1: [Compute K,V for: 0        ]\nToken 2: [Compute K,V for: 0, 1     ] ← Recomputed 0!\nToken 3: [Compute K,V for: 0, 1, 2  ] ← Recomputed 0, 1!\n\nWITH CACHE (efficient):\n───────────────────────\nToken 1: [Compute: 1] [Cache: 0, 1            ]\nToken 2: [Compute: 2] [Cache: 0, 1, 2         ]\nToken 3: [Compute: 3] [Cache: 0, 1, 2, 3      ]\n\nKV CACHE STRUCTURE:\n───────────────────\nLayer 0:  K [8, seq_len, 128]  V [8, seq_len, 128]\nLayer 1:  K [8, seq_len, 128]  V [8, seq_len, 128]\n  ...\nLayer 79: K [8, seq_len, 128]  V [8, seq_len, 128]\n\nDURING GENERATION:\nToken \"soft\" (position 9)\n     │\n     ├─► Compute Q, K, V for position 9\n     │\n     ├─► Append K[9], V[9] to cache\n     │\n     └─► Attention:\n          Q[9] @ K[0:10]^T  (use ALL cached keys)\n          weights @ V[0:10]  (retrieve from ALL cached values)\n\nResult: Full context attention with O(1) new computation"
+}

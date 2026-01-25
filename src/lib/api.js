@@ -21,6 +21,8 @@ import { listen } from '@tauri-apps/api/event';
  * @param {function} onToken - Callback(token, signals) for each token
  * @param {function} onComplete - Callback(response) when generation completes
  * @param {function} onError - Callback(error) on failure
+ * @param {string|null} mindId - Optional mind directory name (e.g., "claude-shannon")
+ * @param {string|null} mindName - Optional human-readable mind name (e.g., "Claude Shannon")
  */
 export async function sendPromptStreaming(
   discourseId,
@@ -28,14 +30,18 @@ export async function sendPromptStreaming(
   turnIdx,
   onToken,
   onComplete,
-  onError
+  onError,
+  mindId = null,
+  mindName = null
 ) {
   try {
     // Call backend to get complete response
     const response = await invoke('send_prompt', {
       discourseId,
       prompt,
-      turnIdx
+      turnIdx,
+      mindId,
+      mindName
     });
 
     // Simulate streaming by replaying tokens with signals
@@ -126,8 +132,16 @@ export async function getDiscourseTurns(discourseId) {
 // GENERATION
 // =============================================================================
 
-export async function sendPrompt(discourseId, prompt, turnIdx) {
-  return await invoke('send_prompt', { discourseId, prompt, turnIdx });
+/**
+ * Send a prompt and receive generation response with signals
+ * @param {string} discourseId - The discourse ID
+ * @param {string} prompt - User prompt
+ * @param {number} turnIdx - Turn index
+ * @param {string|null} mindId - Optional mind directory name (e.g., "claude-shannon")
+ * @param {string|null} mindName - Optional human-readable mind name (e.g., "Claude Shannon")
+ */
+export async function sendPrompt(discourseId, prompt, turnIdx, mindId = null, mindName = null) {
+  return await invoke('send_prompt', { discourseId, prompt, turnIdx, mindId, mindName });
 }
 
 // =============================================================================
@@ -214,6 +228,34 @@ export async function loadModel(modelId) {
 
 export async function unloadModel() {
   return await invoke('unload_model');
+}
+
+// =============================================================================
+// BACKEND SELECTION
+// =============================================================================
+
+export async function setInferenceBackend(backend) {
+  return await invoke('set_inference_backend', { backend });
+}
+
+export async function setSpeculativeSettings(enabled, draftModel = null) {
+  return await invoke('set_speculative_settings', {
+    enabled,
+    draftModel
+  });
+}
+
+export async function startInferenceServerWithOptions(modelId, backend, speculativeEnabled, draftModel = null) {
+  return await invoke('start_inference_server_with_options', {
+    modelId,
+    backend,
+    speculativeEnabled,
+    draftModel
+  });
+}
+
+export async function getAvailableBackends() {
+  return await invoke('get_available_backends');
 }
 
 // =============================================================================
@@ -335,4 +377,243 @@ export async function retrieveMemories(prompt, topK = 5) {
 
 export async function getMemoryStats() {
   return await invoke('get_memory_stats');
+}
+
+// =============================================================================
+// EMERGENT IDENTITY MODEL
+// =============================================================================
+
+/**
+ * Compute steering vector for a prompt (forward pass only, no learning)
+ * @param {string} prompt - The prompt to get steering for
+ * @returns {Promise<{values: number[], confidence: number, active_concepts: number, active_dimensions: number}>}
+ */
+export async function emergentSteer(prompt) {
+  return await invoke('emergent_steer', { prompt });
+}
+
+/**
+ * Process a turn with full DA signal (forward + backward pass)
+ * @param {string} prompt - The prompt
+ * @param {number} quality - Quality rating (0-1)
+ * @param {number|null} novelty - Novelty rating (0-1), optional
+ * @param {number|null} coherence - Coherence rating (0-1), optional
+ */
+export async function emergentTurn(prompt, quality, novelty = null, coherence = null) {
+  return await invoke('emergent_turn', {
+    input: { prompt, quality, novelty, coherence }
+  });
+}
+
+/**
+ * Process a turn with binary feedback (thumbs up/down)
+ */
+export async function emergentTurnBinary(prompt, positive) {
+  return await invoke('emergent_turn_binary', { prompt, positive });
+}
+
+/**
+ * Process a turn with 1-5 rating
+ */
+export async function emergentTurnRated(prompt, rating) {
+  return await invoke('emergent_turn_rated', { prompt, rating });
+}
+
+/**
+ * Get model statistics
+ */
+export async function emergentStats() {
+  return await invoke('emergent_stats');
+}
+
+/**
+ * Save model state to storage
+ */
+export async function emergentSave() {
+  return await invoke('emergent_save');
+}
+
+/**
+ * Replay all turns through fresh model
+ */
+export async function emergentReplay() {
+  return await invoke('emergent_replay');
+}
+
+/**
+ * Reset model to empty state
+ */
+export async function emergentReset(steeringSize = null) {
+  return await invoke('emergent_reset', { steeringSize });
+}
+
+/**
+ * Prune low-utility dimensions
+ */
+export async function emergentPrune() {
+  return await invoke('emergent_prune');
+}
+
+/**
+ * Orthogonalize dimensions
+ */
+export async function emergentOrthogonalize() {
+  return await invoke('emergent_orthogonalize');
+}
+
+/**
+ * Set learning rate
+ */
+export async function emergentSetLearningRate(rate) {
+  return await invoke('emergent_set_learning_rate', { rate });
+}
+
+/**
+ * Set exploration rate
+ */
+export async function emergentSetExplorationRate(rate) {
+  return await invoke('emergent_set_exploration_rate', { rate });
+}
+
+/**
+ * Start a new session
+ */
+export async function emergentNewSession(sessionName = null) {
+  return await invoke('emergent_new_session', { sessionName });
+}
+
+/**
+ * Get current session ID
+ */
+export async function emergentSessionId() {
+  return await invoke('emergent_session_id');
+}
+
+/**
+ * List all sessions
+ */
+export async function emergentListSessions() {
+  return await invoke('emergent_list_sessions');
+}
+
+/**
+ * Get turn count
+ */
+export async function emergentTurnCount() {
+  return await invoke('emergent_turn_count');
+}
+
+/**
+ * List emerged concepts
+ */
+export async function emergentListConcepts() {
+  return await invoke('emergent_list_concepts');
+}
+
+/**
+ * List emerged dimensions
+ */
+export async function emergentListDimensions() {
+  return await invoke('emergent_list_dimensions');
+}
+
+// ============================================
+// Training Loop API (Closed-Loop Training)
+// ============================================
+
+/**
+ * Get training loop statistics
+ */
+export async function trainingLoopStats() {
+  return await invoke('training_loop_stats');
+}
+
+/**
+ * Set DA threshold for training inclusion
+ */
+export async function trainingLoopSetThreshold(threshold) {
+  return await invoke('training_loop_set_threshold', { threshold });
+}
+
+/**
+ * Set training batch size
+ */
+export async function trainingLoopSetBatchSize(size) {
+  return await invoke('training_loop_set_batch_size', { size });
+}
+
+/**
+ * Check if training batch is ready
+ */
+export async function trainingLoopHasBatch() {
+  return await invoke('training_loop_has_batch');
+}
+
+/**
+ * Get next training batch
+ */
+export async function trainingLoopGetBatch() {
+  return await invoke('training_loop_get_batch');
+}
+
+/**
+ * Export all training candidates
+ */
+export async function trainingLoopExport() {
+  return await invoke('training_loop_export');
+}
+
+/**
+ * Clear all training candidates
+ */
+export async function trainingLoopClear() {
+  return await invoke('training_loop_clear');
+}
+
+/**
+ * Execute LoRA training on collected candidates
+ */
+export async function trainingLoopTrainLora(outputPath, baseAdapter = null) {
+  return await invoke('training_loop_train_lora', {
+    request: { output_path: outputPath, base_adapter: baseAdapter }
+  });
+}
+
+/**
+ * Get training readiness status
+ */
+export async function trainingLoopReadiness() {
+  return await invoke('training_loop_readiness');
+}
+
+/**
+ * Apply emergent model steering to MLX server
+ */
+export async function trainingLoopApplySteering(prompt, scale = null) {
+  return await invoke('training_loop_apply_steering', { prompt, scale });
+}
+
+/**
+ * Remove steering from MLX server
+ */
+export async function trainingLoopRemoveSteering() {
+  return await invoke('training_loop_remove_steering');
+}
+
+/**
+ * Get complete closed-loop status
+ */
+export async function trainingLoopStatus() {
+  return await invoke('training_loop_status');
+}
+
+// ============================================
+// Minds API
+// ============================================
+
+/**
+ * List available minds from filesystem
+ */
+export async function listAvailableMinds() {
+  return await invoke('list_available_minds');
 }

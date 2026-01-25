@@ -2,305 +2,42 @@
 //!
 //! Tracks experiments, discourses, signals, and adapters using SQLite.
 
-use chrono::{DateTime, Utc};
-use rusqlite::{params, Connection, OptionalExtension, Result};
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
+mod migrations;
+mod models;
 
 #[cfg(test)]
 mod tests;
 
-/// Signal data for a single token during generation
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TokenSignal {
-    pub token_idx: i32,
-    pub gaba_score: f64,
-    pub dopamine_score: f64,
-    pub ne_score: f64,
-    pub glutamate_score: f64,
-    pub ach_score: f64,
-}
+pub use models::*;
 
-/// Aggregated signals for a turn
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TurnSignals {
-    pub turn_idx: i32,
-    pub gaba_mean: f64,
-    pub dopamine_peak: f64,
-    pub ne_mean: f64,
-    pub ach_peak: f64,
-    pub glutamate_mean: f64,
-    pub serotonin_score: f64,
-    pub consolidation_weight: f64,
-}
-
-/// Experiment record
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Experiment {
-    pub id: String,
-    pub name: String,
-    pub description: String,
-    pub experiment_type: String, // e.g., "V7_EXP_21", "V7_EXP_22"
-    pub status: String,          // pending, running, completed, failed
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub config: String,          // JSON config
-    pub results: Option<String>, // JSON results
-}
-
-/// Discourse (conversation session)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Discourse {
-    pub id: String,
-    pub experiment_id: Option<String>,
-    pub name: String,
-    pub created_at: DateTime<Utc>,
-    pub total_turns: i32,
-    pub total_delta: f64,
-    pub adapter_path: Option<String>,
-    pub cache_path: Option<String>,
-}
-
-/// Turn within a discourse
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Turn {
-    pub id: String,
-    pub discourse_id: String,
-    pub turn_idx: i32,
-    pub user_prompt: String,
-    pub model_response: String,
-    pub signals: TurnSignals,
-    pub layer_distribution: String, // JSON array of percentages
-    pub delta: f64,
-    pub created_at: DateTime<Utc>,
-}
-
-/// LoRA adapter record
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Adapter {
-    pub id: String,
-    pub name: String,
-    pub path: String,
-    pub discourse_id: Option<String>,
-    pub parent_id: Option<String>,
-    pub turn_count: i32,
-    pub total_delta: f64,
-    pub created_at: DateTime<Utc>,
-    pub notes: Option<String>,
-}
-
-/// Current schema version for migration tracking
-const SCHEMA_VERSION: i32 = 3;
+use chrono::{DateTime, Utc};
+use rusqlite::{params, Connection, OptionalExtension, Result};
+use uuid::Uuid;
 
 /// Database manager
 pub struct Database {
     conn: Connection,
 }
 
+/// Parse RFC3339 datetime string, converting parse errors to rusqlite errors
+fn parse_datetime(s: &str) -> std::result::Result<DateTime<Utc>, rusqlite::Error> {
+    DateTime::parse_from_rfc3339(s)
+        .map(|dt| dt.into())
+        .map_err(|e| {
+            rusqlite::Error::FromSqlConversionFailure(
+                0,
+                rusqlite::types::Type::Text,
+                Box::new(e),
+            )
+        })
+}
+
 impl Database {
     /// Create a new database connection
     pub fn new(path: &str) -> Result<Self> {
         let conn = Connection::open(path)?;
-        let db = Self { conn };
-        db.init_schema()?;
-        Ok(db)
-    }
-
-    /// Initialize schema with version tracking and migrations
-    fn init_schema(&self) -> Result<()> {
-        // Create schema_version table first
-        self.conn.execute_batch(
-            r#"
-            CREATE TABLE IF NOT EXISTS schema_version (
-                version INTEGER PRIMARY KEY,
-                applied_at TEXT NOT NULL
-            );
-        "#,
-        )?;
-
-        // Check current version
-        let current_version: i32 = self
-            .conn
-            .query_row("SELECT MAX(version) FROM schema_version", [], |row| {
-                row.get(0)
-            })
-            .unwrap_or(0);
-
-        // Apply migrations in order
-        if current_version < 1 {
-            self.migrate_v1()?;
-        }
-        if current_version < 2 {
-            self.migrate_v2()?;
-        }
-        if current_version < 3 {
-            self.migrate_v3()?;
-        }
-
-        Ok(())
-    }
-
-    /// Initial schema creation (v1)
-    fn migrate_v1(&self) -> Result<()> {
-        self.conn.execute_batch(
-            r#"
-            CREATE TABLE IF NOT EXISTS experiments (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                description TEXT,
-                experiment_type TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'pending',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                config TEXT,
-                results TEXT
-            );
-
-            CREATE TABLE IF NOT EXISTS discourses (
-                id TEXT PRIMARY KEY,
-                experiment_id TEXT REFERENCES experiments(id),
-                name TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                total_turns INTEGER DEFAULT 0,
-                total_delta REAL DEFAULT 0.0,
-                adapter_path TEXT,
-                cache_path TEXT
-            );
-
-            CREATE TABLE IF NOT EXISTS turns (
-                id TEXT PRIMARY KEY,
-                discourse_id TEXT NOT NULL REFERENCES discourses(id),
-                turn_idx INTEGER NOT NULL,
-                user_prompt TEXT,
-                model_response TEXT,
-                gaba_mean REAL,
-                dopamine_peak REAL,
-                ne_mean REAL,
-                ach_peak REAL,
-                glutamate_mean REAL,
-                serotonin_score REAL,
-                consolidation_weight REAL,
-                layer_distribution TEXT,
-                delta REAL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS adapters (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                path TEXT NOT NULL,
-                discourse_id TEXT REFERENCES discourses(id),
-                parent_id TEXT REFERENCES adapters(id),
-                turn_count INTEGER DEFAULT 0,
-                total_delta REAL DEFAULT 0.0,
-                created_at TEXT NOT NULL,
-                notes TEXT
-            );
-
-            -- Basic indexes from v1
-            CREATE INDEX IF NOT EXISTS idx_turns_discourse ON turns(discourse_id);
-            CREATE INDEX IF NOT EXISTS idx_discourses_experiment ON discourses(experiment_id);
-        "#,
-        )?;
-
-        // Record migration
-        self.conn.execute(
-            "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
-            params![1, Utc::now().to_rfc3339()],
-        )?;
-
-        Ok(())
-    }
-
-    /// Performance indexes and optimizations (v2)
-    fn migrate_v2(&self) -> Result<()> {
-        self.conn.execute_batch(r#"
-            -- Performance indexes for common queries
-
-            -- Time-based queries on turns
-            CREATE INDEX IF NOT EXISTS idx_turns_created_at ON turns(created_at DESC);
-
-            -- Time-based queries on adapters
-            CREATE INDEX IF NOT EXISTS idx_adapters_created_at ON adapters(created_at DESC);
-
-            -- Adapter-discourse correlation
-            CREATE INDEX IF NOT EXISTS idx_adapters_discourse ON adapters(discourse_id);
-
-            -- Experiment status filtering
-            CREATE INDEX IF NOT EXISTS idx_experiments_status ON experiments(status);
-
-            -- Compound indexes for common query patterns
-
-            -- Ordered turn retrieval (most frequent query)
-            CREATE INDEX IF NOT EXISTS idx_turns_discourse_turn ON turns(discourse_id, turn_idx);
-
-            -- Experiment timeline queries
-            CREATE INDEX IF NOT EXISTS idx_discourses_exp_created ON discourses(experiment_id, created_at DESC);
-
-            -- Adapter lineage queries
-            CREATE INDEX IF NOT EXISTS idx_adapters_parent ON adapters(parent_id) WHERE parent_id IS NOT NULL;
-
-            -- Optimize database
-            ANALYZE;
-        "#)?;
-
-        // Record migration
-        self.conn.execute(
-            "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
-            params![2, Utc::now().to_rfc3339()],
-        )?;
-
-        Ok(())
-    }
-
-    /// Episodic memory support and training metrics (v3)
-    fn migrate_v3(&self) -> Result<()> {
-        self.conn.execute_batch(
-            r#"
-            -- Episodic memory: Add quality score and embedding flag to turns
-            ALTER TABLE turns ADD COLUMN quality_score REAL DEFAULT 0.0;
-            ALTER TABLE turns ADD COLUMN embedding_computed BOOLEAN DEFAULT 0;
-
-            -- Training metrics: Add perplexity and training info to adapters
-            ALTER TABLE adapters ADD COLUMN before_perplexity REAL;
-            ALTER TABLE adapters ADD COLUMN after_perplexity REAL;
-            ALTER TABLE adapters ADD COLUMN improvement REAL;
-            ALTER TABLE adapters ADD COLUMN training_iterations INTEGER;
-            ALTER TABLE adapters ADD COLUMN learning_rate REAL;
-
-            -- Episodic memory: Vector embeddings table (JSON storage for vectors)
-            -- We use JSON because sqlite-vec is not available in bundled rusqlite
-            -- Each embedding is a 4096-dim vector from layer 40 of the model
-            CREATE TABLE IF NOT EXISTS turn_embeddings (
-                turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
-                embedding_layer INTEGER NOT NULL DEFAULT 40,
-                embedding_json TEXT NOT NULL,  -- JSON array of floats
-                dimension INTEGER NOT NULL DEFAULT 4096,
-                created_at TEXT NOT NULL
-            );
-
-            -- Index for quality-based retrieval
-            CREATE INDEX IF NOT EXISTS idx_turns_quality ON turns(quality_score DESC)
-                WHERE quality_score > 0.0;
-
-            -- Index for embedding lookups
-            CREATE INDEX IF NOT EXISTS idx_turn_embeddings_turn ON turn_embeddings(turn_id);
-
-            -- Index for efficient embedding retrieval
-            CREATE INDEX IF NOT EXISTS idx_turn_embeddings_computed ON turns(embedding_computed)
-                WHERE embedding_computed = 1;
-
-            ANALYZE;
-        "#,
-        )?;
-
-        // Record migration
-        self.conn.execute(
-            "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
-            params![3, Utc::now().to_rfc3339()],
-        )?;
-
-        Ok(())
+        migrations::init_schema(&conn)?;
+        Ok(Self { conn })
     }
 
     /// Get current schema version
@@ -352,7 +89,7 @@ impl Database {
     pub fn get_experiments(&self) -> Result<Vec<Experiment>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, name, description, experiment_type, status, created_at, updated_at, config, results
-             FROM experiments ORDER BY created_at DESC"
+             FROM experiments ORDER BY created_at DESC",
         )?;
 
         let experiments = stmt
@@ -363,12 +100,8 @@ impl Database {
                     description: row.get(2)?,
                     experiment_type: row.get(3)?,
                     status: row.get(4)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(5)?)
-                        .unwrap()
-                        .into(),
-                    updated_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(6)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(5)?)?,
+                    updated_at: parse_datetime(&row.get::<_, String>(6)?)?,
                     config: row.get(7)?,
                     results: row.get(8)?,
                 })
@@ -418,7 +151,7 @@ impl Database {
     pub fn get_discourses(&self) -> Result<Vec<Discourse>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, experiment_id, name, created_at, total_turns, total_delta, adapter_path, cache_path
-             FROM discourses ORDER BY created_at DESC"
+             FROM discourses ORDER BY created_at DESC",
         )?;
 
         let discourses = stmt
@@ -427,9 +160,7 @@ impl Database {
                     id: row.get(0)?,
                     experiment_id: row.get(1)?,
                     name: row.get(2)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(3)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(3)?)?,
                     total_turns: row.get(4)?,
                     total_delta: row.get(5)?,
                     adapter_path: row.get(6)?,
@@ -458,53 +189,44 @@ impl Database {
 
     // === Turn CRUD ===
 
-    pub fn add_turn(
-        &self,
-        discourse_id: &str,
-        turn_idx: i32,
-        user_prompt: &str,
-        model_response: &str,
-        signals: &TurnSignals,
-        layer_distribution: &str,
-        delta: f64,
-    ) -> Result<String> {
+    pub fn add_turn(&self, data: &TurnData) -> Result<String> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now();
 
         self.conn.execute(
             "INSERT INTO turns (id, discourse_id, turn_idx, user_prompt, model_response,
              gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
-             consolidation_weight, layer_distribution, delta, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+             consolidation_weight, layer_distribution, delta, created_at, mind_id, mind_name)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
             params![
                 id,
-                discourse_id,
-                turn_idx,
-                user_prompt,
-                model_response,
-                signals.gaba_mean,
-                signals.dopamine_peak,
-                signals.ne_mean,
-                signals.ach_peak,
-                signals.glutamate_mean,
-                signals.serotonin_score,
-                signals.consolidation_weight,
-                layer_distribution,
-                delta,
-                now.to_rfc3339()
+                data.discourse_id,
+                data.turn_idx,
+                data.user_prompt,
+                data.model_response,
+                data.signals.gaba_mean,
+                data.signals.dopamine_peak,
+                data.signals.ne_mean,
+                data.signals.ach_peak,
+                data.signals.glutamate_mean,
+                data.signals.serotonin_score,
+                data.signals.consolidation_weight,
+                data.layer_distribution,
+                data.delta,
+                now.to_rfc3339(),
+                data.mind_id,
+                data.mind_name
             ],
         )?;
 
         Ok(id)
     }
 
-    /// Get all turns for a discourse, optimized with compound index
     pub fn get_turns(&self, discourse_id: &str) -> Result<Vec<Turn>> {
-        // Uses idx_turns_discourse_turn (discourse_id, turn_idx) for optimal performance
         let mut stmt = self.conn.prepare(
             "SELECT id, discourse_id, turn_idx, user_prompt, model_response,
              gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
-             consolidation_weight, layer_distribution, delta, created_at
+             consolidation_weight, layer_distribution, delta, created_at, mind_id, mind_name
              FROM turns WHERE discourse_id = ?1 ORDER BY turn_idx",
         )?;
 
@@ -528,9 +250,9 @@ impl Database {
                     },
                     layer_distribution: row.get(12)?,
                     delta: row.get(13)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(14)?)?,
+                    mind_id: row.get(15)?,
+                    mind_name: row.get(16)?,
                 })
             })?
             .collect::<Result<Vec<_>>>()?;
@@ -540,43 +262,43 @@ impl Database {
 
     // === Adapter CRUD ===
 
-    pub fn create_adapter(
-        &self,
-        name: &str,
-        path: &str,
-        discourse_id: Option<&str>,
-        parent_id: Option<&str>,
-        turn_count: i32,
-        total_delta: f64,
-        notes: Option<&str>,
-    ) -> Result<Adapter> {
+    pub fn create_adapter(&self, params: &AdapterParams) -> Result<Adapter> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now();
 
         self.conn.execute(
             "INSERT INTO adapters (id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![id, name, path, discourse_id, parent_id, turn_count, total_delta, now.to_rfc3339(), notes],
+            params![
+                id,
+                params.name,
+                params.path,
+                params.discourse_id,
+                params.parent_id,
+                params.turn_count,
+                params.total_delta,
+                now.to_rfc3339(),
+                params.notes
+            ],
         )?;
 
         Ok(Adapter {
             id,
-            name: name.to_string(),
-            path: path.to_string(),
-            discourse_id: discourse_id.map(|s| s.to_string()),
-            parent_id: parent_id.map(|s| s.to_string()),
-            turn_count,
-            total_delta,
+            name: params.name.to_string(),
+            path: params.path.to_string(),
+            discourse_id: params.discourse_id.map(|s| s.to_string()),
+            parent_id: params.parent_id.map(|s| s.to_string()),
+            turn_count: params.turn_count,
+            total_delta: params.total_delta,
             created_at: now,
-            notes: notes.map(|s| s.to_string()),
+            notes: params.notes.map(|s| s.to_string()),
         })
     }
 
     pub fn get_adapters(&self) -> Result<Vec<Adapter>> {
-        // Uses idx_adapters_created_at for efficient chronological sorting
         let mut stmt = self.conn.prepare(
             "SELECT id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes
-             FROM adapters ORDER BY created_at DESC"
+             FROM adapters ORDER BY created_at DESC",
         )?;
 
         let adapters = stmt
@@ -589,9 +311,7 @@ impl Database {
                     parent_id: row.get(4)?,
                     turn_count: row.get(5)?,
                     total_delta: row.get(6)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(7)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(7)?)?,
                     notes: row.get(8)?,
                 })
             })?
@@ -600,12 +320,10 @@ impl Database {
         Ok(adapters)
     }
 
-    /// Get adapters for a specific discourse
     pub fn get_discourse_adapters(&self, discourse_id: &str) -> Result<Vec<Adapter>> {
-        // Uses idx_adapters_discourse for efficient filtering
         let mut stmt = self.conn.prepare(
             "SELECT id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes
-             FROM adapters WHERE discourse_id = ?1 ORDER BY created_at DESC"
+             FROM adapters WHERE discourse_id = ?1 ORDER BY created_at DESC",
         )?;
 
         let adapters = stmt
@@ -618,9 +336,7 @@ impl Database {
                     parent_id: row.get(4)?,
                     turn_count: row.get(5)?,
                     total_delta: row.get(6)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(7)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(7)?)?,
                     notes: row.get(8)?,
                 })
             })?
@@ -629,12 +345,10 @@ impl Database {
         Ok(adapters)
     }
 
-    /// Get child adapters for a parent adapter
     pub fn get_child_adapters(&self, parent_id: &str) -> Result<Vec<Adapter>> {
-        // Uses idx_adapters_parent for efficient lineage queries
         let mut stmt = self.conn.prepare(
             "SELECT id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes
-             FROM adapters WHERE parent_id = ?1 ORDER BY created_at DESC"
+             FROM adapters WHERE parent_id = ?1 ORDER BY created_at DESC",
         )?;
 
         let adapters = stmt
@@ -647,9 +361,7 @@ impl Database {
                     parent_id: row.get(4)?,
                     turn_count: row.get(5)?,
                     total_delta: row.get(6)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(7)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(7)?)?,
                     notes: row.get(8)?,
                 })
             })?
@@ -658,11 +370,10 @@ impl Database {
         Ok(adapters)
     }
 
-    /// Get an adapter by ID
     pub fn get_adapter_by_id(&self, id: &str) -> Result<Option<Adapter>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, name, path, discourse_id, parent_id, turn_count, total_delta, created_at, notes
-             FROM adapters WHERE id = ?1"
+             FROM adapters WHERE id = ?1",
         )?;
 
         let adapter = stmt
@@ -675,9 +386,7 @@ impl Database {
                     parent_id: row.get(4)?,
                     turn_count: row.get(5)?,
                     total_delta: row.get(6)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(7)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(7)?)?,
                     notes: row.get(8)?,
                 })
             })
@@ -686,13 +395,9 @@ impl Database {
         Ok(adapter)
     }
 
-    /// Get the lineage chain for an adapter (adapter → parent → grandparent → ...)
-    /// Returns adapters in order from newest to oldest
     pub fn get_adapter_lineage(&self, adapter_id: &str) -> Result<Vec<Adapter>> {
         let mut lineage = Vec::new();
         let mut current_id = Some(adapter_id.to_string());
-
-        // Prevent infinite loops with a max depth
         let max_depth = 100;
         let mut depth = 0;
 
@@ -713,7 +418,6 @@ impl Database {
         Ok(lineage)
     }
 
-    /// Update the parent_id for an adapter
     pub fn set_adapter_parent(&self, adapter_id: &str, parent_id: Option<&str>) -> Result<()> {
         self.conn.execute(
             "UPDATE adapters SET parent_id = ?1 WHERE id = ?2",
@@ -722,11 +426,9 @@ impl Database {
         Ok(())
     }
 
-    // === Statistics and Aggregation Queries ===
+    // === Statistics ===
 
-    /// Get experiment statistics
     pub fn get_experiment_stats(&self, experiment_id: &str) -> Result<ExperimentStats> {
-        // Uses idx_discourses_exp_created for efficient filtering
         let discourse_count: i32 = self.conn.query_row(
             "SELECT COUNT(*) FROM discourses WHERE experiment_id = ?1",
             [experiment_id],
@@ -752,13 +454,11 @@ impl Database {
         })
     }
 
-    /// Get recent turns across all discourses
     pub fn get_recent_turns(&self, limit: i32) -> Result<Vec<Turn>> {
-        // Uses idx_turns_created_at for efficient time-based retrieval
         let mut stmt = self.conn.prepare(
             "SELECT id, discourse_id, turn_idx, user_prompt, model_response,
              gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
-             consolidation_weight, layer_distribution, delta, created_at
+             consolidation_weight, layer_distribution, delta, created_at, mind_id, mind_name
              FROM turns ORDER BY created_at DESC LIMIT ?1",
         )?;
 
@@ -782,9 +482,9 @@ impl Database {
                     },
                     layer_distribution: row.get(12)?,
                     delta: row.get(13)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(14)?)?,
+                    mind_id: row.get(15)?,
+                    mind_name: row.get(16)?,
                 })
             })?
             .collect::<Result<Vec<_>>>()?;
@@ -792,12 +492,10 @@ impl Database {
         Ok(turns)
     }
 
-    /// Get discourses for an experiment ordered by creation time
     pub fn get_experiment_discourses(&self, experiment_id: &str) -> Result<Vec<Discourse>> {
-        // Uses idx_discourses_exp_created for optimal performance
         let mut stmt = self.conn.prepare(
             "SELECT id, experiment_id, name, created_at, total_turns, total_delta, adapter_path, cache_path
-             FROM discourses WHERE experiment_id = ?1 ORDER BY created_at DESC"
+             FROM discourses WHERE experiment_id = ?1 ORDER BY created_at DESC",
         )?;
 
         let discourses = stmt
@@ -806,9 +504,7 @@ impl Database {
                     id: row.get(0)?,
                     experiment_id: row.get(1)?,
                     name: row.get(2)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(3)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(3)?)?,
                     total_turns: row.get(4)?,
                     total_delta: row.get(5)?,
                     adapter_path: row.get(6)?,
@@ -820,9 +516,8 @@ impl Database {
         Ok(discourses)
     }
 
-    // === Episodic Memory Functions ===
+    // === Episodic Memory ===
 
-    /// Store turn embedding vector
     pub fn store_turn_embedding(
         &self,
         turn_id: &str,
@@ -830,9 +525,8 @@ impl Database {
         layer: i32,
     ) -> Result<()> {
         let dimension = embedding.len() as i32;
-        let embedding_json = serde_json::to_string(&embedding).map_err(|e| {
-            rusqlite::Error::ToSqlConversionFailure(Box::new(e))
-        })?;
+        let embedding_json = serde_json::to_string(&embedding)
+            .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
         let now = Utc::now().to_rfc3339();
 
         self.conn.execute(
@@ -841,7 +535,6 @@ impl Database {
             params![turn_id, layer, embedding_json, dimension, now],
         )?;
 
-        // Mark embedding as computed
         self.conn.execute(
             "UPDATE turns SET embedding_computed = 1 WHERE id = ?1",
             params![turn_id],
@@ -850,7 +543,6 @@ impl Database {
         Ok(())
     }
 
-    /// Update turn quality score
     pub fn update_turn_quality(&self, turn_id: &str, quality_score: f64) -> Result<()> {
         self.conn.execute(
             "UPDATE turns SET quality_score = ?1 WHERE id = ?2",
@@ -859,9 +551,9 @@ impl Database {
         Ok(())
     }
 
-    /// Get turn embedding
     pub fn get_turn_embedding(&self, turn_id: &str) -> Result<Option<Vec<f32>>> {
-        let embedding_json: Option<String> = self.conn
+        let embedding_json: Option<String> = self
+            .conn
             .query_row(
                 "SELECT embedding_json FROM turn_embeddings WHERE turn_id = ?1",
                 [turn_id],
@@ -871,25 +563,26 @@ impl Database {
 
         match embedding_json {
             Some(json_str) => {
-                let embedding: Vec<f32> = serde_json::from_str(&json_str)
-                    .map_err(|e| rusqlite::Error::FromSqlConversionFailure(
+                let embedding: Vec<f32> = serde_json::from_str(&json_str).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
                         0,
                         rusqlite::types::Type::Text,
-                        Box::new(e)
-                    ))?;
+                        Box::new(e),
+                    )
+                })?;
                 Ok(Some(embedding))
             }
             None => Ok(None),
         }
     }
 
-    /// Get turn by ID
     pub fn get_turn_by_id(&self, turn_id: &str) -> Result<Option<Turn>> {
-        let turn = self.conn
+        let turn = self
+            .conn
             .query_row(
                 "SELECT id, discourse_id, turn_idx, user_prompt, model_response,
                  gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
-                 consolidation_weight, layer_distribution, delta, created_at
+                 consolidation_weight, layer_distribution, delta, created_at, mind_id, mind_name
                  FROM turns WHERE id = ?1",
                 [turn_id],
                 |row| {
@@ -911,9 +604,9 @@ impl Database {
                         },
                         layer_distribution: row.get(12)?,
                         delta: row.get(13)?,
-                        created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?)
-                            .unwrap()
-                            .into(),
+                        created_at: parse_datetime(&row.get::<_, String>(14)?)?,
+                        mind_id: row.get(15)?,
+                        mind_name: row.get(16)?,
                     })
                 },
             )
@@ -922,13 +615,12 @@ impl Database {
         Ok(turn)
     }
 
-    /// Get all turns with embeddings (for similarity search)
     pub fn get_turns_with_embeddings(&self, min_quality: f64) -> Result<Vec<(Turn, Vec<f32>)>> {
         let mut stmt = self.conn.prepare(
             "SELECT t.id, t.discourse_id, t.turn_idx, t.user_prompt, t.model_response,
              t.gaba_mean, t.dopamine_peak, t.ne_mean, t.ach_peak, t.glutamate_mean,
              t.serotonin_score, t.consolidation_weight, t.layer_distribution, t.delta,
-             t.created_at, e.embedding_json
+             t.created_at, e.embedding_json, t.mind_id, t.mind_name
              FROM turns t
              JOIN turn_embeddings e ON t.id = e.turn_id
              WHERE t.quality_score >= ?1
@@ -955,18 +647,19 @@ impl Database {
                     },
                     layer_distribution: row.get(12)?,
                     delta: row.get(13)?,
-                    created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(14)?)
-                        .unwrap()
-                        .into(),
+                    created_at: parse_datetime(&row.get::<_, String>(14)?)?,
+                    mind_id: row.get(16)?,
+                    mind_name: row.get(17)?,
                 };
 
                 let embedding_json: String = row.get(15)?;
-                let embedding: Vec<f32> = serde_json::from_str(&embedding_json)
-                    .map_err(|e| rusqlite::Error::FromSqlConversionFailure(
+                let embedding: Vec<f32> = serde_json::from_str(&embedding_json).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
                         15,
                         rusqlite::types::Type::Text,
-                        Box::new(e)
-                    ))?;
+                        Box::new(e),
+                    )
+                })?;
 
                 Ok((turn, embedding))
             })?
@@ -974,12 +667,354 @@ impl Database {
 
         Ok(results)
     }
+
+    pub fn get_turns_by_mind(&self, mind_id: &str) -> Result<Vec<Turn>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, discourse_id, turn_idx, user_prompt, model_response,
+             gaba_mean, dopamine_peak, ne_mean, ach_peak, glutamate_mean, serotonin_score,
+             consolidation_weight, layer_distribution, delta, created_at, mind_id, mind_name
+             FROM turns WHERE mind_id = ?1 ORDER BY created_at DESC",
+        )?;
+
+        let turns = stmt
+            .query_map([mind_id], |row| {
+                Ok(Turn {
+                    id: row.get(0)?,
+                    discourse_id: row.get(1)?,
+                    turn_idx: row.get(2)?,
+                    user_prompt: row.get(3)?,
+                    model_response: row.get(4)?,
+                    signals: TurnSignals {
+                        turn_idx: row.get(2)?,
+                        gaba_mean: row.get(5)?,
+                        dopamine_peak: row.get(6)?,
+                        ne_mean: row.get(7)?,
+                        ach_peak: row.get(8)?,
+                        glutamate_mean: row.get(9)?,
+                        serotonin_score: row.get(10)?,
+                        consolidation_weight: row.get(11)?,
+                    },
+                    layer_distribution: row.get(12)?,
+                    delta: row.get(13)?,
+                    created_at: parse_datetime(&row.get::<_, String>(14)?)?,
+                    mind_id: row.get(15)?,
+                    mind_name: row.get(16)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(turns)
+    }
+
+    pub fn get_active_minds(&self) -> Result<Vec<(String, String)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT mind_id, mind_name FROM turns
+             WHERE mind_id IS NOT NULL
+             ORDER BY mind_name",
+        )?;
+
+        let minds = stmt
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(minds)
+    }
+
+    // === Mind Vectors and Routing ===
+
+    /// Store a 32-dimensional mind parameter vector
+    pub fn store_mind_vector(&self, mind_id: &str, vector: &[f32; 32]) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+        let blob = f32_array_to_blob(vector);
+
+        self.conn.execute(
+            "INSERT INTO mind_vectors (mind_id, vector, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?3)
+             ON CONFLICT(mind_id) DO UPDATE SET vector = ?2, updated_at = ?3",
+            params![mind_id, blob, now],
+        )?;
+
+        Ok(())
+    }
+
+    /// Get a mind's parameter vector
+    pub fn get_mind_vector(&self, mind_id: &str) -> Result<Option<[f32; 32]>> {
+        let blob: Option<Vec<u8>> = self
+            .conn
+            .query_row(
+                "SELECT vector FROM mind_vectors WHERE mind_id = ?1",
+                [mind_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        match blob {
+            Some(bytes) => Ok(Some(blob_to_f32_array(&bytes)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// Get all mind vectors
+    pub fn get_all_mind_vectors(&self) -> Result<Vec<(String, [f32; 32])>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT mind_id, vector FROM mind_vectors")?;
+
+        let results = stmt
+            .query_map([], |row| {
+                let mind_id: String = row.get(0)?;
+                let blob: Vec<u8> = row.get(1)?;
+                let vector = blob_to_f32_array(&blob)?;
+                Ok((mind_id, vector))
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(results)
+    }
+
+    /// Store or update an interaction weight between two minds
+    pub fn store_interaction(
+        &self,
+        mind_a: &str,
+        mind_b: &str,
+        weight: f32,
+        learned: bool,
+    ) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+
+        self.conn.execute(
+            "INSERT INTO mind_interactions (mind_a, mind_b, weight, learned, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(mind_a, mind_b) DO UPDATE SET weight = ?3, learned = ?4, updated_at = ?5",
+            params![mind_a, mind_b, weight as f64, learned, now],
+        )?;
+
+        Ok(())
+    }
+
+    /// Get the interaction weight between two minds
+    pub fn get_interaction(&self, mind_a: &str, mind_b: &str) -> Result<Option<f32>> {
+        let weight: Option<f64> = self
+            .conn
+            .query_row(
+                "SELECT weight FROM mind_interactions WHERE mind_a = ?1 AND mind_b = ?2",
+                params![mind_a, mind_b],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        Ok(weight.map(|w| w as f32))
+    }
+
+    /// Record a routing decision for learning
+    pub fn record_routing(
+        &self,
+        query: &str,
+        embedding: &[f32; 32],
+        minds: &[&str],
+        da: Option<f32>,
+        rating: Option<i32>,
+    ) -> Result<String> {
+        let id = Uuid::new_v4().to_string();
+        let now = Utc::now().to_rfc3339();
+        let embedding_blob = f32_array_to_blob(embedding);
+        let minds_json = serde_json::to_string(&minds)
+            .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+
+        self.conn.execute(
+            "INSERT INTO routing_history (id, query, query_embedding, selected_minds, da_signal, user_rating, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                id,
+                query,
+                embedding_blob,
+                minds_json,
+                da.map(|d| d as f64),
+                rating,
+                now
+            ],
+        )?;
+
+        Ok(id)
+    }
+
+    /// Get routing history for learning, ordered by most recent
+    pub fn get_routing_history(&self, limit: usize) -> Result<Vec<RoutingRecord>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, query, query_embedding, selected_minds, da_signal, user_rating, created_at
+             FROM routing_history ORDER BY created_at DESC LIMIT ?1",
+        )?;
+
+        let records = stmt
+            .query_map([limit as i64], |row| {
+                let id: String = row.get(0)?;
+                let query: String = row.get(1)?;
+                let embedding_blob: Option<Vec<u8>> = row.get(2)?;
+                let minds_json: String = row.get(3)?;
+                let da_signal: Option<f64> = row.get(4)?;
+                let user_rating: Option<i32> = row.get(5)?;
+                let created_at_str: String = row.get(6)?;
+
+                let query_embedding = match embedding_blob {
+                    Some(bytes) => Some(blob_to_f32_array(&bytes)?),
+                    None => None,
+                };
+
+                let selected_minds: Vec<String> = serde_json::from_str(&minds_json).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        3,
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })?;
+
+                let created_at = parse_datetime(&created_at_str)?;
+
+                Ok(RoutingRecord {
+                    id,
+                    query,
+                    query_embedding,
+                    selected_minds,
+                    da_signal,
+                    user_rating,
+                    created_at,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(records)
+    }
+
+    // === Generic SQL execution for experiment runs API ===
+
+    /// Execute a raw SQL statement with JSON parameters
+    /// Returns the number of rows affected
+    pub fn execute_raw(&self, sql: &str, params: &[serde_json::Value]) -> Result<usize> {
+        let params: Vec<Box<dyn rusqlite::ToSql>> = params
+            .iter()
+            .map(|v| json_to_sql(v))
+            .collect();
+
+        let params_refs: Vec<&dyn rusqlite::ToSql> = params
+            .iter()
+            .map(|b| b.as_ref())
+            .collect();
+
+        self.conn
+            .execute(sql, params_refs.as_slice())
+    }
+
+    /// Query with raw SQL and JSON parameters
+    /// Returns results as JSON objects
+    pub fn query_raw(&self, sql: &str, params: &[serde_json::Value]) -> Result<Vec<serde_json::Value>> {
+        let params: Vec<Box<dyn rusqlite::ToSql>> = params
+            .iter()
+            .map(|v| json_to_sql(v))
+            .collect();
+
+        let params_refs: Vec<&dyn rusqlite::ToSql> = params
+            .iter()
+            .map(|b| b.as_ref())
+            .collect();
+
+        let mut stmt = self.conn.prepare(sql)?;
+        let column_names: Vec<String> = stmt
+            .column_names()
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+
+        let rows = stmt.query_map(params_refs.as_slice(), |row| {
+            let mut obj = serde_json::Map::new();
+            for (idx, name) in column_names.iter().enumerate() {
+                let value = row_value_to_json(row, idx)?;
+                obj.insert(name.clone(), value);
+            }
+            Ok(serde_json::Value::Object(obj))
+        })?;
+
+        let results: Result<Vec<_>> = rows.collect();
+        results
+    }
 }
 
-/// Experiment statistics aggregate
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ExperimentStats {
-    pub discourse_count: i32,
-    pub total_turns: i32,
-    pub total_delta: f64,
+/// Convert a JSON value to a rusqlite ToSql type
+fn json_to_sql(value: &serde_json::Value) -> Box<dyn rusqlite::ToSql> {
+    match value {
+        serde_json::Value::Null => Box::new(Option::<String>::None),
+        serde_json::Value::Bool(b) => Box::new(*b as i32),
+        serde_json::Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                Box::new(i)
+            } else if let Some(f) = n.as_f64() {
+                Box::new(f)
+            } else {
+                Box::new(n.to_string())
+            }
+        }
+        serde_json::Value::String(s) => Box::new(s.clone()),
+        serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
+            Box::new(value.to_string())
+        }
+    }
+}
+
+/// Convert a rusqlite row value to JSON
+fn row_value_to_json(row: &rusqlite::Row, idx: usize) -> rusqlite::Result<serde_json::Value> {
+    use rusqlite::types::ValueRef;
+
+    match row.get_ref(idx)? {
+        ValueRef::Null => Ok(serde_json::Value::Null),
+        ValueRef::Integer(i) => Ok(serde_json::Value::Number(i.into())),
+        ValueRef::Real(f) => {
+            Ok(serde_json::Number::from_f64(f)
+                .map(serde_json::Value::Number)
+                .unwrap_or(serde_json::Value::Null))
+        }
+        ValueRef::Text(t) => {
+            let s = std::str::from_utf8(t).unwrap_or("");
+            Ok(serde_json::Value::String(s.to_string()))
+        }
+        ValueRef::Blob(b) => {
+            // Convert blob to base64 string
+            Ok(serde_json::Value::String(base64::Engine::encode(
+                &base64::engine::general_purpose::STANDARD,
+                b,
+            )))
+        }
+    }
+}
+
+/// Convert a 32-element f32 array to a 128-byte blob (little-endian)
+fn f32_array_to_blob(arr: &[f32; 32]) -> Vec<u8> {
+    let mut blob = Vec::with_capacity(128);
+    for &val in arr {
+        blob.extend_from_slice(&val.to_le_bytes());
+    }
+    blob
+}
+
+/// Convert a 128-byte blob back to a 32-element f32 array (little-endian)
+fn blob_to_f32_array(blob: &[u8]) -> rusqlite::Result<[f32; 32]> {
+    if blob.len() != 128 {
+        return Err(rusqlite::Error::FromSqlConversionFailure(
+            0,
+            rusqlite::types::Type::Blob,
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!(
+                    "Invalid blob size for mind vector: expected 128 bytes, got {}",
+                    blob.len()
+                ),
+            )),
+        ));
+    }
+
+    let mut arr = [0.0f32; 32];
+    for (i, chunk) in blob.chunks_exact(4).enumerate() {
+        arr[i] = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    }
+    Ok(arr)
 }

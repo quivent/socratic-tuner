@@ -130,6 +130,12 @@ pub struct PythonManager {
     signal_tx: Option<mpsc::UnboundedSender<NeurotransmitterSignals>>,
 }
 
+impl Default for PythonManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PythonManager {
     pub fn new() -> Self {
         Self {
@@ -146,7 +152,7 @@ impl PythonManager {
 
     /// Get current process state
     pub fn get_state(&self) -> ProcessState {
-        self.state.lock().unwrap().clone()
+        self.state.lock().map(|g| g.clone()).unwrap_or(ProcessState::Error("Lock failed".to_string()))
     }
 
     /// Start the Python process
@@ -155,7 +161,9 @@ impl PythonManager {
             return Err("Process already running".to_string());
         }
 
-        *self.state.lock().unwrap() = ProcessState::Starting;
+        if let Ok(mut guard) = self.state.lock() {
+            *guard = ProcessState::Starting;
+        }
 
         let mut child = Command::new(python_path)
             .arg(script_path)
@@ -166,30 +174,32 @@ impl PythonManager {
             .map_err(|e| format!("Failed to start Python: {}", e))?;
 
         // Set up stdout reader in a separate thread
-        let stdout = child.stdout.take().unwrap();
+        let stdout = child.stdout.take().ok_or("Failed to capture stdout")?;
         let state_clone = Arc::clone(&self.state);
         let signal_tx = self.signal_tx.clone();
 
         thread::spawn(move || {
             let reader = BufReader::new(stdout);
-            for line in reader.lines() {
-                if let Ok(line) = line {
-                    // Try to parse as JSON response
-                    if let Ok(response) = serde_json::from_str::<PythonResponse>(&line) {
-                        match response {
-                            PythonResponse::Ready => {
-                                *state_clone.lock().unwrap() = ProcessState::Ready;
+            for line in reader.lines().map_while(Result::ok) {
+                // Try to parse as JSON response
+                if let Ok(response) = serde_json::from_str::<PythonResponse>(&line) {
+                    match response {
+                        PythonResponse::Ready => {
+                            if let Ok(mut guard) = state_clone.lock() {
+                                *guard = ProcessState::Ready;
                             }
-                            PythonResponse::Signal { signals } => {
-                                if let Some(ref tx) = signal_tx {
-                                    let _ = tx.send(signals);
-                                }
-                            }
-                            PythonResponse::Error { message } => {
-                                *state_clone.lock().unwrap() = ProcessState::Error(message);
-                            }
-                            _ => {}
                         }
+                        PythonResponse::Signal { signals } => {
+                            if let Some(ref tx) = signal_tx {
+                                let _ = tx.send(signals);
+                            }
+                        }
+                        PythonResponse::Error { message } => {
+                            if let Ok(mut guard) = state_clone.lock() {
+                                *guard = ProcessState::Error(message);
+                            }
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -218,7 +228,9 @@ impl PythonManager {
         if let Some(mut process) = self.process.take() {
             let _ = self.send_command(PythonCommand::Shutdown);
             let _ = process.wait();
-            *self.state.lock().unwrap() = ProcessState::Stopped;
+            if let Ok(mut guard) = self.state.lock() {
+                *guard = ProcessState::Stopped;
+            }
         }
         Ok(())
     }
@@ -264,7 +276,7 @@ pub fn generate_mock_layer_distribution() -> LayerDistribution {
     // Simulate late-layer concentration pattern from research
     let mut percentages = vec![0.0; 80];
 
-    for i in 0..80 {
+    for (i, percentage) in percentages.iter_mut().enumerate() {
         let base = match i {
             0..=10 => 0.5 + (i as f64 * 0.05),
             11..=20 => 0.8 + (i as f64 * 0.02),
@@ -273,7 +285,7 @@ pub fn generate_mock_layer_distribution() -> LayerDistribution {
             61..=70 => 1.5 + ((i - 60) as f64 * 0.05),
             _ => 2.0 + ((i - 70) as f64 * 0.1),
         };
-        percentages[i] = base + (rand_f64() * 0.2);
+        *percentage = base + (rand_f64() * 0.2);
     }
 
     // Normalize
@@ -288,7 +300,7 @@ pub fn generate_mock_layer_distribution() -> LayerDistribution {
         .enumerate()
         .map(|(i, &p)| (i as i32, p))
         .collect();
-    indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     let top_10 = indexed.into_iter().take(10).collect();
 
     LayerDistribution {
@@ -302,7 +314,7 @@ fn rand_f64() -> f64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .subsec_nanos();
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
     nanos as f64 / u32::MAX as f64
 }

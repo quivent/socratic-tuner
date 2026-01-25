@@ -40,6 +40,9 @@
   let speculativeSignals = null;
   let showSpeculative = false;
 
+  // GABA gate state
+  let gabaGateActive = false;
+
   const maxPoints = 200;
   const signalOrder = ['dopamine', 'gaba', 'ne', 'ach', 'serotonin', 'glutamate'];
   const speculativeOrder = ['kl_divergence', 'rejection_rate', 'acceptance_streak', 'confidence_delta'];

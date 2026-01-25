@@ -18,9 +18,12 @@
   } from '../lib/stores.js';
   import { sendPrompt, sendPromptStreaming, createDiscourse, storeTurnMemory, retrieveMemories } from '../lib/api.js';
   import { NEUROTRANSMITTERS, formatSignalValue } from '../lib/neurotransmitters.js';
-  import MemoryPanel from './MemoryPanel.svelte';
+  import { MINDS, getMindById, getMindsByDomain } from '../lib/minds/index.js';
+  // EXPERIMENTAL: MemoryPanel moved to experimental/ - backend not fully implemented
+  // import MemoryPanel from './MemoryPanel.svelte';
 
   export let height = 600;
+  export let preselectedMind = null;  // Mind pre-selected from TrainingGuide
 
   const dispatch = createEventDispatcher();
 
@@ -29,6 +32,53 @@
   let showSignalDetails = false;
   let selectedTurn = null;
   let showMemories = true;
+
+  // Apply preselected mind when it changes
+  $: if (preselectedMind && preselectedMind.id !== activeMindId) {
+    activeMindId = preselectedMind.id;
+  }
+
+  // Breakthrough marking
+  function toggleBreakthrough(turnId) {
+    discourseTurns.update(turns => turns.map(t =>
+      t.id === turnId ? { ...t, breakthrough: !t.breakthrough } : t
+    ));
+  }
+
+  // Export session as JSON
+  function exportSession() {
+    const data = {
+      exported: new Date().toISOString(),
+      discourse: $activeDiscourse,
+      turns: $discourseTurns.map(t => ({
+        turn_idx: t.turn_idx,
+        user_prompt: t.user_prompt,
+        model_response: t.model_response,
+        signals: t.signals,
+        layer_distribution: t.layer_distribution,
+        delta: t.delta,
+        breakthrough: t.breakthrough || false,
+        mind_id: t.mind_id,
+        mind_name: t.mind_name
+      }))
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `discourse-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Mind selection state
+  // null = Base Model (control condition), string = mind_id
+  let activeMindId = null;
+  let showMindDropdown = false;
+
+  // Get the active mind object (or null for base model)
+  $: activeMind = activeMindId ? getMindById(activeMindId) : null;
+  $: mindsByDomain = getMindsByDomain();
 
   // Create new discourse if none active
   async function ensureDiscourse() {
@@ -66,7 +116,9 @@
         layer_distribution: null,
         delta: 0,
         pending: true,
-        streaming: true
+        streaming: true,
+        mind_id: activeMindId,
+        mind_name: activeMind?.name || null
       };
 
       discourseTurns.update(turns => [...turns, userTurn]);
@@ -96,7 +148,7 @@
       };
 
       const onComplete = (response) => {
-        // Update turn with complete response
+        // Update turn with complete response (preserve mind info from userTurn)
         discourseTurns.update(turns => turns.map(t =>
           t.id === userTurn.id
             ? {
@@ -107,7 +159,9 @@
                 layer_distribution: response.layer_distribution,
                 delta: response.delta,
                 pending: false,
-                streaming: false
+                streaming: false,
+                mind_id: userTurn.mind_id,
+                mind_name: userTurn.mind_name
               }
             : t
         ));
@@ -137,14 +191,16 @@
         discourseTurns.update(turns => turns.filter(t => !t.pending));
       };
 
-      // Use streaming API
+      // Use streaming API with mind tracking
       await sendPromptStreaming(
         discourse.id,
         prompt,
         turnIdx,
         onToken,
         onComplete,
-        onError
+        onError,
+        activeMindId,        // mind_id (null for base model)
+        activeMind?.name     // mind_name (undefined for base model)
       );
 
     } catch (error) {
@@ -180,18 +236,94 @@
     const width = Math.min(100, value * 100);
     return `width: ${width}%; background: ${color};`;
   }
+
+  // Mind selection functions
+  function selectMind(mindId) {
+    activeMindId = mindId;
+    showMindDropdown = false;
+  }
+
+  function toggleMindDropdown() {
+    showMindDropdown = !showMindDropdown;
+  }
+
+  function handleClickOutside(event) {
+    if (showMindDropdown && !event.target.closest('.mind-selector')) {
+      showMindDropdown = false;
+    }
+  }
+
+  // Get mind info for a turn (for display in turn header)
+  function getTurnMindDisplay(turn) {
+    if (turn.mind_id && turn.mind_name) {
+      const mind = getMindById(turn.mind_id);
+      return { name: turn.mind_name, color: mind?.color || '#666' };
+    }
+    return { name: 'Base Model', color: '#666' };
+  }
 </script>
+
+<svelte:window on:click={handleClickOutside} />
 
 <div class="discourse-runner" style="height: {height}px;">
   <div class="header">
-    <h3>Discourse Runner</h3>
+    <div class="header-left">
+      <h3>Discourse Runner</h3>
+      <!-- Mind Selector -->
+      <div class="mind-selector">
+        <button
+          class="mind-selector-btn"
+          class:active={activeMindId}
+          style="--mind-color: {activeMind?.color || '#666'}"
+          on:click|stopPropagation={toggleMindDropdown}
+        >
+          <span class="mind-indicator" style="background: {activeMind?.color || '#666'}"></span>
+          <span class="mind-label">{activeMind?.shortName || 'Base Model'}</span>
+          <span class="mind-chevron">{showMindDropdown ? '\u25B2' : '\u25BC'}</span>
+        </button>
+
+        {#if showMindDropdown}
+          <div class="mind-dropdown" on:click|stopPropagation>
+            <button
+              class="mind-option"
+              class:selected={!activeMindId}
+              on:click={() => selectMind(null)}
+            >
+              <span class="mind-indicator" style="background: #666"></span>
+              <span class="mind-option-name">Base Model</span>
+              <span class="mind-option-desc">Control condition (no mind)</span>
+            </button>
+
+            {#each Object.entries(mindsByDomain) as [domain, minds]}
+              <div class="mind-domain-header">{domain}</div>
+              {#each minds as mind}
+                <button
+                  class="mind-option"
+                  class:selected={activeMindId === mind.id}
+                  on:click={() => selectMind(mind.id)}
+                >
+                  <span class="mind-indicator" style="background: {mind.color}"></span>
+                  <span class="mind-option-name">{mind.name}</span>
+                  <span class="mind-option-desc">{mind.description}</span>
+                </button>
+              {/each}
+            {/each}
+          </div>
+        {/if}
+      </div>
+    </div>
     <div class="stats">
       <span>Turns: {$discourseTurns.length}</span>
       <span>Delta: {$discourseTurns.reduce((s, t) => s + t.delta, 0).toFixed(6)}</span>
+      <button class="export-btn" on:click={exportSession} disabled={$discourseTurns.length === 0}>
+        Export
+      </button>
     </div>
+    <!-- EXPERIMENTAL: Memory toggle disabled - see src/components/experimental/TODO.md
     <button class="toggle-memory-btn" on:click={() => showMemories = !showMemories}>
-      {showMemories ? '👁️' : '👁️‍🗨️'} Memories
+      {showMemories ? '\uD83D\uDC41\uFE0F' : '\uD83D\uDC41\uFE0F\u200D\uD83D\uDDE8\uFE0F'} Memories
     </button>
+    -->
   </div>
 
   <div class="main-layout">
@@ -205,10 +337,30 @@
         on:click={() => selectTurn(turn)}
       >
         <div class="turn-header">
-          <span class="turn-number">Turn {turn.turn_idx + 1}</span>
-          {#if turn.delta}
-            <span class="delta">delta={turn.delta.toFixed(6)}</span>
-          {/if}
+          <div class="turn-header-left">
+            <span class="turn-number">Turn {turn.turn_idx + 1}</span>
+            {#if turn.mind_id || turn.mind_name}
+              {@const mindDisplay = getTurnMindDisplay(turn)}
+              <span class="turn-mind-badge" style="--badge-color: {mindDisplay.color}">
+                {mindDisplay.name}
+              </span>
+            {:else}
+              <span class="turn-mind-badge turn-mind-badge-base">Base</span>
+            {/if}
+          </div>
+          <div class="turn-header-right">
+            {#if turn.delta}
+              <span class="delta">delta={turn.delta.toFixed(6)}</span>
+            {/if}
+            <button
+              class="breakthrough-btn"
+              class:marked={turn.breakthrough}
+              on:click|stopPropagation={() => toggleBreakthrough(turn.id)}
+              title={turn.breakthrough ? 'Unmark breakthrough' : 'Mark as breakthrough'}
+            >
+              {turn.breakthrough ? '★' : '☆'}
+            </button>
+          </div>
         </div>
 
         <div class="message user">
@@ -299,12 +451,16 @@
       </button>
     </div>
   </div>
+  </div>
 
+  <!-- EXPERIMENTAL: MemoryPanel disabled - backend not fully implemented
+       See src/components/experimental/TODO.md for details
   {#if showMemories}
     <div class="memory-sidebar">
       <MemoryPanel currentPrompt={inputText} autoSearch={true} />
     </div>
   {/if}
+  -->
 
   {#if selectedTurn && selectedTurn.layer_distribution}
     <div class="layer-detail-panel">
@@ -343,6 +499,149 @@
     align-items: center;
     padding: 12px 16px;
     border-bottom: 1px solid #1a1a24;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* Mind Selector Styles */
+  .mind-selector {
+    position: relative;
+  }
+
+  .mind-selector-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #888;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 140px;
+  }
+
+  .mind-selector-btn:hover {
+    border-color: var(--mind-color, #666);
+    color: #ccc;
+  }
+
+  .mind-selector-btn.active {
+    border-color: var(--mind-color, #666);
+    color: #ccc;
+  }
+
+  .mind-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .mind-label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .mind-chevron {
+    font-size: 8px;
+    color: #666;
+  }
+
+  .mind-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 8px;
+    min-width: 280px;
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .mind-domain-header {
+    padding: 8px 12px 4px;
+    font-size: 10px;
+    font-weight: bold;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .mind-domain-header:first-child {
+    border-top: none;
+  }
+
+  .mind-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    color: #ccc;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .mind-option:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .mind-option.selected {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .mind-option .mind-indicator {
+    margin-top: 4px;
+  }
+
+  .mind-option-name {
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .mind-option-desc {
+    font-size: 10px;
+    color: #666;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Turn Mind Badge */
+  .turn-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .turn-mind-badge {
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 500;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--badge-color, #666);
+    border: 1px solid var(--badge-color, #333);
+  }
+
+  .turn-mind-badge-base {
+    --badge-color: #666;
+    opacity: 0.6;
   }
 
   .toggle-memory-btn {
@@ -384,9 +683,31 @@
 
   .stats {
     display: flex;
+    align-items: center;
     gap: 16px;
     font-size: 12px;
     color: #666;
+  }
+
+  .export-btn {
+    padding: 4px 12px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 4px;
+    color: #888;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .export-btn:hover:not(:disabled) {
+    border-color: #4a9;
+    color: #4a9;
+  }
+
+  .export-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .messages {
@@ -420,6 +741,12 @@
     font-size: 11px;
   }
 
+  .turn-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   .turn-number {
     color: #666;
     text-transform: uppercase;
@@ -428,6 +755,24 @@
   .delta {
     color: #4a9;
     font-family: monospace;
+  }
+
+  .breakthrough-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: #444;
+    padding: 0 4px;
+    transition: all 0.15s;
+  }
+
+  .breakthrough-btn:hover {
+    color: #f90;
+  }
+
+  .breakthrough-btn.marked {
+    color: #f90;
   }
 
   .message {

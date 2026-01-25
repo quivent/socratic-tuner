@@ -5,7 +5,7 @@
 import { writable, derived } from 'svelte/store';
 
 // Current view/tab
-export const currentView = writable('discourse');
+export const currentView = writable('emergent-mind');
 
 // Active discourse
 export const activeDiscourse = writable(null);

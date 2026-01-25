@@ -69,7 +69,7 @@ pub enum ExportFormat {
 }
 
 impl ExportFormat {
-    pub fn from_str(s: &str) -> Result<Self, String> {
+    pub fn parse(s: &str) -> Result<Self, String> {
         match s.to_lowercase().as_str() {
             "safetensors" => Ok(ExportFormat::Safetensors),
             "pytorch" | "pt" | "pth" => Ok(ExportFormat::PyTorch),
@@ -129,7 +129,7 @@ pub fn load_adapter(path: &Path) -> Result<(HashMap<String, Vec<f32>>, AdapterMe
 
     // Try safetensors first
     match load_safetensors(&data) {
-        Ok(result) => return Ok(result),
+        Ok(result) => Ok(result),
         Err(_) => {
             // Fall back to legacy JSON format
             load_legacy_json(path)

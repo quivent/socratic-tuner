@@ -1,0 +1,28 @@
+{
+  "id": 7,
+  "title": "KV Cache as Memory",
+  "summary": "How in-context learning actually works",
+  "sections": [
+    {
+      "heading": "The Realization",
+      "content": "The KV cache isn't just an optimization trick - it IS the model's working memory.\n\nWhen you add examples to the prompt:\n\"Translate to French:\nHello → Bonjour\nGoodbye → Au revoir\nThank you → ?\"\n\nThose examples are encoded in the KV cache.\nWhen processing \"Thank you\", attention retrieves patterns from the cached examples.\nThe model \"learns\" from the examples BY RETRIEVING FROM THE CACHE.\n\nThis is in-context learning."
+    },
+    {
+      "heading": "How It Works",
+      "content": "**Example in cache**:\n\"Hello → Bonjour\" creates cached K and V vectors that contain:\n- Pattern: English word followed by arrow and French word\n- Semantic meaning: greeting\n- Translation relationship\n\n**New input**:\n\"Thank you → ?\"\n\n**What happens**:\n1. \"Thank you\" creates a new Query\n2. Query searches through cached Keys\n3. Finds high similarity with \"Hello\" (both greetings)\n4. Retrieves corresponding Values (translation pattern, French style)\n5. Model outputs \"Merci\" by following the retrieved pattern\n\nThe model behavior CHANGED based on what's in the cache.\nThis is temporary \"learning\" - session-only, no weight updates."
+    },
+    {
+      "heading": "Cache = Context",
+      "content": "The KV cache contains the model's entire working context:\n\n- Previous turns in a conversation\n- Examples in a few-shot prompt\n- A document to analyze\n- Code to debug\n\nALL of this is encoded in K and V vectors.\n\nWhen you ask a new question:\n- New Q searches through all cached K\n- Retrieves relevant V from anywhere in context\n- Model's response is informed by the entire cache\n\nThis is why \"context window\" matters - it's the cache size limit."
+    },
+    {
+      "heading": "Limitations",
+      "content": "KV cache memory has fundamental limits:\n\n**1. Temporary**: Cleared when the session ends\n- No persistence across conversations\n- Every new chat starts fresh\n\n**2. Literal**: Contains exact token sequences\n- Can't compress or summarize (without reprocessing)\n- 8K context = 8K tokens in cache, no shortcuts\n\n**3. Bounded**: Fixed maximum size\n- 8K, 32K, 128K token limits\n- Beyond that, must truncate or forget\n\n**4. Not trainable**: It's data, not weights\n- Patterns in cache don't become permanent knowledge\n- Model can't practice and improve (without finetuning)\n\nThis is why we need finetuning for permanent learning."
+    },
+    {
+      "heading": "Signals in the Cache",
+      "content": "When we measure \"neurotransmitter signals\", we're analyzing the KV cache:\n\n**Glutamate** = mean(|V values|)\n  → How much activation is happening\n\n**GABA** = 1.0 / (entropy + variance of V)\n  → How clear/coherent vs noisy the cached values are\n\n**Dopamine** = change in cache patterns over time\n  → Improvement trajectory\n\n**Acetylcholine** = distant_attention / recent_attention\n  → How much the model is retrieving from early context\n\nThe cache is where the model's \"thinking\" happens.\nIt's working memory, not long-term memory."
+    }
+  ],
+  "diagram": "\nKV CACHE AS MEMORY:\n\nCONVERSATION CONTEXT (all in cache):\n┌─────────────────────────────────────┐\n│ User: \"What is topology?\"           │ ← Cached as K₀, V₀\n│ AI: \"Topology studies shape...\"     │ ← Cached as K₁, V₁\n│ User: \"How does it relate to AI?\"   │ ← Cached as K₂, V₂\n│ AI: \"In transformers, attention...\" │ ← Cached as K₃, V₃\n│ User: \"What about memory?\"          │ ← NEW! Creates Q₄\n└─────────────────────────────────────┘\n                ↓\n       Q₄ searches K₀, K₁, K₂, K₃\n                ↓\n    Finds relevance in K₃ (attention)\n           and K₀ (topology)\n                ↓\n    Retrieves V₃ and V₀ with high weight\n                ↓\n    Response informed by cached context\n\nIN-CONTEXT LEARNING:\n────────────────────\nPrompt:\n  \"dog → chien\n   cat → chat\n   bird → ?\"\n\nCache contains pattern: [English] → [French]\nNew Q for \"bird\" retrieves translation pattern from cache\nModel outputs: \"oiseau\"\n\nNO WEIGHTS CHANGED!\nMemory is entirely in the cache.\nNext session: Pattern is gone (unless in new prompt)."
+}

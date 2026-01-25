@@ -1,0 +1,24 @@
+{
+  "id": 4,
+  "title": "Query, Key, Value - The Library Analogy",
+  "summary": "Understanding the three projections in attention",
+  "sections": [
+    {
+      "heading": "The Library Metaphor",
+      "content": "Think of attention like searching a library:\n\n**Query (Q)**: \"What am I looking for?\"\n- Like a search query: \"books about neural networks\"\n- Represents what the current token needs\n\n**Key (K)**: \"What do I contain?\"\n- Like a book's index card: \"This book is about: neural networks, AI, machine learning\"\n- Represents what each past token advertises about itself\n\n**Value (V)**: \"Here's my actual content\"\n- Like the book's actual pages\n- The information to retrieve if the Key matches the Query\n\nThe model searches through all Keys, finds matches for the Query, then retrieves the corresponding Values."
+    },
+    {
+      "heading": "The Process",
+      "content": "For each new token, attention does this:\n\n1. **Create Query**: \"What information do I need?\"\n   - Current token's vector → Q projection → Query vector\n\n2. **Check all Keys**: \"Which past tokens have relevant info?\"\n   - Compare Query to all past tokens' Keys\n   - Get similarity scores (attention scores)\n\n3. **Retrieve Values**: \"Get content from relevant tokens\"\n   - Use attention scores as weights\n   - Take weighted average of all Values\n   - This becomes the \"attended information\"\n\nIt's like asking \"show me all relevant past context for understanding this token.\""
+    },
+    {
+      "heading": "The Math",
+      "content": "Q, K, V are computed using learned weight matrices:\n\n**Q = X @ W_q**\n- X is the input hidden state [seq_len, 8192]\n- W_q is the query projection matrix [8192, 8192]\n- Result: Q [seq_len, 8192] (split into heads)\n\n**K = X @ W_k**\n- W_k is the key projection matrix [8192, 1024] (smaller for GQA!)\n- Result: K [seq_len, 1024] (split into 8 heads of 128 each)\n\n**V = X @ W_v**\n- W_v is the value projection matrix [8192, 1024]\n- Result: V [seq_len, 1024] (split into 8 heads of 128 each)\n\nThese are the WEIGHTS (parameters) that are learned during training."
+    },
+    {
+      "heading": "Example in Practice",
+      "content": "Sentence: \"The cat sat on the mat. It was soft.\"\n\nWhen processing \"soft\" (the current token):\n\n**Query (from \"soft\")**: [0.23, -0.45, 0.12, ...]\n  → \"I need info about what 'it' refers to and what property I'm describing\"\n\n**Keys (from all previous tokens)**:\n  - \"The\": [0.01, 0.02, ...]\n  - \"cat\": [0.89, 0.34, ...]  ← HIGH similarity to query!\n  - \"sat\": [0.12, -0.23, ...]\n  - \"mat\": [0.45, 0.67, ...]  ← Some similarity\n  - \"It\": [0.78, 0.29, ...]   ← HIGH similarity to query!\n\n**Attention scores**: How much to attend to each\n  - \"cat\": 0.35 (35% attention)\n  - \"mat\": 0.15 (15% attention)\n  - \"It\": 0.40 (40% attention)\n  - Others: 0.10 (10% total)\n\n**Values** (retrieved proportionally):\n  - Get 35% of cat's content\n  - Get 15% of mat's content\n  - Get 40% of It's content\n  - Weighted sum = \"soft describes the cat\""
+    }
+  ],
+  "diagram": "\nATTENTION MECHANISM:\n\nToken: \"soft\" (current position)\n     │\n     ├─► Q projection ──► Query [128]\n     │                     \"What do I need?\"\n     │\nPrevious tokens: [\"The\", \"cat\", \"sat\", \"on\", \"the\", \"mat\"]\n     │\n     ├─► K projection ──► Keys [6, 128]\n     │                     \"What we contain\"\n     │\n     └─► V projection ──► Values [6, 128]\n                           \"Our actual content\"\n\nMATCHING:\nQuery [128] @ Keys^T [128, 6]\n     │\n     ▼\nScores: [0.1, 0.35, 0.05, 0.02, 0.08, 0.15]\n     │          ↑                       ↑\n     │         \"cat\"                  \"mat\"\n     ▼\nSoftmax (normalize to probabilities)\n     │\n     ▼\nWeights: [0.02, 0.35, 0.01, 0.01, 0.01, 0.15, 0.40, 0.05]\n     │\n     ▼\nWeights @ Values\n     │\n     ▼\nOutput: Weighted combination of all Values\n        (mostly from \"cat\", \"mat\", \"It\")"
+}

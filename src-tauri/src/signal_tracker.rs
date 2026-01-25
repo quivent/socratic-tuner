@@ -21,19 +21,17 @@ impl SignalTracker {
 
     /// Store signals for a discourse
     pub fn store_signals(&self, discourse_id: &str, signals: AggregatedSignals) {
-        self.previous_signals
-            .lock()
-            .unwrap()
-            .insert(discourse_id.to_string(), signals);
+        if let Ok(mut guard) = self.previous_signals.lock() {
+            guard.insert(discourse_id.to_string(), signals);
+        }
     }
 
     /// Get previous signals for a discourse
     pub fn get_previous(&self, discourse_id: &str) -> Option<AggregatedSignals> {
         self.previous_signals
             .lock()
-            .unwrap()
-            .get(discourse_id)
-            .cloned()
+            .ok()
+            .and_then(|guard| guard.get(discourse_id).cloned())
     }
 
     /// Compute deltas between current and previous signals
@@ -57,12 +55,16 @@ impl SignalTracker {
 
     /// Clear signals for a discourse
     pub fn clear_discourse(&self, discourse_id: &str) {
-        self.previous_signals.lock().unwrap().remove(discourse_id);
+        if let Ok(mut guard) = self.previous_signals.lock() {
+            guard.remove(discourse_id);
+        }
     }
 
     /// Clear all signals
     pub fn clear_all(&self) {
-        self.previous_signals.lock().unwrap().clear();
+        if let Ok(mut guard) = self.previous_signals.lock() {
+            guard.clear();
+        }
     }
 }
 
@@ -103,11 +105,8 @@ impl SignalDeltas {
         // Dopamine increase and GABA decrease (consolidation) are good
         // NE and ACh increase are good
         // Serotonin increase (stability) is good
-        let positive_signals =
-            self.dopamine_delta + self.ne_delta + self.ach_delta + self.serotonin_delta
-                - self.gaba_delta.abs(); // GABA decrease is good
-
-        positive_signals
+        self.dopamine_delta + self.ne_delta + self.ach_delta + self.serotonin_delta
+            - self.gaba_delta.abs() // GABA decrease is good
     }
 }
 

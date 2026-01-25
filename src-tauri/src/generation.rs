@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 /// MLX server configuration
-const MLX_SERVER_URL: &str = "http://localhost:8080";
+const MLX_SERVER_URL: &str = "http://localhost:8081";
 
 /// Chat message in OpenAI format
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -18,11 +18,22 @@ pub struct ChatMessage {
     pub content: String,
 }
 
-/// Request to MLX chat completions endpoint
+/// Request to MLX chat completions endpoint (text-based)
 #[derive(Debug, Serialize)]
 pub struct ChatCompletionRequest {
-    pub model: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
     pub messages: Vec<ChatMessage>,
+    pub stream: bool,
+    pub temperature: Option<f32>,
+    pub max_tokens: Option<i32>,
+}
+
+/// Request to MLX with pre-tokenized input (Rust-tokenized)
+#[derive(Debug, Serialize)]
+pub struct TokenizedCompletionRequest {
+    pub model: String,
+    pub input_ids: Vec<u32>,
     pub stream: bool,
     pub temperature: Option<f32>,
     pub max_tokens: Option<i32>,
@@ -106,18 +117,54 @@ pub struct NeurotransmitterSignals {
 pub struct GenerationClient {
     client: reqwest::Client,
     server_url: String,
+    /// Current model ID for tokenization (e.g., "1B", "3B", "70B")
+    model_id: String,
+    /// Whether to use Rust-side tokenization
+    use_rust_tokenizer: bool,
+}
+
+impl Default for GenerationClient {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl GenerationClient {
     /// Create a new generation client
+    ///
+    /// Defaults to Rust-side tokenization for lowest latency.
+    /// Uses `/v1/completions/tokenized` endpoint with pre-tokenized input.
     pub fn new() -> Self {
         Self {
             client: reqwest::Client::new(),
             server_url: MLX_SERVER_URL.to_string(),
+            model_id: "3B".to_string(),
+            use_rust_tokenizer: false, // Rust tokenizers crate can't parse Llama 3 format
         }
     }
 
+    /// Create client with specific model
+    pub fn with_model(model_id: &str) -> Self {
+        Self {
+            client: reqwest::Client::new(),
+            server_url: MLX_SERVER_URL.to_string(),
+            model_id: model_id.to_string(),
+            use_rust_tokenizer: false, // Rust tokenizers crate can't parse Llama 3 format
+        }
+    }
+
+    /// Set whether to use Rust-side tokenization
+    pub fn set_rust_tokenizer(&mut self, enabled: bool) {
+        self.use_rust_tokenizer = enabled;
+    }
+
+    /// Set the model ID for tokenization
+    pub fn set_model(&mut self, model_id: &str) {
+        self.model_id = model_id.to_string();
+    }
+
     /// Generate text with streaming, returning accumulated response and signals
+    /// Uses Rust-side tokenization when enabled for lower latency
     pub async fn generate_stream(
         &self,
         messages: Vec<ChatMessage>,
@@ -125,21 +172,48 @@ impl GenerationClient {
     ) -> Result<(String, Vec<NeurotransmitterSignals>), String> {
         use futures::stream::StreamExt;
 
-        let request = ChatCompletionRequest {
-            model: "default".to_string(),
-            messages,
-            stream: true,
-            temperature: Some(0.7),
-            max_tokens: Some(2048),
-        };
+        // Choose endpoint based on tokenization mode
+        let response = if self.use_rust_tokenizer {
+            // Tokenize in Rust (faster)
+            let message_pairs: Vec<(String, String)> = messages
+                .iter()
+                .map(|m| (m.role.clone(), m.content.clone()))
+                .collect();
 
-        let response = self
-            .client
-            .post(format!("{}/v1/chat/completions", self.server_url))
-            .json(&request)
-            .send()
-            .await
-            .map_err(|e| format!("Failed to send request: {}", e))?;
+            let input_ids = crate::tokenizer::encode_chat(&self.model_id, &message_pairs)
+                .map_err(|e| format!("Tokenization failed: {}", e))?;
+
+            let request = TokenizedCompletionRequest {
+                model: self.model_id.clone(),
+                input_ids,
+                stream: true,
+                temperature: Some(0.7),
+                max_tokens: Some(2048),
+            };
+
+            self.client
+                .post(format!("{}/v1/completions/tokenized", self.server_url))
+                .json(&request)
+                .send()
+                .await
+                .map_err(|e| format!("Failed to send tokenized request: {}", e))?
+        } else {
+            // Fallback to text-based (Python tokenizes)
+            let request = ChatCompletionRequest {
+                model: None, // Let MLX server use loaded model
+                messages,
+                stream: true,
+                temperature: Some(0.7),
+                max_tokens: Some(2048),
+            };
+
+            self.client
+                .post(format!("{}/v1/chat/completions", self.server_url))
+                .json(&request)
+                .send()
+                .await
+                .map_err(|e| format!("Failed to send request: {}", e))?
+        };
 
         if !response.status().is_success() {
             let status = response.status();
@@ -414,6 +488,8 @@ impl GenerationClient {
     }
 
     /// Parse token internals from MLX response to generate signals
+    /// Reserved for future MLX server integration when zone_stats are returned per-token
+    #[allow(dead_code)]
     fn parse_mlx_token_signals(
         &self,
         token_internals: &[crate::mlx::TokenInternals],

@@ -1,0 +1,28 @@
+{
+  "id": 10,
+  "title": "Parallel vs Sequential Processing",
+  "summary": "How training differs from generation in processing tokens",
+  "sections": [
+    {
+      "heading": "Two Different Modes",
+      "content": "Transformers process tokens differently depending on whether they're training or generating:\n\n**TRAINING** = Parallel processing\n**GENERATION** = Sequential (with cached parallel attention)"
+    },
+    {
+      "heading": "During Training: Full Parallelism",
+      "content": "When training on a sequence like \"The cat sat on the mat\":\n\n**All tokens processed simultaneously**:\n- Input: all 6 tokens at once → [6, 8192]\n- Compute Q, K, V for ALL tokens in one matrix operation\n- Apply attention masks (prevent seeing future)\n- Forward pass processes entire sequence in parallel\n\nThis is FAST because GPUs excel at matrix operations.\n\nExample:\n- Embedding for all 6 tokens: [6, 8192]\n- W_q @ X for all tokens: [8192, 8192] @ [6, 8192]^T = [8192, 6]^T\n- Single matrix multiply, all tokens at once!"
+    },
+    {
+      "heading": "The Causal Mask",
+      "content": "How does parallel processing prevent \"seeing the future\"?\n\n**Answer**: The causal attention mask.\n\nIt's a lower triangular matrix of 1s and -infinity:\n\nToken 0 can see: [0]\nToken 1 can see: [0, 1]\nToken 2 can see: [0, 1, 2]\n...\n\nImplementation:\n1. Compute attention scores for ALL token pairs\n2. Set future positions to -infinity (masked positions)\n3. Apply softmax (e^(-inf) = 0)\n4. Future tokens get zero attention weight\n\nThis way all tokens compute in parallel, but each only \"sees\" its causal past."
+    },
+    {
+      "heading": "During Generation: Sequential with Cache",
+      "content": "When generating new tokens, it's different:\n\n**For each new token**:\n1. Compute Q, K, V for ONLY the new token\n2. Use cached K, V from all previous tokens\n3. Attention is still parallel (over all cached tokens)\n4. But we generate ONE token at a time\n\nExample - generating token 7:\n- New Q, K, V: [1, 8192] (just this token)\n- Cached K, V: [6, 8192] (tokens 0-5)\n- Attention: Q[1, 8192] @ K[7, 8192]^T\n- Still parallel attention, but only one new token\n\nWhy sequential?\n- Can't generate token 8 until we know what token 7 is\n- Each new token depends on seeing all previous tokens\n- Generation is inherently sequential (causality!)\n\nBut attention over past is still parallel (cached)."
+    },
+    {
+      "heading": "Why This Matters",
+      "content": "Understanding parallel vs sequential:\n\n**Training is fast**:\n- 1000-token sequence processed in one forward pass\n- Parallel matrix operations\n- GPU utilization is high\n\n**Generation is slow**:\n- 1000 tokens = 1000 sequential steps\n- Each step is fast (cached attention)\n- But must wait for each token to generate next\n- This is why generation takes seconds, not milliseconds\n\n**Cache makes generation feasible**:\n- Without cache: O(n²) computation per token\n- With cache: O(n) computation per token\n- Still sequential, but each step is fast"
+    }
+  ],
+  "diagram": "\nTRAINING (Parallel):\n────────────────────\nInput: \"The cat sat on the mat\"\n\nAll tokens at once: [6, 8192]\n     │\n     ▼\nCompute Q,K,V for ALL tokens (one matrix op)\n     │\n     ▼\nApply causal mask:\n     Position:  0    1    2    3    4    5\n              ┌────┬────┬────┬────┬────┬────┐\n     Token 0  │ ✓  │ -∞ │ -∞ │ -∞ │ -∞ │ -∞ │\n     Token 1  │ ✓  │ ✓  │ -∞ │ -∞ │ -∞ │ -∞ │\n     Token 2  │ ✓  │ ✓  │ ✓  │ -∞ │ -∞ │ -∞ │\n     Token 3  │ ✓  │ ✓  │ ✓  │ ✓  │ -∞ │ -∞ │\n     Token 4  │ ✓  │ ✓  │ ✓  │ ✓  │ ✓  │ -∞ │\n     Token 5  │ ✓  │ ✓  │ ✓  │ ✓  │ ✓  │ ✓  │\n              └────┴────┴────┴────┴────┴────┘\n              Can attend to positions (✓ = allowed)\n\nGENERATION (Sequential):\n────────────────────────\nPrompt: \"The cat sat\" (cached: tokens 0-2)\n\nGenerate token 3:\n     │\n     ├─► Compute Q,K,V for token 3 only\n     ├─► Load cached K,V for tokens 0-2\n     └─► Attention: Q[3] @ K[0:3]^T\n          │\n          ▼\n     Output: \"on\"\n\nGenerate token 4:\n     │\n     ├─► Compute Q,K,V for token 4 only\n     ├─► Load cached K,V for tokens 0-3\n     └─► Attention: Q[4] @ K[0:4]^T\n          │\n          ▼\n     Output: \"the\"\n\nEach token is SEQUENTIAL (can't parallelize generation)\nBut attention is PARALLEL (over all cached tokens)\n\nCAUSAL MASK (Training):\n───────────────────────\nBefore softmax, attention scores look like:\n\n     [4.5  -∞   -∞   -∞ ]  ← Token 0\n     [2.1  8.3  -∞   -∞ ]  ← Token 1\n     [1.2  4.5  6.7  -∞ ]  ← Token 2\n     [0.9  3.2  5.1  9.2]  ← Token 3\n\nAfter softmax:\n     [1.0  0.0  0.0  0.0]  ← Token 0 only sees self\n     [0.1  0.9  0.0  0.0]  ← Token 1 sees 0,1\n     [0.05 0.15 0.8  0.0]  ← Token 2 sees 0,1,2\n     [0.02 0.08 0.2  0.7]  ← Token 3 sees all\n\nThe -∞ becomes 0.0 after softmax (e^(-∞) = 0)"
+}
