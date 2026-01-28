@@ -8,8 +8,8 @@
 //! The closed loop:
 //!   prompt → steering → generation → DA extraction → emergent update → training data → LoRA
 
-use crate::emergent::model::{DaSignal, EmergentIdentityModel, SteeringVector};
-use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult};
+use emergent_mind::{DaSignal, EmergentIdentityModel, SteeringVector};
+use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult, ProjectionConfig, NTZone};
 use crate::python::AggregatedSignals;
 use rusqlite;
 use serde::{Deserialize, Serialize};
@@ -73,6 +73,8 @@ pub struct TrainingLoop {
     candidates_collected: u64,
     /// Total batches trained
     batches_trained: u64,
+    /// Projection configuration (Jeff Dean's safe parameters)
+    projection_config: ProjectionConfig,
 }
 
 impl Default for TrainingLoop {
@@ -91,7 +93,39 @@ impl TrainingLoop {
             turns_processed: 0,
             candidates_collected: 0,
             batches_trained: 0,
+            projection_config: ProjectionConfig::default(),
         }
+    }
+
+    /// Get the projection configuration
+    pub fn projection_config(&self) -> &ProjectionConfig {
+        &self.projection_config
+    }
+
+    /// Update projection configuration
+    pub fn set_projection_config(&mut self, config: ProjectionConfig) {
+        self.projection_config = config;
+    }
+
+    /// Update individual projection parameters
+    pub fn set_clip_updates(&mut self, clip: f64) {
+        self.projection_config.clip_updates = clip.clamp(0.01, 1.0);
+    }
+
+    pub fn set_normalize_updates(&mut self, normalize: bool) {
+        self.projection_config.normalize_updates = normalize;
+    }
+
+    pub fn set_learning_rate(&mut self, lr: f64) {
+        self.projection_config.learning_rate = lr.clamp(1e-6, 1e-2);
+    }
+
+    pub fn set_use_zone_scaling(&mut self, use_zones: bool) {
+        self.projection_config.use_zone_scaling = use_zones;
+    }
+
+    pub fn set_lora_rank(&mut self, rank: i32) {
+        self.projection_config.rank = rank.clamp(4, 64);
     }
 
     /// Set the DA threshold for training inclusion
@@ -224,6 +258,7 @@ impl TrainingLoop {
     }
 
     /// Convert training candidates to MLX training format
+    /// Uses Jeff Dean's safe parameters from projection_config
     pub fn to_training_request(
         &self,
         candidates: &[TrainingCandidate],
@@ -249,12 +284,43 @@ impl TrainingLoop {
             turns,
             base_adapter,
             output_path: output_path.to_string(),
+            // Use safe defaults from projection config (Jeff Dean's parameters)
             config: TrainingConfig {
-                learning_rate: 1e-4,
+                learning_rate: self.projection_config.learning_rate,
                 iterations: 100,
-                lora_rank: 8,
+                lora_rank: self.projection_config.rank,
             },
         }
+    }
+
+    /// Get current projection config for serialization
+    pub fn get_projection_config_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "rank": self.projection_config.rank,
+            "alpha": self.projection_config.alpha,
+            "learning_rate": self.projection_config.learning_rate,
+            "normalize_updates": self.projection_config.normalize_updates,
+            "clip_updates": self.projection_config.clip_updates,
+            "min_delta_norm": self.projection_config.min_delta_norm,
+            "min_singular_value_ratio": self.projection_config.min_singular_value_ratio,
+            "momentum": self.projection_config.momentum,
+            // Ebbinghaus decay (recency weighting)
+            "use_ebbinghaus_decay": self.projection_config.use_ebbinghaus_decay,
+            "decay_stability": self.projection_config.decay_stability,
+            // LTP weight decay
+            "weight_decay": self.projection_config.weight_decay,
+            // SVD scale
+            "svd_scale": self.projection_config.svd_scale,
+            // Zone scaling
+            "use_zone_scaling": self.projection_config.use_zone_scaling,
+            "zone_scales": {
+                "glu": self.projection_config.zone_scale_glu,
+                "gaba": self.projection_config.zone_scale_gaba,
+                "ach": self.projection_config.zone_scale_ach,
+                "ne": self.projection_config.zone_scale_ne,
+                "da": self.projection_config.zone_scale_da,
+            }
+        })
     }
 
     /// Execute LoRA training on collected candidates

@@ -3,16 +3,21 @@
 //! This crate provides the Tauri backend for the Socratic Tuner application.
 
 pub mod adapter;
+pub mod benchmarking;
+pub mod calibrated_benchmark;
+pub mod metacognition;
+pub mod memory_watchdog;
 pub mod arena;
 pub mod commands;
 pub mod db;
-pub mod emergent;
+// emergent module extracted to external crate: emergent-mind
 pub mod generation;
 pub mod kv_cache;
 pub mod memory;
 pub mod minds;
 pub mod mlx;
 pub mod python;
+pub mod repository_benchmark;
 pub mod signal_tracker;
 pub mod signals;
 pub mod signals_competition;
@@ -21,9 +26,12 @@ pub mod tokenizer;
 pub mod training_loop;
 
 use commands::AppState;
+use commands::benchmarking::BenchmarkState;
+use commands::calibrated_benchmark::{CalibratedBenchmarkState, MultiClassBenchmarkState};
 use commands::competition::CompetitionState;
 use commands::emergent::EmergentState;
 use commands::kv_cache::KVCacheState;
+use commands::repository_benchmark::RepositoryBenchmarkState;
 use db::Database;
 use mlx::MLXManager;
 use python::PythonManager;
@@ -34,6 +42,16 @@ use std::sync::Mutex;
 /// Create and configure the Tauri application
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Initialize logging
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+        .format_timestamp_secs()
+        .init();
+
+    // Start memory watchdog (circuit breaker for runaway ML processes)
+    // Monitors at 5s intervals, auto-kills at 96% memory
+    log::info!("Starting memory watchdog...");
+    memory_watchdog::start_global_watchdog();
+
     // Determine data directory for app storage
     // Uses SOCRATIC_DATA_PATH env var, or defaults to ~/.socratic-tuner
     let data_dir = std::env::var("SOCRATIC_DATA_PATH").unwrap_or_else(|_| {
@@ -72,6 +90,22 @@ pub fn run() {
     // Connects KV cache signals → emergent model → training data
     let training_loop_state = TrainingLoopState::with_persistence(&data_dir);
 
+    // Initialize benchmark state for sophisticated metrics
+    // Statistical validation, uncertainty tracking, grade system
+    let benchmark_state = BenchmarkState::new();
+
+    // Initialize repository benchmark state for portfolio analysis
+    // Technical health, innovation scoring, portfolio positioning
+    let repository_benchmark_state = RepositoryBenchmarkState::new();
+
+    // Initialize calibrated benchmark state (Ferrucci/Shannon design)
+    // Honest measurement with outcome tracking and mutual information
+    let calibrated_benchmark_state = CalibratedBenchmarkState::new();
+
+    // Initialize multi-class benchmark state
+    // For outcomes with more than 2 classes (e.g., grade A/B/C/D/F)
+    let multiclass_benchmark_state = MultiClassBenchmarkState::new();
+
     // Create shared state
     let state = AppState {
         db: Mutex::new(db),
@@ -87,6 +121,10 @@ pub fn run() {
         .manage(competition_state)
         .manage(emergent_state)
         .manage(training_loop_state)
+        .manage(benchmark_state)
+        .manage(repository_benchmark_state)
+        .manage(calibrated_benchmark_state)
+        .manage(multiclass_benchmark_state)
         .invoke_handler(tauri::generate_handler![
             // Experiment commands
             commands::get_experiment_definitions,
@@ -126,6 +164,11 @@ pub fn run() {
             commands::set_speculative_settings,
             commands::start_inference_server_with_options,
             commands::get_available_backends,
+            commands::analyze_wired_memory,
+            commands::analyze_active_memory,
+            commands::terminate_process,
+            commands::set_watchdog_enabled,
+            commands::get_watchdog_status,
             // Speculative decoding commands
             commands::enable_speculative_decoding,
             commands::disable_speculative_decoding,
@@ -215,8 +258,118 @@ pub fn run() {
             commands::training_loop_apply_steering,
             commands::training_loop_remove_steering,
             commands::training_loop_status,
+            // Projection config commands (Jeff Dean's safe parameters)
+            commands::training_loop_get_projection_config,
+            commands::training_loop_set_projection_config,
+            commands::training_loop_set_clip_updates,
+            commands::training_loop_set_normalize,
+            commands::training_loop_set_learning_rate,
+            commands::training_loop_set_zone_scaling,
+            commands::training_loop_set_lora_rank,
             // Minds commands
             commands::list_available_minds,
+            // Metacognition commands
+            commands::metacog_evaluate,
+            commands::metacog_evaluate_batch,
+            commands::metacog_get_probes,
+            commands::metacog_get_all_probes,
+            commands::metacog_run_probes,
+            commands::metacog_level_color,
+            commands::metacog_category_icon,
+            commands::empirical_init_session,
+            commands::empirical_get_status,
+            commands::empirical_add_turn,
+            commands::empirical_compare_turns,
+            commands::empirical_get_turn,
+            commands::empirical_clear_session,
+            commands::empirical_export_session,
+            // Benchmarking commands (sophisticated statistical analysis)
+            commands::benchmark_create,
+            commands::benchmark_update_inference,
+            commands::benchmark_update_learning,
+            commands::benchmark_update_steering,
+            commands::benchmark_update_memory,
+            commands::benchmark_set_weights,
+            commands::benchmark_finalize,
+            commands::benchmark_get,
+            commands::benchmark_list,
+            commands::benchmark_set_baseline,
+            commands::benchmark_compare,
+            commands::benchmark_stats,
+            commands::benchmark_calculate_percentiles,
+            commands::benchmark_detect_outliers,
+            commands::benchmark_delete,
+            commands::benchmark_clear,
+            commands::benchmark_export,
+            commands::benchmark_import,
+            // Repository benchmarking commands (portfolio analysis)
+            commands::repo_benchmark_create,
+            commands::repo_benchmark_get,
+            commands::repo_benchmark_list,
+            commands::repo_benchmark_delete,
+            commands::repo_benchmark_clear,
+            commands::repo_benchmark_update_loc,
+            commands::repo_benchmark_update_docs,
+            commands::repo_benchmark_update_organization,
+            commands::repo_benchmark_update_git,
+            commands::repo_benchmark_update_tests,
+            commands::repo_benchmark_update_build,
+            commands::repo_benchmark_set_code_shape,
+            commands::repo_benchmark_update_innovation,
+            commands::repo_benchmark_set_innovation_signals,
+            commands::repo_benchmark_update_portfolio,
+            commands::repo_benchmark_finalize,
+            commands::repo_benchmark_set_evaluation,
+            commands::repo_benchmark_get_actions,
+            commands::repo_benchmark_portfolio_overview,
+            commands::repo_benchmark_get_overview,
+            commands::repo_benchmark_get_weights,
+            commands::repo_benchmark_set_weights,
+            commands::repo_benchmark_export,
+            commands::repo_benchmark_import,
+            commands::repo_benchmark_stats,
+            // Calibrated benchmark commands (Ferrucci/Shannon honest measurement)
+            commands::cal_contract_record,
+            commands::cal_contract_predict,
+            commands::cal_contract_status,
+            commands::cal_contract_precision,
+            commands::cal_contract_recall,
+            commands::cal_contract_f1,
+            commands::cal_contract_optimal_threshold,
+            commands::cal_contract_roc_auc,
+            commands::cal_contract_ece,
+            commands::cal_learning_record,
+            commands::cal_learning_predict,
+            commands::cal_learning_status,
+            commands::cal_learning_correlation,
+            commands::cal_learning_mae,
+            commands::cal_domain_create,
+            commands::cal_domain_record,
+            commands::cal_domain_predict,
+            commands::cal_domain_status,
+            commands::cal_domain_list,
+            commands::cal_domain_set_decay,
+            commands::cal_domain_set_max_history,
+            commands::cal_all_summaries,
+            commands::cal_export,
+            commands::cal_any_usable,
+            commands::cal_readiness_report,
+            // Persistence commands
+            commands::cal_save,
+            commands::cal_load,
+            // Bootstrap confidence interval commands
+            commands::cal_contract_brier_ci,
+            commands::cal_contract_ece_ci,
+            commands::cal_domain_brier_ci,
+            commands::cal_domain_ece_ci,
+            // Multi-class benchmark commands
+            commands::cal_multiclass_create,
+            commands::cal_multiclass_record,
+            commands::cal_multiclass_predict,
+            commands::cal_multiclass_status,
+            commands::cal_multiclass_list,
+            commands::cal_multiclass_log_loss,
+            commands::cal_multiclass_accuracy,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

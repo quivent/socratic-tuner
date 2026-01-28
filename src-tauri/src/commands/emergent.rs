@@ -2,8 +2,7 @@
 //!
 //! Tauri commands for interacting with the emergent identity model.
 
-use crate::emergent::model::{DaSignal, EmergentIdentityModel};
-use crate::emergent::storage::{EmergentStorage, TurnRecord};
+use emergent_mind::{DaSignal, EmergentIdentityModel, EmergentStorage, TurnRecord};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};

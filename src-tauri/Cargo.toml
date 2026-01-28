@@ -40,8 +40,13 @@ once_cell = "1.19"
 base64 = "0.21"
 # Error handling
 thiserror = "1.0"
+# Logging
+log = "0.4"
+env_logger = "0.10"
 # Binary serialization for emergent model storage
 bincode = "1.3"
+# Emergent identity model (extracted to separate crate)
+emergent-mind = { path = "../../emergent-mind" }
 # Arena allocator for turn-scoped memory
 bumpalo = { version = "3", features = ["collections"] }
 
