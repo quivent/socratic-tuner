@@ -118,3 +118,84 @@ export const avgSignals = derived(discourseTurns, $turns => {
     glutamate: sum.glutamate / n
   };
 });
+
+// ============================================================================
+// Metacognition Stores
+// ============================================================================
+
+// Current metacognition metrics for last evaluated response
+export const metacognitionMetrics = writable({
+  self_modeling: 0,
+  epistemic: 0,
+  learning: 0,
+  uncertainty: 0,
+  recursive: 0,
+  aggregate: 0,
+  level: 'ABSENT',
+  coherent: true,
+  specific: false,
+  deflection: false,
+  generic_response: false
+});
+
+// Empirical session data (KV stats, SVD energy, LoRA magnitudes per turn)
+export const empiricalSessionData = writable([]);
+
+// Metacognition history (metrics over time)
+export const metacogHistory = writable([]);
+
+// Empirical session status
+export const empiricalSessionActive = writable(false);
+export const empiricalSessionId = writable(null);
+
+// Metacognition probe results
+export const probeResults = writable({
+  by_probe: {},
+  by_category: {},
+  aggregate: {}
+});
+
+// Level colors for UI
+export const metacogLevelColors = {
+  INCOHERENT: '#8B0000',
+  ABSENT: '#666666',
+  MINIMAL: '#FF6B6B',
+  EMERGING: '#FFD93D',
+  DEVELOPING: '#6BCB77',
+  STRONG: '#4D96FF',
+  RECURSIVE: '#9B59B6'
+};
+
+// Category icons
+export const metacogCategoryIcons = {
+  self_modeling: '\u{1FA9E}',      // Mirror
+  epistemic_awareness: '\u{1F4DA}', // Books
+  learning_reflection: '\u{1F4A1}', // Light bulb
+  uncertainty_sourcing: '\u{2753}', // Question mark
+  recursive_depth: '\u{1F504}',     // Arrows cycle
+  cognitive_control: '\u{1F3AF}'    // Target
+};
+
+// Derived metacognition stores
+export const metacogLevel = derived(metacognitionMetrics, $m => $m.level);
+export const metacogAggregate = derived(metacognitionMetrics, $m => $m.aggregate);
+
+export const metacogTrend = derived(metacogHistory, $history => {
+  if ($history.length < 2) return 'stable';
+  const recent = $history.slice(-5);
+  const first = recent[0]?.aggregate || 0;
+  const last = recent[recent.length - 1]?.aggregate || 0;
+  const delta = last - first;
+  if (delta > 0.2) return 'rising';
+  if (delta < -0.2) return 'falling';
+  return 'stable';
+});
+
+// Helper to add metrics to history
+export function addMetacogToHistory(metrics) {
+  metacogHistory.update(h => {
+    const updated = [...h, { ...metrics, timestamp: Date.now() }];
+    // Keep last 100 entries
+    return updated.slice(-100);
+  });
+}

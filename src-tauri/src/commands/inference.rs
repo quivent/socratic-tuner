@@ -3,6 +3,7 @@
 use serde::Serialize;
 use tauri::State;
 
+use crate::mlx::WiredMemoryAnalysis;
 use crate::speculative::{SpeculativeConfig, SpeculativeSignals, SpeculativeStats};
 use super::AppState;
 
@@ -27,6 +28,13 @@ pub struct InferenceMemory {
     pub process_memory: u64,
     pub kv_cache_size: u64,
     pub model_weights: u64,
+    // Detailed breakdown (macOS)
+    pub wired: u64,
+    pub active: u64,
+    pub inactive: u64,
+    pub compressed: u64,
+    // ML process detection
+    pub ml_processes: Vec<crate::mlx::MLProcess>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -82,6 +90,11 @@ pub fn get_inference_status(state: State<AppState>) -> Result<InferenceStatus, S
             process_memory: mem_stats.process_memory,
             kv_cache_size: 0,
             model_weights: 0,
+            wired: mem_stats.wired,
+            active: mem_stats.active,
+            inactive: mem_stats.inactive,
+            compressed: mem_stats.compressed,
+            ml_processes: mem_stats.ml_processes,
         },
         performance: InferencePerformance {
             tokens_per_second: 0.0,
@@ -330,4 +343,158 @@ pub fn set_kl_as_dopamine(state: State<AppState>, enabled: bool) -> Result<(), S
     let mut config = mlx.get_speculative_config()?;
     config.use_kl_as_dopamine = enabled;
     mlx.set_speculative_config(config)
+}
+
+/// Analyze what's contributing to wired memory
+#[tauri::command]
+pub fn analyze_wired_memory() -> WiredMemoryAnalysis {
+    crate::mlx::MLXManager::analyze_wired_memory()
+}
+
+/// Analyze active memory (non-ML processes)
+#[tauri::command]
+pub fn analyze_active_memory() -> Vec<crate::mlx::WiredContributor> {
+    crate::mlx::MLXManager::analyze_active_memory()
+}
+
+/// Terminate a process by PID
+#[tauri::command]
+pub fn terminate_process(pid: u32) -> Result<String, String> {
+    use std::process::Command;
+
+    // Safety check - don't allow killing system processes
+    if pid <= 1 {
+        return Err("Cannot terminate system processes".to_string());
+    }
+
+    // Get process name first for confirmation
+    let name = Command::new("ps")
+        .args(["-p", &pid.to_string(), "-o", "comm="])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|| "unknown".to_string());
+
+    // Don't kill critical processes
+    let protected = ["kernel_task", "launchd", "WindowServer", "loginwindow", "Finder"];
+    if protected.iter().any(|p| name.contains(p)) {
+        return Err(format!("Cannot terminate protected process: {}", name));
+    }
+
+    // Send SIGTERM (graceful)
+    let result = Command::new("kill")
+        .args(["-15", &pid.to_string()])
+        .output();
+
+    match result {
+        Ok(output) => {
+            if output.status.success() {
+                Ok(format!("Terminated {} (PID {})", name, pid))
+            } else {
+                let err = String::from_utf8_lossy(&output.stderr);
+                Err(format!("Failed to terminate: {}", err))
+            }
+        }
+        Err(e) => Err(format!("Failed to execute kill: {}", e))
+    }
+}
+
+/// Enable or disable memory watchdog auto-kill
+#[tauri::command]
+pub fn set_watchdog_enabled(enabled: bool) -> Result<String, String> {
+    crate::memory_watchdog::set_watchdog_enabled(enabled);
+    Ok(format!("Memory watchdog auto-kill: {}", if enabled { "enabled" } else { "disabled" }))
+}
+
+/// Get current memory watchdog status
+#[tauri::command]
+pub fn get_watchdog_status() -> Result<serde_json::Value, String> {
+    // Get current memory stats
+    use std::process::Command;
+
+    // Get total memory
+    let total_output = Command::new("sysctl")
+        .args(["-n", "hw.memsize"])
+        .output()
+        .map_err(|e| format!("Failed to get total memory: {}", e))?;
+
+    let total_bytes: u64 = String::from_utf8_lossy(&total_output.stdout)
+        .trim()
+        .parse()
+        .unwrap_or(0);
+
+    let total_gb = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
+
+    // Get vm_stat
+    let vm_output = Command::new("vm_stat")
+        .output()
+        .map_err(|e| format!("Failed to run vm_stat: {}", e))?;
+
+    let vm_stat = String::from_utf8_lossy(&vm_output.stdout);
+
+    let page_size: u64 = vm_stat
+        .lines()
+        .next()
+        .and_then(|line| {
+            line.split("page size of ")
+                .nth(1)
+                .and_then(|s| s.split(' ').next())
+                .and_then(|s| s.parse().ok())
+        })
+        .unwrap_or(16384);
+
+    let parse_pages = |key: &str| -> u64 {
+        vm_stat
+            .lines()
+            .find(|line| line.starts_with(key))
+            .and_then(|line| {
+                line.split(':')
+                    .nth(1)
+                    .map(|s| s.trim().trim_end_matches('.'))
+                    .and_then(|s| s.parse::<u64>().ok())
+            })
+            .unwrap_or(0)
+    };
+
+    let pages_to_gb = |pages: u64| -> f64 {
+        (pages * page_size) as f64 / (1024.0 * 1024.0 * 1024.0)
+    };
+
+    let free_gb = pages_to_gb(parse_pages("Pages free"));
+    let inactive_gb = pages_to_gb(parse_pages("Pages inactive"));
+    let wired_gb = pages_to_gb(parse_pages("Pages wired down"));
+    let active_gb = pages_to_gb(parse_pages("Pages active"));
+
+    let effective_used = total_gb - free_gb - inactive_gb;
+    let used_percent = (effective_used / total_gb) * 100.0;
+
+    // Determine level
+    let level = if used_percent >= 96.0 {
+        "critical"
+    } else if used_percent >= 92.0 {
+        "danger"
+    } else if used_percent >= 85.0 {
+        "warn"
+    } else {
+        "ok"
+    };
+
+    Ok(serde_json::json!({
+        "enabled": true,  // Watchdog is always running
+        "thresholds": {
+            "warn": 85,
+            "danger": 92,
+            "critical": 96
+        },
+        "current": {
+            "total_gb": total_gb,
+            "free_gb": free_gb,
+            "inactive_gb": inactive_gb,
+            "wired_gb": wired_gb,
+            "active_gb": active_gb,
+            "used_percent": used_percent,
+            "level": level
+        }
+    }))
 }

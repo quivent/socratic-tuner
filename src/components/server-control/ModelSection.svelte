@@ -101,54 +101,54 @@
 
 <style>
   .model-section { background: #1e1e1e; border-radius: 10px; padding: 1.25rem; }
-  h2 { margin: 0 0 1rem; font-size: 0.8rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.05em; }
+  h2 { margin: 0 0 1rem; font-size: 0.85rem; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
 
-  .model-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+  .model-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
 
   .model-card {
-    padding: 0.75rem; background: #252525; border: 2px solid #333; border-radius: 8px;
+    padding: 1rem; background: #252525; border: 2px solid #333; border-radius: 10px;
     cursor: pointer; transition: all 0.2s; text-align: left; position: relative; overflow: hidden;
   }
-  .model-card:hover:not(:disabled) { border-color: #555; }
-  .model-card.selected { border-color: #4CAF50; }
-  .model-card.active { background: rgba(76, 175, 80, 0.1); border-color: #4CAF50; }
+  .model-card:hover:not(:disabled) { border-color: #555; background: #2a2a2a; }
+  .model-card.selected { border-color: #4CAF50; background: rgba(76, 175, 80, 0.08); }
+  .model-card.active { background: rgba(76, 175, 80, 0.15); border-color: #4CAF50; }
   .model-card:disabled { opacity: 0.6; cursor: not-allowed; }
 
-  .model-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
-  .model-name { font-weight: 600; font-size: 0.85rem; }
-  .active-badge { font-size: 0.55rem; padding: 0.15rem 0.4rem; background: #4CAF50; color: white; border-radius: 3px; }
-  .model-meta { display: flex; gap: 0.5rem; font-size: 0.7rem; color: #888; }
-  .model-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--model-color); opacity: 0; transition: opacity 0.2s; }
+  .model-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+  .model-name { font-weight: 700; font-size: 1.1rem; color: #fff; }
+  .active-badge { font-size: 0.65rem; padding: 0.2rem 0.5rem; background: #4CAF50; color: white; border-radius: 4px; font-weight: 600; }
+  .model-meta { display: flex; gap: 0.75rem; font-size: 0.85rem; color: #aaa; }
+  .model-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--model-color); opacity: 0; transition: opacity 0.2s; }
   .model-card.selected .model-bar, .model-card.active .model-bar { opacity: 1; }
 
   .model-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; }
   .model-row {
-    display: flex; align-items: center; gap: 1rem; padding: 0.75rem;
-    background: #252525; border: 2px solid #333; border-radius: 6px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 1rem; padding: 1rem;
+    background: #252525; border: 2px solid #333; border-radius: 8px; cursor: pointer; transition: all 0.2s;
   }
   .model-row:hover:not(:disabled) { border-color: #555; }
   .model-row.selected { border-color: #2196F3; background: rgba(33, 150, 243, 0.1); }
-  .model-row .model-name { flex: 1; font-weight: 600; font-size: 0.85rem; }
-  .model-row .model-params { font-size: 0.75rem; color: #888; }
-  .model-row .model-size { font-size: 0.75rem; color: #666; }
+  .model-row .model-name { flex: 1; font-weight: 700; font-size: 1rem; color: #fff; }
+  .model-row .model-params { font-size: 0.9rem; color: #4a9; font-weight: 600; }
+  .model-row .model-size { font-size: 0.85rem; color: #888; }
 
   .model-input label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 0.5rem; }
   .model-input input { width: 100%; padding: 0.75rem; background: #252525; border: 1px solid #444; border-radius: 6px; color: #e0e0e0; font-size: 0.85rem; }
   .model-input .hint { font-size: 0.7rem; color: #555; margin-top: 0.5rem; display: block; }
 
-  .speculative-row { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; background: #1a1a1a; border-radius: 6px; }
-  .toggle-container { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+  .speculative-row { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: #1a1a1a; border-radius: 8px; }
+  .toggle-container { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
   .toggle-container input { display: none; }
-  .toggle-track { width: 36px; height: 20px; background: #333; border-radius: 10px; position: relative; transition: background 0.2s; }
-  .toggle-track::after { content: ''; position: absolute; width: 14px; height: 14px; background: #888; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s, background 0.2s; }
+  .toggle-track { width: 40px; height: 22px; background: #333; border-radius: 11px; position: relative; transition: background 0.2s; }
+  .toggle-track::after { content: ''; position: absolute; width: 16px; height: 16px; background: #888; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s, background 0.2s; }
   .toggle-container input:checked + .toggle-track { background: #9C27B0; }
-  .toggle-container input:checked + .toggle-track::after { transform: translateX(16px); background: white; }
+  .toggle-container input:checked + .toggle-track::after { transform: translateX(18px); background: white; }
   .toggle-container input:disabled + .toggle-track { opacity: 0.5; }
-  .toggle-label { font-size: 0.8rem; color: #888; }
-  .spec-config { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; background: rgba(156, 39, 176, 0.15); border-radius: 4px; font-size: 0.75rem; }
-  .spec-draft { color: #9C27B0; font-weight: 600; }
-  .spec-arrow { color: #666; }
-  .spec-target { color: #4CAF50; font-weight: 600; }
+  .toggle-label { font-size: 0.95rem; color: #ccc; }
+  .spec-config { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; background: rgba(156, 39, 176, 0.15); border-radius: 6px; font-size: 1rem; }
+  .spec-draft { color: #ce93d8; font-weight: 700; }
+  .spec-arrow { color: #888; font-size: 1.1rem; }
+  .spec-target { color: #81c784; font-weight: 700; }
 
   @media (max-width: 800px) {
     .model-grid { grid-template-columns: 1fr; }

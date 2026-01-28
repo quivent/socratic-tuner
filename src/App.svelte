@@ -32,6 +32,8 @@
   import LearningDiscourses from './components/LearningDiscourses.svelte';
   import ServerControl from './components/ServerControl.svelte';
   import EmergentMind from './components/EmergentMind.svelte';
+  import MetacognitionPanel from './components/MetacognitionPanel.svelte';
+  import BenchmarkPanel from './components/BenchmarkPanel.svelte';
 
   let sidebarCollapsed = false;
   let selectedMindForDiscourse = null;
@@ -51,6 +53,8 @@
     { id: 'documents', name: 'Documents', icon: '📄', section: 'Reference' },
     { id: 'encyclopedia', name: 'Encyclopedia', icon: '📚', section: 'Reference' },
     { id: 'visuals', name: 'Visuals', icon: '🔮', section: 'Reference' },
+    { id: 'metacognition', name: 'Metacognition', icon: '🪞', section: 'Analysis' },
+    { id: 'benchmarks', name: 'Benchmarks', icon: '📈', section: 'Analysis' },
     { id: 'adapters', name: 'Adapters', icon: '💾', section: 'Output' },
     { id: 'reports', name: 'Reports', icon: '📊', section: 'Output' }
   ];
@@ -257,6 +261,12 @@
 
       {:else if $currentView === 'visuals'}
         <TransformerVisuals />
+
+      {:else if $currentView === 'metacognition'}
+        <MetacognitionPanel />
+
+      {:else if $currentView === 'benchmarks'}
+        <BenchmarkPanel />
 
       {:else if $currentView === 'adapters'}
         <AdapterManager />

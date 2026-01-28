@@ -141,12 +141,12 @@ def snapshot_cache(cache) -> KVSnapshot:
         offsets[i] = offset
 
         if offset > 0:
-            # Copy the active portion of the cache
-            keys[i] = np.array(lc.keys[0, :, :offset, :])  # [n_heads, seq_len, head_dim]
-            values[i] = np.array(lc.values[0, :, :offset, :])
+            # Copy the active portion of the cache, convert to float32 to avoid overflow
+            keys[i] = np.array(lc.keys[0, :, :offset, :]).astype(np.float32)
+            values[i] = np.array(lc.values[0, :, :offset, :]).astype(np.float32)
         else:
-            keys[i] = np.zeros((8, 0, 128))  # Default shape for empty
-            values[i] = np.zeros((8, 0, 128))
+            keys[i] = np.zeros((8, 0, 128), dtype=np.float32)
+            values[i] = np.zeros((8, 0, 128), dtype=np.float32)
 
     return KVSnapshot(
         keys=keys,
@@ -212,11 +212,11 @@ def compute_kv_delta(
         if config.target_layers is not None and layer_idx not in config.target_layers:
             continue
 
-        # Get before/after states
-        k_before = before.keys.get(layer_idx, np.zeros((8, 0, 128)))
-        k_after = after.keys.get(layer_idx, np.zeros((8, 0, 128)))
-        v_before = before.values.get(layer_idx, np.zeros((8, 0, 128)))
-        v_after = after.values.get(layer_idx, np.zeros((8, 0, 128)))
+        # Get before/after states - convert to float32 to avoid overflow
+        k_before = before.keys.get(layer_idx, np.zeros((8, 0, 128))).astype(np.float32)
+        k_after = after.keys.get(layer_idx, np.zeros((8, 0, 128))).astype(np.float32)
+        v_before = before.values.get(layer_idx, np.zeros((8, 0, 128))).astype(np.float32)
+        v_after = after.values.get(layer_idx, np.zeros((8, 0, 128))).astype(np.float32)
 
         # Handle sequence length differences
         # For meaningful delta, we need overlapping regions
@@ -241,7 +241,19 @@ def compute_kv_delta(
             k_delta = np.zeros_like(k_before)
             v_delta = np.zeros_like(v_before)
 
-        # Compute norms
+        # Handle NaN/inf values that can occur from float16 overflow
+        k_delta = np.nan_to_num(k_delta, nan=0.0, posinf=0.0, neginf=0.0)
+        v_delta = np.nan_to_num(v_delta, nan=0.0, posinf=0.0, neginf=0.0)
+
+        # Normalize large deltas to prevent overflow in downstream operations
+        k_max = np.abs(k_delta).max()
+        v_max = np.abs(v_delta).max()
+        if k_max > 100:
+            k_delta = k_delta / k_max * 100
+        if v_max > 100:
+            v_delta = v_delta / v_max * 100
+
+        # Compute norms (safe since we cleaned up infinities)
         k_norm = float(np.linalg.norm(k_delta))
         v_norm = float(np.linalg.norm(v_delta))
 

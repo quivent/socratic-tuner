@@ -617,3 +617,114 @@ export async function trainingLoopStatus() {
 export async function listAvailableMinds() {
   return await invoke('list_available_minds');
 }
+
+// ============================================
+// Calibrated Benchmark API (Ferrucci/Shannon)
+// ============================================
+
+/**
+ * Record a contract prediction and outcome
+ * @param {number} prediction - Predicted probability of success (0-1)
+ * @param {boolean} won - Whether the contract was successful
+ * @param {string} context - Context/description of the contract
+ */
+export async function calContractRecord(prediction, won, context) {
+  return await invoke('cal_contract_record', { prediction, won, context });
+}
+
+/**
+ * Get calibrated contract prediction
+ * @param {number} rawScore - Raw confidence score (0-1)
+ */
+export async function calContractPredict(rawScore) {
+  return await invoke('cal_contract_predict', { rawScore });
+}
+
+/**
+ * Get contract benchmark status
+ */
+export async function calContractStatus() {
+  return await invoke('cal_contract_status');
+}
+
+/**
+ * Get ROC-AUC for contract benchmark
+ */
+export async function calContractRocAuc() {
+  return await invoke('cal_contract_roc_auc');
+}
+
+/**
+ * Get ECE for contract benchmark
+ */
+export async function calContractEce() {
+  return await invoke('cal_contract_ece');
+}
+
+/**
+ * Record a learning prediction and outcome
+ * @param {number} predictedImprovement - Predicted improvement (-1 to 1)
+ * @param {number} actualImprovement - Actual improvement (-1 to 1)
+ * @param {string} context - Context/description
+ */
+export async function calLearningRecord(predictedImprovement, actualImprovement, context) {
+  return await invoke('cal_learning_record', { predictedImprovement, actualImprovement, context });
+}
+
+/**
+ * Get learning benchmark status
+ */
+export async function calLearningStatus() {
+  return await invoke('cal_learning_status');
+}
+
+/**
+ * Get correlation for learning benchmark
+ */
+export async function calLearningCorrelation() {
+  return await invoke('cal_learning_correlation');
+}
+
+/**
+ * Get all benchmark summaries
+ */
+export async function calAllSummaries() {
+  return await invoke('cal_all_summaries');
+}
+
+/**
+ * Check if any benchmark is usable
+ */
+export async function calAnyUsable() {
+  return await invoke('cal_any_usable');
+}
+
+/**
+ * Get readiness report
+ */
+export async function calReadinessReport() {
+  return await invoke('cal_readiness_report');
+}
+
+/**
+ * Save all benchmarks to file
+ * @param {string} path - File path
+ */
+export async function calSave(path) {
+  return await invoke('cal_save', { path });
+}
+
+/**
+ * Load all benchmarks from file
+ * @param {string} path - File path
+ */
+export async function calLoad(path) {
+  return await invoke('cal_load', { path });
+}
+
+/**
+ * Export all benchmark data as JSON
+ */
+export async function calExport() {
+  return await invoke('cal_export');
+}

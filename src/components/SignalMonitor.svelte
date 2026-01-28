@@ -13,8 +13,17 @@
 
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
-  import { currentSignals, signalHistory, isGenerating, streamingActive, currentGenerationSignals } from '../lib/stores.js';
+  import { currentSignals, signalHistory, isGenerating, streamingActive, currentGenerationSignals, metacognitionMetrics, metacogLevelColors } from '../lib/stores.js';
   import { NEUROTRANSMITTERS, SPECULATIVE_SIGNALS, getSignalGradient, formatSignalValue, getSignalStatus, getSpeculativeGradient } from '../lib/neurotransmitters.js';
+
+  // Metacognition signal definitions
+  const METACOG_SIGNALS = {
+    self_modeling: { name: 'Self-Modeling', shortName: 'SELF', color: '#FF1493', colorRGB: [255, 20, 147], icon: '🪞' },
+    epistemic: { name: 'Epistemic', shortName: 'EPIS', color: '#FFD700', colorRGB: [255, 215, 0], icon: '📚' },
+    learning: { name: 'Learning', shortName: 'LEARN', color: '#32CD32', colorRGB: [50, 205, 50], icon: '💡' },
+    uncertainty: { name: 'Uncertainty', shortName: 'UNCRT', color: '#00CED1', colorRGB: [0, 206, 209], icon: '❓' },
+    recursive: { name: 'Recursive', shortName: 'RECUR', color: '#9B59B6', colorRGB: [155, 89, 182], icon: '🔄' }
+  };
 
   export let width = 800;
   export let height = 200;
@@ -42,6 +51,17 @@
 
   // GABA gate state
   let gabaGateActive = false;
+
+  // Metacognition state
+  let showMetacog = false;
+  let metacogSignals = {
+    self_modeling: [],
+    epistemic: [],
+    learning: [],
+    uncertainty: [],
+    recursive: []
+  };
+  const metacogOrder = ['self_modeling', 'epistemic', 'learning', 'uncertainty', 'recursive'];
 
   const maxPoints = 200;
   const signalOrder = ['dopamine', 'gaba', 'ne', 'ach', 'serotonin', 'glutamate'];
@@ -88,6 +108,16 @@
       signals[nt].push($currentSignals[nt] || 0);
       if (signals[nt].length > maxPoints) {
         signals[nt].shift();
+      }
+    }
+  }
+
+  // Update metacognition signals from store
+  $: if ($metacognitionMetrics) {
+    for (const dim of metacogOrder) {
+      metacogSignals[dim].push($metacognitionMetrics[dim] || 0);
+      if (metacogSignals[dim].length > maxPoints) {
+        metacogSignals[dim].shift();
       }
     }
   }
@@ -414,6 +444,13 @@
           Speculative
         </button>
       {/if}
+      <button
+        class="mode-btn metacog-btn"
+        class:active={showMetacog}
+        on:click={() => showMetacog = !showMetacog}
+      >
+        Metacog
+      </button>
       {#if $streamingActive}
         <span class="generating streaming">STREAMING</span>
         <span class="token-count">{$currentGenerationSignals.length} tokens</span>
@@ -487,6 +524,55 @@
             <div class="spec-desc">{SPECULATIVE_SIGNALS.confidence_delta.interpretation}</div>
           </div>
         </div>
+      </div>
+    </div>
+  {/if}
+
+  {#if showMetacog}
+    <div class="metacog-panel">
+      <h4>Metacognition Signals</h4>
+      <div class="metacog-header">
+        <span class="level-badge" style="background: {metacogLevelColors[$metacognitionMetrics.level] || '#666'}">
+          {$metacognitionMetrics.level}
+        </span>
+        <span class="aggregate-score">
+          Aggregate: {($metacognitionMetrics.aggregate * 100).toFixed(0)}%
+        </span>
+      </div>
+      <div class="metacog-grid">
+        {#each metacogOrder as dim}
+          <div class="metacog-item">
+            <span class="metacog-icon">{METACOG_SIGNALS[dim].icon}</span>
+            <div class="metacog-info">
+              <div class="metacog-name">{METACOG_SIGNALS[dim].name}</div>
+              <div class="metacog-bar">
+                <div
+                  class="metacog-fill"
+                  style="width: {($metacognitionMetrics[dim] || 0) * 100}%; background: {METACOG_SIGNALS[dim].color}"
+                ></div>
+              </div>
+              <div class="metacog-value" style="color: {METACOG_SIGNALS[dim].color}">
+                {(($metacognitionMetrics[dim] || 0) * 100).toFixed(0)}%
+              </div>
+            </div>
+          </div>
+        {/each}
+      </div>
+      <div class="metacog-flags">
+        {#if $metacognitionMetrics.coherent}
+          <span class="flag positive">Coherent</span>
+        {:else}
+          <span class="flag negative">Incoherent</span>
+        {/if}
+        {#if $metacognitionMetrics.specific}
+          <span class="flag positive">Specific</span>
+        {/if}
+        {#if $metacognitionMetrics.deflection}
+          <span class="flag warning">Deflection</span>
+        {/if}
+        {#if $metacognitionMetrics.generic_response}
+          <span class="flag warning">Generic</span>
+        {/if}
       </div>
     </div>
   {/if}
@@ -661,5 +747,144 @@
     font-size: 9px;
     color: #666;
     line-height: 1.3;
+  }
+
+  /* Metacognition panel styles */
+  .metacog-btn.active {
+    background: #9B59B6;
+    color: #fff;
+    border-color: #9B59B6;
+  }
+
+  .metacog-panel {
+    margin-top: 12px;
+    padding: 12px;
+    background: #0a0a0f;
+    border-radius: 6px;
+    border: 1px solid #9B59B6;
+  }
+
+  .metacog-panel h4 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    color: #9B59B6;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .metacog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1a1a24;
+  }
+
+  .level-badge {
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .aggregate-score {
+    font-size: 14px;
+    font-weight: bold;
+    color: #9B59B6;
+    font-family: monospace;
+  }
+
+  .metacog-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .metacog-item {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 8px;
+    background: #0d0d12;
+    border-radius: 4px;
+    border: 1px solid #1a1a24;
+  }
+
+  .metacog-icon {
+    font-size: 18px;
+    line-height: 1;
+    width: 24px;
+    text-align: center;
+  }
+
+  .metacog-info {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .metacog-name {
+    font-size: 11px;
+    color: #888;
+    width: 80px;
+  }
+
+  .metacog-bar {
+    flex: 1;
+    height: 8px;
+    background: #1a1a24;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .metacog-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  .metacog-value {
+    font-size: 12px;
+    font-weight: bold;
+    font-family: monospace;
+    width: 40px;
+    text-align: right;
+  }
+
+  .metacog-flags {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .flag {
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+
+  .flag.positive {
+    background: rgba(74, 153, 153, 0.2);
+    color: #4a9;
+    border: 1px solid #4a9;
+  }
+
+  .flag.negative {
+    background: rgba(244, 68, 68, 0.2);
+    color: #f44;
+    border: 1px solid #f44;
+  }
+
+  .flag.warning {
+    background: rgba(255, 160, 0, 0.2);
+    color: #fa0;
+    border: 1px solid #fa0;
   }
 </style>

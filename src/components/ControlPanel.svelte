@@ -16,6 +16,7 @@
   import ConsolidationPanel from './control-panels/ConsolidationPanel.svelte';
   import AdapterPanel from './control-panels/AdapterPanel.svelte';
   import ExperimentsPanel from './control-panels/ExperimentsPanel.svelte';
+  import ProjectionConfigPanel from './control-panels/ProjectionConfigPanel.svelte';
 
   const dispatch = createEventDispatcher();
 
@@ -139,15 +140,13 @@
       on:openExperiments={() => dispatch('openExperiments')}
     />
 
+    <!-- Training Safety (Jeff Dean's parameters) -->
+    <ProjectionConfigPanel />
+
     <!-- Experimental placeholders -->
     <section class="panel experimental">
       <h3>🎯 Steering Vector <span class="badge">EXPERIMENTAL</span></h3>
       <p>Steering vector extraction not yet functional. Requires Socratic backend.</p>
-    </section>
-
-    <section class="panel experimental">
-      <h3>🧠 Episodic Memory <span class="badge">EXPERIMENTAL</span></h3>
-      <p>Episodic memory retrieval not yet functional. Requires embedding server.</p>
     </section>
   </div>
 </div>

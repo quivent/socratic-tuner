@@ -3,9 +3,11 @@
 //! Tauri commands for the closed-loop training system that connects
 //! KV cache signals → emergent model → training data collection → LoRA training.
 
-use crate::mlx::TrainingResult;
+use crate::mlx::{TrainingResult, ProjectionConfig};
 use crate::training_loop::{TrainingCandidate, TrainingLoopState, TrainingLoopStats};
+use super::calibrated_benchmark::CalibratedBenchmarkState;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::State;
 
 /// Get training loop statistics
@@ -87,10 +89,11 @@ pub struct LoraTrainRequest {
 #[tauri::command]
 pub async fn training_loop_train_lora(
     state: State<'_, TrainingLoopState>,
+    benchmark_state: State<'_, CalibratedBenchmarkState>,
     request: LoraTrainRequest,
 ) -> Result<TrainingResult, String> {
-    // Get training batch
-    let training_request = {
+    // Get training batch and calculate predicted improvement (avg DA)
+    let (training_request, predicted_improvement) = {
         let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
 
         let batch = loop_.get_training_batch();
@@ -98,11 +101,44 @@ pub async fn training_loop_train_lora(
             return Err("No training candidates available. Run more discourse with high DA scores.".to_string());
         }
 
-        loop_.to_training_request(&batch, &request.output_path, request.base_adapter)
+        // Calculate average DA aggregate as predicted improvement
+        let avg_da = if batch.is_empty() {
+            0.0
+        } else {
+            batch.iter().map(|c| c.da_signal.aggregate as f64).sum::<f64>() / batch.len() as f64
+        };
+
+        (loop_.to_training_request(&batch, &request.output_path, request.base_adapter), avg_da)
     };
 
     // Execute training (async, outside lock)
     let result = crate::mlx::train_socratic(training_request).await?;
+
+    // Record to calibrated learning benchmark
+    // DA signal (0-1) → predicted improvement
+    // Perplexity improvement → actual improvement
+    {
+        let mut learning = benchmark_state.learning.lock().map_err(|e| e.to_string())?;
+
+        // Context includes adapter path and turns used
+        let context = format!(
+            "adapter={} turns={} before_ppl={:.2} after_ppl={:.2}",
+            result.adapter_path,
+            result.turns_used,
+            result.before_perplexity,
+            result.after_perplexity
+        );
+
+        // Record: predicted DA aggregate vs actual perplexity improvement
+        // Both normalized to [-1, 1] where positive = improvement
+        learning.record(predicted_improvement, result.improvement, &context);
+
+        let summary = learning.summary();
+        eprintln!(
+            "[Calibrated Benchmark] Recorded learning: predicted={:.3} actual={:.3} (samples={}, usable={})",
+            predicted_improvement, result.improvement, summary.total_samples, summary.is_usable
+        );
+    }
 
     eprintln!(
         "[Training Loop] LoRA training complete: {} turns, improvement: {:.2}%",
@@ -257,4 +293,89 @@ pub fn training_loop_status(
         emergent_dimensions: model_stats.dimension_count,
         loop_complete,
     })
+}
+
+// ============================================================================
+// Projection Config Commands (Jeff Dean's safe training parameters)
+// ============================================================================
+
+/// Get current projection configuration
+#[tauri::command]
+pub fn training_loop_get_projection_config(
+    state: State<TrainingLoopState>,
+) -> Result<Value, String> {
+    let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    Ok(loop_.get_projection_config_json())
+}
+
+/// Set projection configuration from JSON
+#[tauri::command]
+pub fn training_loop_set_projection_config(
+    state: State<TrainingLoopState>,
+    config: ProjectionConfig,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_projection_config(config);
+    eprintln!("[Training Loop] Updated projection config: rank={}, lr={}, clip={}",
+        loop_.projection_config().rank,
+        loop_.projection_config().learning_rate,
+        loop_.projection_config().clip_updates
+    );
+    Ok(())
+}
+
+/// Set individual projection parameters (convenience methods)
+#[tauri::command]
+pub fn training_loop_set_clip_updates(
+    state: State<TrainingLoopState>,
+    clip: f64,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_clip_updates(clip);
+    eprintln!("[Training Loop] Clip updates set to: {}", clip);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn training_loop_set_normalize(
+    state: State<TrainingLoopState>,
+    normalize: bool,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_normalize_updates(normalize);
+    eprintln!("[Training Loop] Normalize updates: {}", normalize);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn training_loop_set_learning_rate(
+    state: State<TrainingLoopState>,
+    learning_rate: f64,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_learning_rate(learning_rate);
+    eprintln!("[Training Loop] Learning rate set to: {}", learning_rate);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn training_loop_set_zone_scaling(
+    state: State<TrainingLoopState>,
+    use_zones: bool,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_use_zone_scaling(use_zones);
+    eprintln!("[Training Loop] Zone scaling: {}", use_zones);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn training_loop_set_lora_rank(
+    state: State<TrainingLoopState>,
+    rank: i32,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_lora_rank(rank);
+    eprintln!("[Training Loop] LoRA rank set to: {}", rank);
+    Ok(())
 }

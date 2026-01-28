@@ -60,7 +60,7 @@
   let ollamaConfig = { numGpu: -1, keepAlive: '5m', numCtx: 4096, numBatch: 512 };
   let vllmConfig = { tensorParallelSize: 1, gpuMemoryUtilization: 0.9, maxModelLen: 4096, quantization: 'none', enforceEager: false };
 
-  let memory = { total: 128, used: 0, free: 128, process: 0 };
+  let memory = { total: 128, used: 0, free: 128, process: 0, wired: 0, active: 0, inactive: 0, compressed: 0 };
   let loadedModels = [];
   let logs = [];
   let pollInterval;
@@ -86,10 +86,15 @@
         const status = await invoke('get_inference_status');
         isRunning = status.server_status === 'running';
         memory = {
-          total: Math.round(status.memory.system_total / 1024),
-          used: Math.round(status.memory.system_used / 1024),
-          free: Math.round(status.memory.system_free / 1024),
-          process: Math.round(status.memory.process_memory)
+          total: status.memory.system_total,
+          used: status.memory.system_used,
+          free: status.memory.system_free,
+          process: status.memory.process_memory,
+          wired: status.memory.wired || 0,
+          active: status.memory.active || 0,
+          inactive: status.memory.inactive || 0,
+          compressed: status.memory.compressed || 0,
+          ml_processes: status.memory.ml_processes || []
         };
         loadedModels = status.loaded_model ? [{ name: status.loaded_model, size: getModelSizeGB(status.loaded_model), type: 'target' }] : [];
         if (status.backend) { selectedMlxBackend = status.backend; serverConfig.port = status.server_port || MLX_BACKENDS[status.backend].port; }
@@ -298,7 +303,7 @@
     />
   </div>
 
-  <MemoryBar {memory} {estimatedMemory} {isRunning} loadedModel={loadedModels[0]?.name || null} />
+  <MemoryBar {memory} />
 
   <CommandDisplay command={generateStartCommand()} on:copy={copyCommand} />
 
