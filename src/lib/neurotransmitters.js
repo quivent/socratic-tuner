@@ -326,3 +326,29 @@ export function getSpeculativeGradient(signal, value) {
   const intensity = Math.min(1, Math.max(0, value));
   return `rgba(${colorRGB[0]}, ${colorRGB[1]}, ${colorRGB[2]}, ${0.3 + intensity * 0.7})`;
 }
+
+/**
+ * Signal property mapping for each neurotransmitter key
+ * Maps neurotransmitter keys to their corresponding signal property names
+ */
+const SIGNAL_PROPERTY_MAP = {
+  dopamine: 'dopamine_peak',
+  gaba: 'gaba_mean',
+  ne: 'ne_mean',
+  ach: 'ach_peak',
+  serotonin: 'serotonin_score',
+  glutamate: 'glutamate_mean'
+};
+
+/**
+ * Extract the appropriate signal value for a given neurotransmitter key
+ * @param {Object} signals - The signals object from a turn
+ * @param {string} ntKey - Neurotransmitter key (dopamine, gaba, ne, ach, serotonin, glutamate)
+ * @returns {number} The signal value, or 0 if not found
+ */
+export function getSignalValue(signals, ntKey) {
+  if (!signals) return 0;
+  const propertyName = SIGNAL_PROPERTY_MAP[ntKey];
+  if (!propertyName) return 0;
+  return signals[propertyName] ?? 0;
+}

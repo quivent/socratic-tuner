@@ -4,7 +4,7 @@
 
 import { writable, derived } from 'svelte/store';
 
-// Current view/tab
+// Current view/tab - default to Emergent Mind (The 65th Mind)
 export const currentView = writable('emergent-mind');
 
 // Active discourse

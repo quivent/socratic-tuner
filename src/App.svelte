@@ -31,6 +31,7 @@
   import TransformerVisuals from './components/TransformerVisuals.svelte';
   import LearningDiscourses from './components/LearningDiscourses.svelte';
   import ServerControl from './components/ServerControl.svelte';
+  import Memory from './components/Memory.svelte';
   import EmergentMind from './components/EmergentMind.svelte';
   import MetacognitionPanel from './components/MetacognitionPanel.svelte';
   import BenchmarkPanel from './components/BenchmarkPanel.svelte';
@@ -43,6 +44,7 @@
   const views = [
     { id: 'emergent-mind', name: 'Emergent Mind', icon: '🌱', section: 'Start' },
     { id: 'server', name: 'Server', icon: '🖥️', section: 'Setup' },
+    { id: 'memory', name: 'Memory', icon: '🧠', section: 'Setup' },
     { id: 'control', name: 'Control', icon: '🎛️', section: 'Setup' },
     { id: 'models', name: 'Models', icon: '🤖', section: 'Setup' },
     { id: 'topics', name: 'Topics', icon: '💡', section: 'Setup' },
@@ -94,10 +96,10 @@
 
   function getStatusColor(status) {
     switch (status) {
-      case 'ready': return '#4a9';
-      case 'starting': return '#fa0';
-      case 'error': return '#f44';
-      default: return '#666';
+      case 'ready': return 'var(--status-ready)';
+      case 'starting': return 'var(--status-starting)';
+      case 'error': return 'var(--status-error)';
+      default: return 'var(--status-stopped)';
     }
   }
 
@@ -221,6 +223,9 @@
       {:else if $currentView === 'server'}
         <ServerControl />
 
+      {:else if $currentView === 'memory'}
+        <Memory />
+
       {:else if $currentView === 'control'}
         <ControlPanel
           on:openAdapters={() => currentView.set('adapters')}
@@ -288,6 +293,49 @@
 </main>
 
 <style>
+  :global(:root) {
+    /* Background colors */
+    --bg-primary: #08080c;
+    --bg-secondary: #0d0d12;
+    --bg-tertiary: #1a1a24;
+    --bg-input: #1e1e1e;
+    --bg-elevated: #252525;
+    --bg-hover: rgba(255, 255, 255, 0.05);
+
+    /* Border colors */
+    --border-primary: #1a1a24;
+    --border-secondary: #333;
+    --border-muted: #252532;
+
+    /* Accent colors */
+    --accent-primary: #4a9;
+    --accent-primary-rgb: 68, 170, 153;
+    --accent-success: #4CAF50;
+    --accent-success-rgb: 76, 175, 80;
+    --accent-warning: #fa0;
+    --accent-warning-rgb: 255, 170, 0;
+    --accent-error: #f44;
+    --accent-error-rgb: 244, 68, 68;
+    --accent-danger: #f44336;
+
+    /* Status colors */
+    --status-ready: #4a9;
+    --status-starting: #fa0;
+    --status-error: #f44;
+    --status-stopped: #666;
+    --status-running: #4CAF50;
+
+    /* Text colors */
+    --text-primary: #fff;
+    --text-secondary: #ccc;
+    --text-muted: #888;
+    --text-disabled: #666;
+
+    /* Special colors */
+    --engine-eigen: #FF6B00;
+    --engine-socratic: #4CAF50;
+  }
+
   :global(*) {
     box-sizing: border-box;
   }
@@ -296,8 +344,8 @@
     margin: 0;
     padding: 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #08080c;
-    color: #ccc;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
     overflow: hidden;
   }
 
@@ -310,8 +358,8 @@
   /* Sidebar */
   .sidebar {
     width: 220px;
-    background: #0d0d12;
-    border-right: 1px solid #1a1a24;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border-primary);
     display: flex;
     flex-direction: column;
     transition: width 0.2s;
@@ -326,7 +374,7 @@
     align-items: center;
     gap: 12px;
     padding: 16px;
-    border-bottom: 1px solid #1a1a24;
+    border-bottom: 1px solid var(--border-primary);
   }
 
   .logo .icon {
@@ -336,7 +384,7 @@
   .logo .title {
     font-size: 14px;
     font-weight: bold;
-    color: #fff;
+    color: var(--text-primary);
     white-space: nowrap;
   }
 
@@ -344,7 +392,7 @@
   .model-indicator {
     margin: 12px;
     padding: 10px 12px;
-    background: rgba(74, 153, 153, 0.1);
+    background: rgba(var(--accent-primary-rgb), 0.1);
     border-radius: 6px;
     border-left: 3px solid;
     display: flex;
@@ -355,12 +403,12 @@
   .model-indicator .model-name {
     font-size: 12px;
     font-weight: bold;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   .model-indicator .model-layers {
     font-size: 10px;
-    color: #888;
+    color: var(--text-muted);
   }
 
   .nav {
@@ -376,7 +424,7 @@
   .section-label {
     display: block;
     font-size: 10px;
-    color: #666;
+    color: var(--text-disabled);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     padding: 4px 12px;
@@ -392,20 +440,20 @@
     background: none;
     border: none;
     border-radius: 6px;
-    color: #888;
+    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.2s;
     margin-bottom: 2px;
   }
 
   .nav-item:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #ccc;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
   }
 
   .nav-item.active {
-    background: rgba(74, 153, 153, 0.15);
-    color: #4a9;
+    background: rgba(var(--accent-primary-rgb), 0.15);
+    color: var(--accent-primary);
   }
 
   .nav-icon {
@@ -419,7 +467,7 @@
 
   .sidebar-footer {
     padding: 12px;
-    border-top: 1px solid #1a1a24;
+    border-top: 1px solid var(--border-primary);
   }
 
   .status-item {
@@ -437,17 +485,17 @@
 
   .status-label {
     font-size: 11px;
-    color: #888;
+    color: var(--text-muted);
     flex: 1;
   }
 
   .status-btn {
     font-size: 10px;
     padding: 2px 8px;
-    background: #1a1a24;
-    border: 1px solid #333;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-secondary);
     border-radius: 3px;
-    color: #888;
+    color: var(--text-muted);
     cursor: pointer;
   }
 
@@ -466,23 +514,23 @@
   .session-stats .value {
     font-size: 14px;
     font-weight: bold;
-    color: #4a9;
+    color: var(--accent-primary);
     font-family: monospace;
   }
 
   .session-stats .label {
     font-size: 9px;
-    color: #666;
+    color: var(--text-disabled);
     text-transform: uppercase;
   }
 
   .collapse-btn {
     width: 100%;
     padding: 6px;
-    background: #1a1a24;
-    border: 1px solid #333;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-secondary);
     border-radius: 4px;
-    color: #888;
+    color: var(--text-muted);
     cursor: pointer;
     font-size: 12px;
   }
@@ -499,8 +547,8 @@
     display: flex;
     gap: 16px;
     padding: 12px 16px;
-    border-bottom: 1px solid #1a1a24;
-    background: #0a0a0f;
+    border-bottom: 1px solid var(--border-primary);
+    background: var(--bg-primary);
   }
 
   .quick-stats {
@@ -526,7 +574,7 @@
   }
 
   .quick-stat .name {
-    color: #888;
+    color: var(--text-muted);
     font-weight: bold;
   }
 
