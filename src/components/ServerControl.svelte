@@ -15,7 +15,6 @@
   import ProgressBar from './server-control/ProgressBar.svelte';
   import ModelSection from './server-control/ModelSection.svelte';
   import ConfigSection from './server-control/ConfigSection.svelte';
-  import MemoryBar from './server-control/MemoryBar.svelte';
   import CommandDisplay from './server-control/CommandDisplay.svelte';
   import ActivityLog from './server-control/ActivityLog.svelte';
 
@@ -50,7 +49,7 @@
   let loadStage = '';
 
   let serverConfig = { host: '127.0.0.1', port: 8080 };
-  let targetModel = '3B';
+  let targetModel = '70B';
   let ollamaModel = 'llama3.2:3b';
   let useSpeculative = false;
   let draftModel = '1B';
@@ -60,7 +59,6 @@
   let ollamaConfig = { numGpu: -1, keepAlive: '5m', numCtx: 4096, numBatch: 512 };
   let vllmConfig = { tensorParallelSize: 1, gpuMemoryUtilization: 0.9, maxModelLen: 4096, quantization: 'none', enforceEager: false };
 
-  let memory = { total: 128, used: 0, free: 128, process: 0, wired: 0, active: 0, inactive: 0, compressed: 0 };
   let loadedModels = [];
   let logs = [];
   let pollInterval;
@@ -85,20 +83,10 @@
       if (selectedEngine === 'mlx') {
         const status = await invoke('get_inference_status');
         isRunning = status.server_status === 'running';
-        memory = {
-          total: status.memory.system_total,
-          used: status.memory.system_used,
-          free: status.memory.system_free,
-          process: status.memory.process_memory,
-          wired: status.memory.wired || 0,
-          active: status.memory.active || 0,
-          inactive: status.memory.inactive || 0,
-          compressed: status.memory.compressed || 0,
-          ml_processes: status.memory.ml_processes || []
-        };
         loadedModels = status.loaded_model ? [{ name: status.loaded_model, size: getModelSizeGB(status.loaded_model), type: 'target' }] : [];
         if (status.backend) { selectedMlxBackend = status.backend; serverConfig.port = status.server_port || MLX_BACKENDS[status.backend].port; }
-        if (status.speculative_enabled !== undefined) useSpeculative = status.speculative_enabled;
+        // Only sync speculative state from server when running (don't overwrite user's selection when stopped)
+        if (isRunning && status.speculative_enabled !== undefined) useSpeculative = status.speculative_enabled;
       } else if (selectedEngine === 'ollama') {
         await checkOllamaStatus();
       } else if (selectedEngine === 'vllm') {
@@ -146,7 +134,7 @@
 
     try {
       if (selectedEngine === 'mlx') {
-        const draftModelPath = useSpeculative ? MODELS[draftModel]?.hfPath : null;
+        const draftModelPath = useSpeculative ? MODELS[draftModel]?.id : null;
         await invoke('start_inference_server_with_options', { modelId: targetModel, backend: selectedMlxBackend, speculativeEnabled: useSpeculative, draftModel: draftModelPath });
         loadStage = `Started ${MLX_BACKENDS[selectedMlxBackend].name} backend${useSpeculative ? ' with speculative decoding' : ''}`;
       } else if (selectedEngine === 'ollama') {
@@ -302,8 +290,6 @@
       {isRunning}
     />
   </div>
-
-  <MemoryBar {memory} />
 
   <CommandDisplay command={generateStartCommand()} on:copy={copyCommand} />
 

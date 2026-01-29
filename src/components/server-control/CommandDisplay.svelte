@@ -1,8 +1,9 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  const dispatch = createEventDispatcher();
 
   export let command = '';
+
+  const dispatch = createEventDispatcher();
 </script>
 
 <section class="command-section">

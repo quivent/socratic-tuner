@@ -1,6 +1,5 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  const dispatch = createEventDispatcher();
 
   export let selectedEngine = 'mlx';
   export let models = {};
@@ -12,6 +11,8 @@
   export let isRunning = false;
   export let isLoading = false;
   export let loadedModels = [];
+
+  const dispatch = createEventDispatcher();
 
   function getModelSizeGB(id) {
     if (id.includes('1B') || id.includes('1b')) return 0.7;
@@ -54,7 +55,6 @@
             <span>{model.architecture.layers}L</span>
             <span>~{getModelSizeGB(id)}GB</span>
           </div>
-          <div class="model-bar" style="--model-color: {model.color}"></div>
         </button>
       {/each}
     </div>
@@ -110,16 +110,14 @@
     cursor: pointer; transition: all 0.2s; text-align: left; position: relative; overflow: hidden;
   }
   .model-card:hover:not(:disabled) { border-color: #555; background: #2a2a2a; }
-  .model-card.selected { border-color: #4CAF50; background: rgba(76, 175, 80, 0.08); }
-  .model-card.active { background: rgba(76, 175, 80, 0.15); border-color: #4CAF50; }
+  .model-card.selected { border-color: #4a9; background: rgba(74, 153, 153, 0.08); }
+  .model-card.active { background: rgba(74, 153, 153, 0.15); border-color: #4a9; }
   .model-card:disabled { opacity: 0.6; cursor: not-allowed; }
 
   .model-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
   .model-name { font-weight: 700; font-size: 1.1rem; color: #fff; }
-  .active-badge { font-size: 0.65rem; padding: 0.2rem 0.5rem; background: #4CAF50; color: white; border-radius: 4px; font-weight: 600; }
+  .active-badge { font-size: 0.65rem; padding: 0.2rem 0.5rem; background: #4a9; color: white; border-radius: 4px; font-weight: 600; }
   .model-meta { display: flex; gap: 0.75rem; font-size: 0.85rem; color: #aaa; }
-  .model-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--model-color); opacity: 0; transition: opacity 0.2s; }
-  .model-card.selected .model-bar, .model-card.active .model-bar { opacity: 1; }
 
   .model-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; }
   .model-row {
@@ -141,14 +139,14 @@
   .toggle-container input { display: none; }
   .toggle-track { width: 40px; height: 22px; background: #333; border-radius: 11px; position: relative; transition: background 0.2s; }
   .toggle-track::after { content: ''; position: absolute; width: 16px; height: 16px; background: #888; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s, background 0.2s; }
-  .toggle-container input:checked + .toggle-track { background: #9C27B0; }
+  .toggle-container input:checked + .toggle-track { background: #4a9; }
   .toggle-container input:checked + .toggle-track::after { transform: translateX(18px); background: white; }
   .toggle-container input:disabled + .toggle-track { opacity: 0.5; }
   .toggle-label { font-size: 0.95rem; color: #ccc; }
-  .spec-config { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; background: rgba(156, 39, 176, 0.15); border-radius: 6px; font-size: 1rem; }
-  .spec-draft { color: #ce93d8; font-weight: 700; }
+  .spec-config { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; background: rgba(74, 153, 153, 0.15); border-radius: 6px; font-size: 1rem; }
+  .spec-draft { color: #6cb; font-weight: 700; }
   .spec-arrow { color: #888; font-size: 1.1rem; }
-  .spec-target { color: #81c784; font-weight: 700; }
+  .spec-target { color: #4a9; font-weight: 700; }
 
   @media (max-width: 800px) {
     .model-grid { grid-template-columns: 1fr; }

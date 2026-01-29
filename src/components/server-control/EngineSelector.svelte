@@ -67,19 +67,19 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1.25rem;
-    background: #1e1e1e;
-    border: 2px solid #333;
+    background: var(--bg-input);
+    border: 2px solid var(--border-secondary);
     border-radius: 8px;
-    color: #888;
+    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.2s;
   }
 
-  .engine-btn:hover:not(:disabled) { border-color: #555; color: #ccc; }
+  .engine-btn:hover:not(:disabled) { border-color: #555; color: var(--text-secondary); }
   .engine-btn.selected {
     border-color: var(--engine-color);
     color: var(--engine-color);
-    background: color-mix(in srgb, var(--engine-color) 10%, #1e1e1e);
+    background: color-mix(in srgb, var(--engine-color) 10%, var(--bg-input));
   }
   .engine-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .engine-icon { font-size: 1.25rem; }
@@ -102,24 +102,24 @@
     background: transparent;
     border: none;
     border-radius: 6px;
-    color: #666;
+    color: var(--text-disabled);
     cursor: pointer;
     transition: all 0.2s;
     font-size: 0.9rem;
   }
 
-  .backend-toggle-btn:hover:not(:disabled) { background: #252525; color: #aaa; }
+  .backend-toggle-btn:hover:not(:disabled) { background: var(--bg-elevated); color: #aaa; }
 
   .backend-toggle-btn.selected.eigen {
-    background: linear-gradient(135deg, #FF6B00 0%, #FF9500 100%);
-    color: #fff;
+    background: linear-gradient(135deg, var(--engine-eigen) 0%, #FF9500 100%);
+    color: var(--text-primary);
     box-shadow: 0 2px 8px rgba(255, 107, 0, 0.3);
   }
 
   .backend-toggle-btn.selected.socratic {
-    background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%);
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+    background: linear-gradient(135deg, var(--engine-socratic) 0%, #66BB6A 100%);
+    color: var(--text-primary);
+    box-shadow: 0 2px 8px rgba(var(--accent-success-rgb), 0.3);
   }
 
   .backend-toggle-btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -135,9 +135,9 @@
 
   .feature-tag {
     padding: 0.25rem 0.6rem;
-    background: #252525;
+    background: var(--bg-elevated);
     border-radius: 4px;
     font-size: 0.7rem;
-    color: #888;
+    color: var(--text-muted);
   }
 </style>

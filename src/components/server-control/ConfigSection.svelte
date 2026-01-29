@@ -137,7 +137,7 @@
   h2 { margin: 0 0 1rem; font-size: 0.8rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.05em; }
 
   .config-group { margin-bottom: 1.25rem; }
-  .config-group > label, .config-group > .group-label { display: block; font-size: 0.75rem; color: #666; margin-bottom: 0.5rem; text-transform: uppercase; }
+  .config-group > .group-label { display: block; font-size: 0.75rem; color: #666; margin-bottom: 0.5rem; text-transform: uppercase; }
 
   .input-row { display: flex; align-items: center; gap: 0.25rem; }
   .host-input { flex: 1; padding: 0.6rem; background: #252525; border: 1px solid #444; border-radius: 6px; color: #e0e0e0; font-size: 0.85rem; }
