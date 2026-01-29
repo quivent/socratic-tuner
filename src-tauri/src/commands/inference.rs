@@ -3,7 +3,7 @@
 use serde::Serialize;
 use tauri::State;
 
-use crate::mlx::WiredMemoryAnalysis;
+use macos_memory_monitor::{MemoryMonitor, MLProcess};
 use crate::speculative::{SpeculativeConfig, SpeculativeSignals, SpeculativeStats};
 use super::AppState;
 
@@ -34,7 +34,7 @@ pub struct InferenceMemory {
     pub inactive: u64,
     pub compressed: u64,
     // ML process detection
-    pub ml_processes: Vec<crate::mlx::MLProcess>,
+    pub ml_processes: Vec<MLProcess>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -63,7 +63,7 @@ pub fn get_inference_status(state: State<AppState>) -> Result<InferenceStatus, S
     let mlx = state.mlx.lock().map_err(|e| format!("Lock error: {}", e))?;
 
     let mlx_status = mlx.check_status();
-    let mem_stats = mlx.get_memory_stats();
+    let mem_stats = MemoryMonitor::get_stats();
     let backend = mlx.get_backend();
     let spec_settings = mlx.get_speculative_settings();
 
@@ -345,60 +345,8 @@ pub fn set_kl_as_dopamine(state: State<AppState>, enabled: bool) -> Result<(), S
     mlx.set_speculative_config(config)
 }
 
-/// Analyze what's contributing to wired memory
-#[tauri::command]
-pub fn analyze_wired_memory() -> WiredMemoryAnalysis {
-    crate::mlx::MLXManager::analyze_wired_memory()
-}
-
-/// Analyze active memory (non-ML processes)
-#[tauri::command]
-pub fn analyze_active_memory() -> Vec<crate::mlx::WiredContributor> {
-    crate::mlx::MLXManager::analyze_active_memory()
-}
-
-/// Terminate a process by PID
-#[tauri::command]
-pub fn terminate_process(pid: u32) -> Result<String, String> {
-    use std::process::Command;
-
-    // Safety check - don't allow killing system processes
-    if pid <= 1 {
-        return Err("Cannot terminate system processes".to_string());
-    }
-
-    // Get process name first for confirmation
-    let name = Command::new("ps")
-        .args(["-p", &pid.to_string(), "-o", "comm="])
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .unwrap_or_else(|| "unknown".to_string());
-
-    // Don't kill critical processes
-    let protected = ["kernel_task", "launchd", "WindowServer", "loginwindow", "Finder"];
-    if protected.iter().any(|p| name.contains(p)) {
-        return Err(format!("Cannot terminate protected process: {}", name));
-    }
-
-    // Send SIGTERM (graceful)
-    let result = Command::new("kill")
-        .args(["-15", &pid.to_string()])
-        .output();
-
-    match result {
-        Ok(output) => {
-            if output.status.success() {
-                Ok(format!("Terminated {} (PID {})", name, pid))
-            } else {
-                let err = String::from_utf8_lossy(&output.stderr);
-                Err(format!("Failed to terminate: {}", err))
-            }
-        }
-        Err(e) => Err(format!("Failed to execute kill: {}", e))
-    }
-}
+// Memory commands (get_system_memory_stats, analyze_*, terminate_process)
+// are now provided by the macos-memory-monitor plugin
 
 /// Enable or disable memory watchdog auto-kill
 #[tauri::command]

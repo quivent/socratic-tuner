@@ -1,11 +1,17 @@
 //! Training Loop Commands
 //!
 //! Tauri commands for the closed-loop training system that connects
-//! KV cache signals → emergent model → training data collection → LoRA training.
+//! KV cache signals → TensorModel → training data collection → LoRA training.
+//!
+//! The TensorModel provides:
+//! - Fixed-size tensor architecture for GPU-friendly operations
+//! - Concepts and dimensions that emerge from feedback
+//! - Steering vectors for LoRA generation
 
 use crate::mlx::{TrainingResult, ProjectionConfig};
-use crate::training_loop::{TrainingCandidate, TrainingLoopState, TrainingLoopStats};
+use crate::training_loop::{TrainingCandidate, TrainingLoopState, TrainingLoopStats, TrainingMetrics};
 use super::calibrated_benchmark::CalibratedBenchmarkState;
+use log::info;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::State;
@@ -200,8 +206,9 @@ pub async fn training_loop_apply_steering(
 ) -> Result<SteeringApplyResult, String> {
     // Get steering from emergent model
     let steering = {
-        let model = emergent_state.model.lock().map_err(|e| e.to_string())?;
-        model.forward(&prompt)
+        let mut model = emergent_state.model.lock().map_err(|e| e.to_string())?;
+        let token_indices = model.tokenize(&prompt);
+        model.forward(&token_indices)
     };
 
     // Check if we have meaningful steering
@@ -218,7 +225,7 @@ pub async fn training_loop_apply_steering(
     // Save steering to temp file
     let steering_path = "/tmp/emergent_steering.json";
     let steering_json = serde_json::json!({
-        "values": steering.values,
+        "values": steering.values.to_vec(),
         "confidence": steering.confidence,
     });
     std::fs::write(steering_path, serde_json::to_string_pretty(&steering_json).unwrap())
@@ -378,4 +385,87 @@ pub fn training_loop_set_lora_rank(
     loop_.set_lora_rank(rank);
     eprintln!("[Training Loop] LoRA rank set to: {}", rank);
     Ok(())
+}
+
+// ============================================================================
+// Training Metrics Commands (new for TensorModel integration)
+// ============================================================================
+
+/// Get comprehensive training metrics
+#[tauri::command]
+pub fn training_loop_metrics(
+    state: State<TrainingLoopState>,
+    emergent_state: State<crate::commands::emergent::EmergentState>,
+) -> Result<TrainingMetrics, String> {
+    let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    let model = emergent_state.model.lock().map_err(|e| e.to_string())?;
+
+    Ok(loop_.compute_metrics(&model))
+}
+
+/// Save the emergent TensorModel to disk
+#[tauri::command]
+pub fn training_loop_save_model(
+    emergent_state: State<crate::commands::emergent::EmergentState>,
+) -> Result<(), String> {
+    let model = emergent_state.model.lock().map_err(|e| e.to_string())?;
+    model.save(&emergent_state.model_path).map_err(|e| e.to_string())?;
+
+    let stats = model.stats();
+    info!(
+        "[Training Loop] Saved TensorModel: {} concepts, {} dimensions, {} turns",
+        stats.concept_count, stats.dimension_count, stats.turn_count
+    );
+    Ok(())
+}
+
+/// Start a new training session
+#[tauri::command]
+pub fn training_loop_new_session(
+    state: State<TrainingLoopState>,
+) -> Result<String, String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    let session_id = loop_.new_session();
+    info!("[Training Loop] Started new session: {}", session_id);
+    Ok(session_id)
+}
+
+/// Get current session ID
+#[tauri::command]
+pub fn training_loop_session_id(
+    state: State<TrainingLoopState>,
+) -> Result<String, String> {
+    let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    Ok(loop_.session_id().to_string())
+}
+
+/// Get steering vector for a prompt (without updating the model)
+/// This can be used to preview what steering would be applied
+#[tauri::command]
+pub fn training_loop_get_steering(
+    emergent_state: State<crate::commands::emergent::EmergentState>,
+    prompt: String,
+) -> Result<SteeringPreview, String> {
+    let mut model = emergent_state.model.lock().map_err(|e| e.to_string())?;
+
+    let token_indices = model.tokenize(&prompt);
+    let steering = model.forward(&token_indices);
+
+    Ok(SteeringPreview {
+        values: steering.values.to_vec(),
+        confidence: steering.confidence,
+        active_concepts: steering.active_concepts.len(),
+        active_dimensions: steering.active_dimensions.len(),
+        norm: steering.values.iter().map(|x| x * x).sum::<f32>().sqrt(),
+    })
+}
+
+/// Preview of steering vector (without applying)
+#[derive(Debug, Serialize)]
+pub struct SteeringPreview {
+    pub values: Vec<f32>,
+    pub confidence: f32,
+    pub active_concepts: usize,
+    pub active_dimensions: usize,
+    pub norm: f32,
 }

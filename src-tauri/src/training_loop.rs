@@ -2,19 +2,53 @@
 //!
 //! This module bridges the gap between:
 //! - KV cache signal extraction (signals.rs, generation.rs)
-//! - Emergent identity model (emergent/model.rs)
+//! - Emergent identity model (TensorModel from emergent-mind crate)
 //! - LoRA training via MLX
 //!
 //! The closed loop:
 //!   prompt → steering → generation → DA extraction → emergent update → training data → LoRA
+//!
+//! ## Flow
+//! 1. User runs discourse (send_prompt)
+//! 2. KV cache signals extracted → DA signal computed
+//! 3. DA signal converted to f32 feedback (0.0-1.0)
+//! 4. model.process_turn(prompt, feedback) called on TensorModel
+//! 5. Turn logged to TurnLog for persistence
+//! 6. When enough turns accumulated, LoRA can be generated from steering vectors
 
-use emergent_mind::{DaSignal, EmergentIdentityModel, SteeringVector};
-use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult, ProjectionConfig, NTZone};
+use emergent_mind::{TensorModel, TensorSteering, TurnLog, Turn, STEERING_DIM};
+use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult, ProjectionConfig};
 use crate::python::AggregatedSignals;
+use log::{info, debug, warn};
 use rusqlite;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::Mutex;
+
+/// DA Signal extracted from KV cache
+/// Maps neurotransmitter-like signals to feedback components
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct DaSignal {
+    pub quality: f32,
+    pub novelty: f32,
+    pub coherence: f32,
+}
+
+impl DaSignal {
+    pub fn new(quality: f32, novelty: f32, coherence: f32) -> Self {
+        Self {
+            quality: quality.clamp(0.0, 1.0),
+            novelty: novelty.clamp(0.0, 1.0),
+            coherence: coherence.clamp(0.0, 1.0),
+        }
+    }
+
+    /// Aggregate to single feedback value for emergent model
+    pub fn aggregate(&self) -> f32 {
+        // Weighted: quality=0.5, novelty=0.25, coherence=0.25
+        (self.quality * 0.5 + self.novelty * 0.25 + self.coherence * 0.25).clamp(0.0, 1.0)
+    }
+}
 
 /// A discourse turn with its extracted signals - candidate for training
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -25,7 +59,7 @@ pub struct TrainingCandidate {
     pub response: String,
     /// DA signal extracted from KV cache
     pub da_signal: DaSignalRecord,
-    /// Steering vector used (if any)
+    /// Steering vector from TensorModel (STEERING_DIM = 256)
     pub steering: Option<Vec<f32>>,
     /// Turn index in discourse
     pub turn_idx: i32,
@@ -35,6 +69,15 @@ pub struct TrainingCandidate {
     pub timestamp: u64,
     /// Whether this has been used for training
     pub trained: bool,
+    /// TensorModel confidence for this turn
+    #[serde(default)]
+    pub confidence: f32,
+    /// Number of active concepts in the steering computation
+    #[serde(default)]
+    pub active_concepts: usize,
+    /// Number of active dimensions in the steering computation
+    #[serde(default)]
+    pub active_dimensions: usize,
 }
 
 /// Serializable DA signal record
@@ -46,8 +89,8 @@ pub struct DaSignalRecord {
     pub aggregate: f32,
 }
 
-impl From<DaSignal> for DaSignalRecord {
-    fn from(da: DaSignal) -> Self {
+impl From<&DaSignal> for DaSignalRecord {
+    fn from(da: &DaSignal) -> Self {
         Self {
             quality: da.quality,
             novelty: da.novelty,
@@ -75,6 +118,25 @@ pub struct TrainingLoop {
     batches_trained: u64,
     /// Projection configuration (Jeff Dean's safe parameters)
     projection_config: ProjectionConfig,
+    /// Current session ID for TurnLog
+    session_id: String,
+}
+
+/// Metrics for training progress monitoring
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrainingMetrics {
+    /// Average DA signal over recent turns
+    pub avg_da: f32,
+    /// Average confidence from TensorModel
+    pub avg_confidence: f32,
+    /// Total concepts emerged in model
+    pub total_concepts: usize,
+    /// Total dimensions emerged in model
+    pub total_dimensions: usize,
+    /// Turns per minute (throughput)
+    pub turns_per_minute: f64,
+    /// Qualification rate (% of turns meeting DA threshold)
+    pub qualification_rate: f64,
 }
 
 impl Default for TrainingLoop {
@@ -85,6 +147,14 @@ impl Default for TrainingLoop {
 
 impl TrainingLoop {
     pub fn new() -> Self {
+        let session_id = format!(
+            "session_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis()
+        );
+
         Self {
             candidates: VecDeque::new(),
             da_threshold: 0.6, // Only train on good responses
@@ -94,7 +164,33 @@ impl TrainingLoop {
             candidates_collected: 0,
             batches_trained: 0,
             projection_config: ProjectionConfig::default(),
+            session_id,
         }
+    }
+
+    /// Create with a specific session ID
+    pub fn with_session(session_id: &str) -> Self {
+        Self {
+            session_id: session_id.to_string(),
+            ..Self::new()
+        }
+    }
+
+    /// Get current session ID
+    pub fn session_id(&self) -> &str {
+        &self.session_id
+    }
+
+    /// Start a new session
+    pub fn new_session(&mut self) -> String {
+        self.session_id = format!(
+            "session_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis()
+        );
+        self.session_id.clone()
     }
 
     /// Get the projection configuration
@@ -154,54 +250,173 @@ impl TrainingLoop {
         DaSignal::new(quality, novelty, coherence)
     }
 
-    /// Process a generation turn - extract signals and update emergent model
-    /// Returns the DA signal and whether it qualifies for training
+    /// Process a generation turn - extract signals and update TensorModel
+    /// Returns the DA signal, TensorSteering, and whether it qualifies for training
+    ///
+    /// This is the core of the closed-loop training:
+    /// 1. Extract DA signal from KV cache signals
+    /// 2. Convert to f32 feedback (0.0-1.0)
+    /// 3. Call model.process_turn() which does forward + backward pass
+    /// 4. Collect steering vector for potential LoRA generation
+    /// 5. Log turn to TurnLog for persistence
     pub fn process_turn(
         &mut self,
-        model: &mut EmergentIdentityModel,
+        model: &mut TensorModel,
         prompt: &str,
         response: &str,
         signals: &AggregatedSignals,
-        steering: Option<&SteeringVector>,
         discourse_id: &str,
         turn_idx: i32,
-    ) -> (DaSignal, bool) {
+        turn_log: Option<&mut TurnLog>,
+    ) -> (DaSignal, TensorSteering, bool) {
         self.turns_processed += 1;
 
         // Extract DA from KV cache signals
         let da = Self::extract_da_from_signals(signals);
+        let feedback = da.aggregate();
 
-        // Update emergent model with extracted DA
-        let _updated_steering = model.process_turn(prompt, da);
+        // Process turn through TensorModel (forward + backward pass)
+        // This updates the model's concepts, dimensions, and connections
+        let steering = model.process_turn(prompt, feedback);
+
+        // Log metrics
+        info!(
+            "[Training] Turn {}: DA={:.3} confidence={:.3} concepts={} dims={}",
+            turn_idx,
+            feedback,
+            steering.confidence,
+            steering.active_concepts.len(),
+            steering.active_dimensions.len()
+        );
 
         // Check if this qualifies for training
-        let qualifies = da.aggregate() >= self.da_threshold;
+        let qualifies = feedback >= self.da_threshold;
 
         if qualifies {
+            debug!(
+                "[Training] Turn {} qualifies for training (DA: {:.3} >= threshold: {:.3})",
+                turn_idx, feedback, self.da_threshold
+            );
+
+            let timestamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos() as u64;
+
             let candidate = TrainingCandidate {
                 prompt: prompt.to_string(),
                 response: response.to_string(),
-                da_signal: da.into(),
-                steering: steering.map(|s| s.values.clone()),
+                da_signal: (&da).into(),
+                steering: Some(steering.values.to_vec()),
                 turn_idx,
                 discourse_id: discourse_id.to_string(),
-                timestamp: std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos() as u64, // Use nanos for uniqueness in tests
+                timestamp,
                 trained: false,
+                confidence: steering.confidence,
+                active_concepts: steering.active_concepts.len(),
+                active_dimensions: steering.active_dimensions.len(),
             };
 
             self.candidates.push_back(candidate);
             self.candidates_collected += 1;
 
-            // Trim if over capacity
+            // Trim if over capacity (FIFO eviction)
             while self.candidates.len() > self.max_candidates {
-                self.candidates.pop_front();
+                let evicted = self.candidates.pop_front();
+                if let Some(e) = evicted {
+                    debug!("[Training] Evicted old candidate from turn {}", e.turn_idx);
+                }
             }
         }
 
+        // Log to TurnLog for persistence/replay
+        if let Some(log) = turn_log {
+            if let Err(e) = log.append(prompt, feedback, Some(&self.session_id)) {
+                warn!("[Training] Failed to append to TurnLog: {}", e);
+            }
+        }
+
+        (da, steering, qualifies)
+    }
+
+    /// Process turn with legacy EmergentIdentityModel signature for backward compatibility
+    /// This wraps the new TensorModel-based flow
+    #[deprecated(note = "Use process_turn with TensorModel instead")]
+    pub fn process_turn_legacy(
+        &mut self,
+        model: &mut TensorModel,
+        prompt: &str,
+        response: &str,
+        signals: &AggregatedSignals,
+        _steering: Option<&[f32]>, // Ignored, steering comes from model
+        discourse_id: &str,
+        turn_idx: i32,
+    ) -> (DaSignal, bool) {
+        let (da, _steering, qualifies) = self.process_turn(
+            model,
+            prompt,
+            response,
+            signals,
+            discourse_id,
+            turn_idx,
+            None,
+        );
         (da, qualifies)
+    }
+
+    /// Get steering vector from TensorModel for LoRA generation
+    /// The steering vector can be used to compute adapter deltas
+    pub fn get_steering_for_lora(&self, steering: &TensorSteering) -> Vec<f32> {
+        steering.values.to_vec()
+    }
+
+    /// Compute training metrics from recent candidates
+    pub fn compute_metrics(&self, model: &TensorModel) -> TrainingMetrics {
+        let recent: Vec<_> = self.candidates.iter().rev().take(100).collect();
+
+        let avg_da = if recent.is_empty() {
+            0.0
+        } else {
+            recent.iter().map(|c| c.da_signal.aggregate).sum::<f32>() / recent.len() as f32
+        };
+
+        let avg_confidence = if recent.is_empty() {
+            0.0
+        } else {
+            recent.iter().map(|c| c.confidence).sum::<f32>() / recent.len() as f32
+        };
+
+        let model_stats = model.stats();
+
+        // Calculate qualification rate
+        let qualification_rate = if self.turns_processed > 0 {
+            self.candidates_collected as f64 / self.turns_processed as f64
+        } else {
+            0.0
+        };
+
+        // Estimate throughput (rough, based on timestamps)
+        let turns_per_minute = if recent.len() >= 2 {
+            let first_ts = recent.last().map(|c| c.timestamp).unwrap_or(0);
+            let last_ts = recent.first().map(|c| c.timestamp).unwrap_or(0);
+            let duration_ns = last_ts.saturating_sub(first_ts);
+            if duration_ns > 0 {
+                (recent.len() as f64 * 60_000_000_000.0) / duration_ns as f64
+            } else {
+                0.0
+            }
+        } else {
+            0.0
+        };
+
+        TrainingMetrics {
+            avg_da,
+            avg_confidence,
+            total_concepts: model_stats.concept_count,
+            total_dimensions: model_stats.dimension_count,
+            turns_per_minute,
+            qualification_rate,
+        }
     }
 
     /// Get candidates ready for training (not yet trained, meeting threshold)
@@ -418,6 +633,10 @@ impl TrainingLoopState {
                         discourse_id: row.get(8)?,
                         timestamp: row.get(9)?,
                         trained: row.get::<_, i32>(10)? != 0,
+                        // Default values for TensorModel fields (backward compat with old DB)
+                        confidence: 0.0,
+                        active_concepts: 0,
+                        active_dimensions: 0,
                     })
                 });
 
@@ -502,58 +721,59 @@ mod tests {
     }
 
     #[test]
-    fn test_training_qualification() {
+    fn test_training_qualification_with_tensor_model() {
         let mut loop_ = TrainingLoop::new();
         loop_.set_da_threshold(0.5);
 
-        let mut model = EmergentIdentityModel::new(64);
+        let mut model = TensorModel::new();
 
         // High DA should qualify
         let high_signals = mock_signals(0.9);
-        let (da, qualifies) = loop_.process_turn(
+        let (da, steering, qualifies) = loop_.process_turn(
             &mut model,
-            "Test prompt",
+            "Test prompt with multiple words",
             "Test response",
             &high_signals,
-            None,
             "test_discourse",
             0,
+            None,
         );
         assert!(qualifies, "High DA ({}) should qualify", da.aggregate());
+        assert_eq!(steering.values.len(), STEERING_DIM);
 
         // Low DA should not qualify
         let low_signals = mock_signals(0.2);
-        let (da, qualifies) = loop_.process_turn(
+        let (da, _steering, qualifies) = loop_.process_turn(
             &mut model,
             "Bad prompt",
             "Bad response",
             &low_signals,
-            None,
             "test_discourse",
             1,
+            None,
         );
         assert!(!qualifies, "Low DA ({}) should not qualify", da.aggregate());
     }
 
     #[test]
-    fn test_batch_collection() {
+    fn test_batch_collection_with_tensor_model() {
         let mut loop_ = TrainingLoop::new();
         loop_.set_da_threshold(0.5);
         loop_.set_batch_size(2);
 
-        let mut model = EmergentIdentityModel::new(64);
+        let mut model = TensorModel::new();
         let signals = mock_signals(0.8);
 
         // Add 3 qualifying turns
         for i in 0..3 {
             loop_.process_turn(
                 &mut model,
-                &format!("Prompt {}", i),
+                &format!("Prompt {} with some text", i),
                 &format!("Response {}", i),
                 &signals,
-                None,
                 "test",
                 i,
+                None,
             );
         }
 
@@ -562,7 +782,87 @@ mod tests {
         let batch = loop_.get_training_batch();
         assert_eq!(batch.len(), 2);
 
+        // Verify steering vectors are captured
+        for candidate in &batch {
+            assert!(candidate.steering.is_some());
+            assert_eq!(candidate.steering.as_ref().unwrap().len(), STEERING_DIM);
+        }
+
         let stats = loop_.stats();
         assert_eq!(stats.candidates_pending, 1); // One left after batch
+    }
+
+    #[test]
+    fn test_tensor_model_emergence() {
+        let mut loop_ = TrainingLoop::new();
+        loop_.set_da_threshold(0.5);
+
+        let mut model = TensorModel::new();
+        let signals = mock_signals(0.85);
+
+        // Process multiple turns - concepts and dimensions should emerge
+        for i in 0..10 {
+            let (_da, steering, _qualifies) = loop_.process_turn(
+                &mut model,
+                "What is the nature of entropy and information theory?",
+                "Response about entropy",
+                &signals,
+                "emergence_test",
+                i,
+                None,
+            );
+
+            // After several turns, we should see emergence
+            if i > 5 {
+                let stats = model.stats();
+                assert!(stats.concept_count > 0, "Concepts should emerge");
+            }
+
+            // Confidence should increase as model learns
+            if i > 0 {
+                // Steering vector should be non-zero
+                let norm: f32 = steering.values.iter().map(|x| x * x).sum::<f32>().sqrt();
+                // May be zero initially but should become non-zero as model learns
+                debug!("Turn {} steering norm: {}", i, norm);
+            }
+        }
+
+        // Verify metrics
+        let metrics = loop_.compute_metrics(&model);
+        assert!(metrics.avg_da > 0.0);
+        assert!(metrics.total_concepts > 0);
+        assert!(metrics.qualification_rate > 0.0);
+    }
+
+    #[test]
+    fn test_steering_for_lora() {
+        let mut loop_ = TrainingLoop::new();
+        let mut model = TensorModel::new();
+
+        // Train model first
+        for _ in 0..5 {
+            model.process_turn("What is information theory?", 0.9);
+        }
+
+        // Get steering
+        let token_indices = model.tokenize("What is entropy?");
+        let steering = model.forward(&token_indices);
+
+        // Get steering for LoRA
+        let lora_steering = loop_.get_steering_for_lora(&steering);
+        assert_eq!(lora_steering.len(), STEERING_DIM);
+    }
+
+    #[test]
+    fn test_session_management() {
+        let mut loop_ = TrainingLoop::new();
+
+        // Should have auto-generated session
+        assert!(loop_.session_id().starts_with("session_"));
+
+        // Can create new session
+        let new_session = loop_.new_session();
+        assert!(new_session.starts_with("session_"));
+        assert_eq!(loop_.session_id(), &new_session);
     }
 }

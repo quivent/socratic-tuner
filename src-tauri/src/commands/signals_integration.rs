@@ -5,6 +5,7 @@
 
 use tauri::State;
 use crate::commands::{AppState, GenerationResponse};
+use crate::commands::generation::EmergentTurnData;
 use crate::db::{TurnData, TurnSignals};
 use crate::python::{LayerDistribution, AggregatedSignals, generate_mock_signals, generate_mock_layer_distribution};
 use crate::signals::{extract_kv_cache_from_mlx, compute_layer_signals, compute_zone_signals, zone_to_neurotransmitter, normalize_signal};
@@ -249,6 +250,14 @@ pub async fn send_prompt_real(
         token_signals,
         deltas,
         trajectory_score,
+        // Default emergent data for real signal path (TensorModel not integrated here)
+        emergent: EmergentTurnData {
+            da_aggregate: 0.5,
+            qualifies_for_training: false,
+            confidence: 0.0,
+            active_concepts: 0,
+            active_dimensions: 0,
+        },
     })
 }
 
@@ -337,5 +346,13 @@ async fn send_prompt_mock_impl(
         token_signals,
         deltas,
         trajectory_score,
+        // Default emergent data for mock path (TensorModel not integrated here)
+        emergent: EmergentTurnData {
+            da_aggregate: 0.5,
+            qualifies_for_training: false,
+            confidence: 0.0,
+            active_concepts: 0,
+            active_dimensions: 0,
+        },
     })
 }

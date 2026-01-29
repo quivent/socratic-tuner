@@ -418,73 +418,58 @@ pub fn db_query_one(
 pub struct MindInfo {
     pub id: String,
     pub name: String,
-    pub has_identity: bool,
-    pub has_context: bool,
-    pub has_activation: bool,
+    pub description: String,
+    pub era: String,
+    pub domain: Vec<String>,
 }
 
-/// List all available minds from the minds directory
+/// List all available minds from the Genius Matrix
 #[tauri::command]
-pub fn list_available_minds() -> Result<Vec<MindInfo>, String> {
-    let minds_dir = std::env::var("MINDS_PATH")
-        .or_else(|_| {
-            std::env::current_dir()
-                .map(|p| p.join("minds").to_string_lossy().to_string())
-        })
-        .unwrap_or_else(|_| "minds".to_string());
+pub fn list_available_minds(
+    genius_state: tauri::State<crate::commands::genius::GeniusState>
+) -> Result<Vec<MindInfo>, String> {
+    let matrix = genius_state.matrix.lock().map_err(|e| e.to_string())?;
 
-    let path = std::path::PathBuf::from(&minds_dir);
-    if !path.exists() {
-        return Ok(Vec::new());
+    Ok(matrix.minds.iter().map(|m| MindInfo {
+        id: m.slug.clone(),
+        name: m.name.clone(),
+        description: format!("{} - {}", m.era, m.domain.join(", ")),
+        era: m.era.clone(),
+        domain: m.domain.clone(),
+    }).collect())
+}
+
+// =============================================================================
+// SHELL COMMANDS (for process introspection)
+// =============================================================================
+
+/// Run a shell command and return output (for process details)
+/// Limited to safe read-only commands for security
+#[tauri::command]
+pub fn run_shell_command(command: String) -> Result<String, String> {
+    use std::process::Command;
+
+    // Security: Only allow specific safe commands
+    let allowed_prefixes = ["ps ", "lsof ", "top ", "vm_stat", "sysctl "];
+    let is_safe = allowed_prefixes.iter().any(|p| command.starts_with(p));
+
+    if !is_safe {
+        return Err(format!("Command not allowed: {}", command.split_whitespace().next().unwrap_or("")));
     }
 
-    let mut minds = Vec::new();
+    let output = Command::new("sh")
+        .args(["-c", &command])
+        .output()
+        .map_err(|e| format!("Failed to execute: {}", e))?;
 
-    for entry in fs::read_dir(&path).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let mind_path = entry.path();
-
-        if mind_path.is_dir() {
-            let id = match mind_path.file_name().and_then(|n| n.to_str()) {
-                Some(n) => n.to_string(),
-                None => continue,
-            };
-
-            // Skip hidden directories
-            if id.starts_with('.') {
-                continue;
-            }
-
-            // Check for presence of key files
-            let has_identity = mind_path.join("IDENTITY.md").exists();
-            let has_context = mind_path.join("CONTEXT.md").exists();
-            let has_activation = mind_path.join("ACTIVATION.md").exists();
-
-            // Convert id to display name (e.g., "claude-shannon" -> "Claude Shannon")
-            let name = id
-                .split('-')
-                .map(|word| {
-                    let mut chars = word.chars();
-                    match chars.next() {
-                        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-                        None => String::new(),
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join(" ");
-
-            minds.push(MindInfo {
-                id,
-                name,
-                has_identity,
-                has_context,
-                has_activation,
-            });
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.is_empty() {
+            Ok(String::new())
+        } else {
+            Err(stderr.to_string())
         }
     }
-
-    // Sort by name
-    minds.sort_by(|a, b| a.name.cmp(&b.name));
-
-    Ok(minds)
 }

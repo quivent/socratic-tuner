@@ -1,10 +1,14 @@
 //! Generation commands - send_prompt and signal processing
 //!
-//! This module now integrates with the training loop to automatically:
-//! 1. Extract DA signals from KV cache after generation
-//! 2. Update the emergent identity model with extracted DA
-//! 3. Collect high-DA turns as training candidates
+//! This module integrates with the training loop for end-to-end training:
+//! 1. Generate response from LLM
+//! 2. Extract DA signals from KV cache signals
+//! 3. Convert DA to f32 feedback (0.0-1.0)
+//! 4. Call TensorModel.process_turn() with feedback
+//! 5. Collect steering vectors for LoRA generation
+//! 6. Log turn to TurnLog for persistence/replay
 
+use log::{info, debug};
 use serde::Serialize;
 use tauri::State;
 
@@ -30,6 +34,23 @@ pub struct GenerationResponse {
     pub token_signals: Vec<NeurotransmitterSignals>,
     pub deltas: crate::signal_tracker::SignalDeltas,
     pub trajectory_score: f64,
+    /// Emergent model data (from TensorModel)
+    pub emergent: EmergentTurnData,
+}
+
+/// Emergent model data from a turn
+#[derive(Debug, Clone, Serialize)]
+pub struct EmergentTurnData {
+    /// DA signal aggregate (0.0-1.0)
+    pub da_aggregate: f32,
+    /// Whether this turn qualifies for training
+    pub qualifies_for_training: bool,
+    /// TensorModel steering confidence
+    pub confidence: f32,
+    /// Number of active concepts in steering computation
+    pub active_concepts: usize,
+    /// Number of active dimensions in steering computation
+    pub active_dimensions: usize,
 }
 
 #[tauri::command]
@@ -133,26 +154,48 @@ pub async fn send_prompt(
     };
 
     // === CLOSED LOOP INTEGRATION ===
-    // Feed extracted signals to emergent model and collect training candidates
-    let (da_signal, qualifies_for_training) = {
+    // Feed extracted signals to TensorModel and collect training candidates
+    // This is the core training loop integration:
+    // 1. DA signals → f32 feedback
+    // 2. TensorModel.process_turn() for forward+backward pass
+    // 3. Steering vector collected for LoRA generation
+    // 4. Turn logged to TurnLog for persistence
+    let (da_signal, steering, qualifies_for_training) = {
         let mut training_loop = training_state.loop_.lock().map_err(|e| e.to_string())?;
         let mut emergent_model = emergent_state.model.lock().map_err(|e| e.to_string())?;
+        let mut turn_log = emergent_state.turn_log.lock().map_err(|e| e.to_string())?;
 
         training_loop.process_turn(
             &mut emergent_model,
             &prompt,
             &response_text,
             &aggregated,
-            None, // Steering will come from emergent model in future
             &discourse_id,
             turn_idx,
+            Some(&mut turn_log),
         )
     };
 
-    // Log training qualification (will be visible in Tauri console)
+    // Build emergent data for response
+    let emergent_data = EmergentTurnData {
+        da_aggregate: da_signal.aggregate(),
+        qualifies_for_training,
+        confidence: steering.confidence,
+        active_concepts: steering.active_concepts.len(),
+        active_dimensions: steering.active_dimensions.len(),
+    };
+
+    // Log training qualification
     if qualifies_for_training {
-        eprintln!(
-            "[Training Loop] Turn {} qualifies for training (DA: {:.3})",
+        info!(
+            "[Training Loop] Turn {} qualifies for training (DA: {:.3}, confidence: {:.3})",
+            turn_idx,
+            da_signal.aggregate(),
+            steering.confidence
+        );
+    } else {
+        debug!(
+            "[Training Loop] Turn {} below threshold (DA: {:.3})",
             turn_idx,
             da_signal.aggregate()
         );
@@ -211,5 +254,6 @@ pub async fn send_prompt(
         token_signals,
         deltas,
         trajectory_score,
+        emergent: emergent_data,
     })
 }
