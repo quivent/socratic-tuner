@@ -12,6 +12,7 @@ pub mod commands;
 pub mod db;
 // emergent module extracted to external crate: emergent-mind
 pub mod generation;
+pub mod genius_matrix;
 pub mod kv_cache;
 pub mod memory;
 pub mod minds;
@@ -38,6 +39,7 @@ use python::PythonManager;
 use signal_tracker::SignalTracker;
 use training_loop::TrainingLoopState;
 use std::sync::Mutex;
+use tauri::Manager;
 
 /// Create and configure the Tauri application
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -106,6 +108,10 @@ pub fn run() {
     // For outcomes with more than 2 classes (e.g., grade A/B/C/D/F)
     let multiclass_benchmark_state = MultiClassBenchmarkState::new();
 
+    // Initialize genius matrix state (64 minds × 64 dimensions)
+    // Pre-built semantic index of famous minds
+    let genius_state = commands::genius::GeniusState::new();
+
     // Create shared state
     let state = AppState {
         db: Mutex::new(db),
@@ -116,6 +122,12 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            // Focus the main window when a second instance is launched
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_focus();
+            }
+        }))
         .manage(state)
         .manage(kv_cache_state)
         .manage(competition_state)
@@ -125,6 +137,7 @@ pub fn run() {
         .manage(repository_benchmark_state)
         .manage(calibrated_benchmark_state)
         .manage(multiclass_benchmark_state)
+        .manage(genius_state)
         .invoke_handler(tauri::generate_handler![
             // Experiment commands
             commands::get_experiment_definitions,
@@ -164,9 +177,15 @@ pub fn run() {
             commands::set_speculative_settings,
             commands::start_inference_server_with_options,
             commands::get_available_backends,
-            commands::analyze_wired_memory,
-            commands::analyze_active_memory,
-            commands::terminate_process,
+            // Memory commands from macos-memory-monitor package
+            macos_memory_monitor::tauri_commands::get_system_memory_stats,
+            macos_memory_monitor::tauri_commands::analyze_wired_memory,
+            macos_memory_monitor::tauri_commands::analyze_active_memory,
+            macos_memory_monitor::tauri_commands::analyze_ml_memory,
+            macos_memory_monitor::tauri_commands::analyze_compressed_memory,
+            macos_memory_monitor::tauri_commands::analyze_reclaimable_memory,
+            macos_memory_monitor::tauri_commands::analyze_free_memory,
+            macos_memory_monitor::tauri_commands::terminate_process,
             commands::set_watchdog_enabled,
             commands::get_watchdog_status,
             // Speculative decoding commands
@@ -226,25 +245,45 @@ pub fn run() {
             commands::competition_best,
             commands::competition_clear,
             commands::competition_status,
-            // Emergent identity model commands
+            // Emergent identity model commands (TensorModel-based)
             commands::emergent_steer,
             commands::emergent_turn,
             commands::emergent_turn_binary,
             commands::emergent_turn_rated,
             commands::emergent_stats,
+            commands::get_emergent_tensor_stats,
             commands::emergent_save,
             commands::emergent_replay,
             commands::emergent_reset,
-            commands::emergent_prune,
-            commands::emergent_orthogonalize,
+            commands::emergent_seed,
             commands::emergent_set_learning_rate,
-            commands::emergent_set_exploration_rate,
+            commands::emergent_set_temperature,
             commands::emergent_new_session,
             commands::emergent_session_id,
             commands::emergent_list_sessions,
             commands::emergent_turn_count,
             commands::emergent_list_concepts,
             commands::emergent_list_dimensions,
+            commands::emergent_get_hyperparameters,
+            commands::emergent_vocab_info,
+            commands::emergent_forward_tokens,
+            commands::emergent_get_concept_embeddings,
+            commands::emergent_get_dimension_vectors,
+            commands::emergent_get_connection_weights,
+            commands::emergent_get_steering_vector,
+            // Genius Matrix commands (64 minds × 64 dimensions semantic index)
+            commands::genius_stats,
+            commands::genius_get_dimensions,
+            commands::genius_get_minds,
+            commands::genius_get_matrix,
+            commands::genius_query,
+            commands::genius_query_vector,
+            commands::genius_get_mind,
+            commands::genius_update_mind,
+            commands::genius_update_dimension,
+            commands::genius_get_matrix_transposed,
+            commands::genius_get_categories,
+            commands::genius_get_emergent_state,
             // Training loop commands (closed-loop DA → training)
             commands::training_loop_stats,
             commands::training_loop_set_threshold,
@@ -266,8 +305,16 @@ pub fn run() {
             commands::training_loop_set_learning_rate,
             commands::training_loop_set_zone_scaling,
             commands::training_loop_set_lora_rank,
+            // Training loop metrics commands (TensorModel integration)
+            commands::training_loop_metrics,
+            commands::training_loop_save_model,
+            commands::training_loop_new_session,
+            commands::training_loop_session_id,
+            commands::training_loop_get_steering,
             // Minds commands
             commands::list_available_minds,
+            // Shell commands (for process introspection)
+            commands::run_shell_command,
             // Metacognition commands
             commands::metacog_evaluate,
             commands::metacog_evaluate_batch,

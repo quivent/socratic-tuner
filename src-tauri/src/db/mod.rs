@@ -840,6 +840,230 @@ impl Database {
         Ok(id)
     }
 
+    // === Mind Categories ===
+
+    /// Get all mind categories ordered by sort_order
+    pub fn get_mind_categories(&self) -> Result<Vec<MindCategory>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, color, sort_order FROM mind_categories ORDER BY sort_order",
+        )?;
+
+        let categories = stmt
+            .query_map([], |row| {
+                Ok(MindCategory {
+                    id: row.get(0)?,
+                    name: row.get(1)?,
+                    color: row.get(2)?,
+                    sort_order: row.get(3)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(categories)
+    }
+
+    /// Get mind_slug → category_id mapping
+    pub fn get_mind_category_map(&self) -> Result<std::collections::HashMap<String, String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT mind_slug, category_id FROM mind_category_assignments",
+        )?;
+
+        let map = stmt
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<Result<std::collections::HashMap<String, String>>>()?;
+
+        Ok(map)
+    }
+
+    /// Get all sub-specialties for a given category
+    pub fn get_sub_specialties(&self, category_id: &str) -> Result<Vec<MindSubSpecialty>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, category_id, name, description, sort_order
+             FROM mind_sub_specialties WHERE category_id = ?1 ORDER BY sort_order",
+        )?;
+
+        let specs = stmt
+            .query_map([category_id], |row| {
+                Ok(MindSubSpecialty {
+                    id: row.get(0)?,
+                    category_id: row.get(1)?,
+                    name: row.get(2)?,
+                    description: row.get(3)?,
+                    sort_order: row.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(specs)
+    }
+
+    /// Get all sub-specialties across all categories
+    pub fn get_all_sub_specialties(&self) -> Result<Vec<MindSubSpecialty>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, category_id, name, description, sort_order
+             FROM mind_sub_specialties ORDER BY category_id, sort_order",
+        )?;
+
+        let specs = stmt
+            .query_map([], |row| {
+                Ok(MindSubSpecialty {
+                    id: row.get(0)?,
+                    category_id: row.get(1)?,
+                    name: row.get(2)?,
+                    description: row.get(3)?,
+                    sort_order: row.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(specs)
+    }
+
+    /// Get all specialty scores for all minds
+    pub fn get_all_specialty_scores(&self) -> Result<Vec<MindSpecialtyScore>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT mind_slug, specialty_id, score FROM mind_specialty_scores",
+        )?;
+
+        let scores = stmt
+            .query_map([], |row| {
+                Ok(MindSpecialtyScore {
+                    mind_slug: row.get(0)?,
+                    specialty_id: row.get(1)?,
+                    score: row.get(2)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(scores)
+    }
+
+    // ========================================================================
+    // Strange Loops: Emergent Identity (The 65th Mind)
+    // ========================================================================
+
+    /// Get the emergent identity state (singleton)
+    pub fn get_emergent_identity(&self) -> Result<EmergentIdentity> {
+        self.conn.query_row(
+            "SELECT training_progress, total_sessions, active_dimensions, novel_dimensions,
+                    cross_talk_score, last_updated, created_at
+             FROM emergent_identity WHERE id = 1",
+            [],
+            |row| {
+                Ok(EmergentIdentity {
+                    training_progress: row.get(0)?,
+                    total_sessions: row.get(1)?,
+                    active_dimensions: row.get(2)?,
+                    novel_dimensions: row.get(3)?,
+                    cross_talk_score: row.get(4)?,
+                    last_updated: row.get(5)?,
+                    created_at: row.get(6)?,
+                })
+            },
+        )
+    }
+
+    /// Get emergent specialty scores
+    pub fn get_emergent_specialty_scores(&self) -> Result<Vec<EmergentSpecialtyScore>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT specialty_id, score, delta, is_novel, first_emerged_at, last_updated
+             FROM emergent_specialty_scores ORDER BY score DESC",
+        )?;
+
+        let scores = stmt
+            .query_map([], |row| {
+                Ok(EmergentSpecialtyScore {
+                    specialty_id: row.get(0)?,
+                    score: row.get(1)?,
+                    delta: row.get(2)?,
+                    is_novel: row.get::<_, i32>(3)? == 1,
+                    first_emerged_at: row.get(4)?,
+                    last_updated: row.get(5)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(scores)
+    }
+
+    /// Get emergent dimensional state
+    pub fn get_emergent_dimensional_state(&self) -> Result<Vec<EmergentDimensionalState>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT dimension_id, activation, expected_activation, is_surprising, last_updated
+             FROM emergent_dimensional_state ORDER BY activation DESC",
+        )?;
+
+        let dims = stmt
+            .query_map([], |row| {
+                Ok(EmergentDimensionalState {
+                    dimension_id: row.get(0)?,
+                    activation: row.get(1)?,
+                    expected_activation: row.get(2)?,
+                    is_surprising: row.get::<_, i32>(3)? == 1,
+                    last_updated: row.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(dims)
+    }
+
+    /// Get frontier zones (high-variance specialties)
+    pub fn get_emergent_frontier_zones(&self) -> Result<Vec<EmergentFrontierZone>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT specialty_id, variance, is_frontier, last_calculated
+             FROM emergent_frontier_zones WHERE is_frontier = 1 ORDER BY variance DESC",
+        )?;
+
+        let zones = stmt
+            .query_map([], |row| {
+                Ok(EmergentFrontierZone {
+                    specialty_id: row.get(0)?,
+                    variance: row.get(1)?,
+                    is_frontier: row.get::<_, i32>(2)? == 1,
+                    last_calculated: row.get(3)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(zones)
+    }
+
+    /// Get settled knowledge (low-variance specialties)
+    pub fn get_settled_knowledge(&self) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT s.name FROM emergent_frontier_zones f
+             JOIN mind_sub_specialties s ON s.id = f.specialty_id
+             WHERE f.is_frontier = 0 AND f.variance < 0.15
+             ORDER BY f.variance ASC LIMIT 10",
+        )?;
+
+        let names = stmt
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<Vec<String>>>()?;
+
+        Ok(names)
+    }
+
+    /// Get complete emergent state for Strange Loops UI
+    pub fn get_emergent_state(&self) -> Result<EmergentState> {
+        let identity = self.get_emergent_identity()?;
+        let specialties = self.get_emergent_specialty_scores().unwrap_or_default();
+        let dimensions = self.get_emergent_dimensional_state().unwrap_or_default();
+        let frontier_zones = self.get_emergent_frontier_zones().unwrap_or_default();
+        let settled_knowledge = self.get_settled_knowledge().unwrap_or_default();
+
+        Ok(EmergentState {
+            identity,
+            specialties,
+            dimensions,
+            frontier_zones,
+            settled_knowledge,
+        })
+    }
+
     /// Get routing history for learning, ordered by most recent
     pub fn get_routing_history(&self, limit: usize) -> Result<Vec<RoutingRecord>> {
         let mut stmt = self.conn.prepare(

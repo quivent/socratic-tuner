@@ -131,3 +131,97 @@ pub struct RoutingRecord {
     pub user_rating: Option<i32>,
     pub created_at: DateTime<Utc>,
 }
+
+/// Mind category for grouping minds in the UI
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MindCategory {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    pub sort_order: i32,
+}
+
+/// Sub-specialty within a category
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MindSubSpecialty {
+    pub id: String,
+    pub category_id: String,
+    pub name: String,
+    pub description: String,
+    pub sort_order: i32,
+}
+
+/// Score for a mind on a sub-specialty
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MindSpecialtyScore {
+    pub mind_slug: String,
+    pub specialty_id: String,
+    pub score: f64,
+}
+
+// ============================================================================
+// Strange Loops: Emergent Identity (The 65th Mind)
+// ============================================================================
+
+/// The 65th Mind - emergent identity state
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmergentIdentity {
+    pub training_progress: f64,
+    pub total_sessions: i32,
+    pub active_dimensions: i32,
+    pub novel_dimensions: i32,
+    pub cross_talk_score: f64,
+    pub last_updated: String,
+    pub created_at: String,
+}
+
+/// Emergent specialty score - what the 65th mind is becoming
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmergentSpecialtyScore {
+    pub specialty_id: String,
+    pub score: f64,
+    pub delta: f64,
+    pub is_novel: bool,
+    pub first_emerged_at: Option<String>,
+    pub last_updated: String,
+}
+
+/// Historical snapshot for progress visualization
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmergentHistorySnapshot {
+    pub id: i64,
+    pub session_number: i32,
+    pub training_progress: f64,
+    pub active_dimensions: i32,
+    pub cross_talk_score: f64,
+    pub snapshot_at: String,
+}
+
+/// Dimensional activation state
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmergentDimensionalState {
+    pub dimension_id: String,
+    pub activation: f64,
+    pub expected_activation: f64,
+    pub is_surprising: bool,
+    pub last_updated: String,
+}
+
+/// Frontier zone - high-variance specialty = training opportunity
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmergentFrontierZone {
+    pub specialty_id: String,
+    pub variance: f64,
+    pub is_frontier: bool,
+    pub last_calculated: String,
+}
+
+/// Complete emergent state for the Strange Loops UI
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmergentState {
+    pub identity: EmergentIdentity,
+    pub specialties: Vec<EmergentSpecialtyScore>,
+    pub dimensions: Vec<EmergentDimensionalState>,
+    pub frontier_zones: Vec<EmergentFrontierZone>,
+    pub settled_knowledge: Vec<String>,
+}

@@ -619,6 +619,96 @@ export async function listAvailableMinds() {
 }
 
 // ============================================
+// Genius Matrix API (64 minds × 64 dimensions)
+// ============================================
+
+/**
+ * Get genius matrix statistics
+ */
+export async function geniusStats() {
+  return await invoke('genius_stats');
+}
+
+/**
+ * Get all 64 dimensions with descriptions
+ */
+export async function geniusGetDimensions() {
+  return await invoke('genius_get_dimensions');
+}
+
+/**
+ * Get all 64 minds with their embeddings
+ */
+export async function geniusGetMinds() {
+  return await invoke('genius_get_minds');
+}
+
+/**
+ * Get the full matrix (minds × dimensions)
+ */
+export async function geniusGetMatrix() {
+  return await invoke('genius_get_matrix');
+}
+
+/**
+ * Query the matrix with dimension weights
+ * @param {Object} weights - Map of dimension name to weight
+ * @param {number} topK - Number of results to return
+ */
+export async function geniusQuery(weights, topK = 5) {
+  return await invoke('genius_query', { weights, topK });
+}
+
+/**
+ * Query with a raw vector
+ * @param {number[]} query - 64-dimensional query vector
+ * @param {number} topK - Number of results to return
+ */
+export async function geniusQueryVector(query, topK = 5) {
+  return await invoke('genius_query_vector', { query, topK });
+}
+
+/**
+ * Get a specific mind by slug
+ * @param {string} slug - Mind identifier (e.g., "richard-feynman")
+ */
+export async function geniusGetMind(slug) {
+  return await invoke('genius_get_mind', { slug });
+}
+
+/**
+ * Update a mind's embedding (for calibration)
+ * @param {string} slug - Mind identifier
+ * @param {number[]} embedding - 64-dimensional embedding
+ */
+export async function geniusUpdateMind(slug, embedding) {
+  return await invoke('genius_update_mind', { slug, embedding });
+}
+
+/**
+ * Get transposed matrix (dimensions × minds) for different visualizations
+ */
+export async function geniusGetMatrixTransposed() {
+  return await invoke('genius_get_matrix_transposed');
+}
+
+/**
+ * Get mind categories, assignments, sub-specialties, and scores from database
+ * Returns { categories, assignments, specialties, scores }
+ */
+export async function geniusGetCategories() {
+  return await invoke('genius_get_categories');
+}
+
+/**
+ * Get the emergent identity state for Strange Loops visualization
+ * Returns { identity, specialties, dimensions, frontier_zones, settled_knowledge }
+ */
+export async function geniusGetEmergentState() {
+  return await invoke('genius_get_emergent_state');
+}
+
+// ============================================
 // Calibrated Benchmark API (Ferrucci/Shannon)
 // ============================================
 
@@ -727,4 +817,76 @@ export async function calLoad(path) {
  */
 export async function calExport() {
   return await invoke('cal_export');
+}
+
+// =============================================================================
+// EMERGENT MIND VISUALIZATION DATA
+// =============================================================================
+
+/**
+ * Get concept embeddings for visualization
+ * Returns array of { id, bigram, embedding: number[64], strength, active }
+ */
+export async function emergentGetConceptEmbeddings() {
+  try {
+    return await invoke('emergent_get_concept_embeddings');
+  } catch (e) {
+    // Fallback: build from list concepts if detailed endpoint unavailable
+    console.log('emergent_get_concept_embeddings not available, using fallback');
+    return null;
+  }
+}
+
+/**
+ * Get dimension vectors for visualization
+ * Returns array of { id, vector: number[256], utility, active }
+ */
+export async function emergentGetDimensionVectors() {
+  try {
+    return await invoke('emergent_get_dimension_vectors');
+  } catch (e) {
+    console.log('emergent_get_dimension_vectors not available, using fallback');
+    return null;
+  }
+}
+
+/**
+ * Get connection weights matrix
+ * Returns sparse representation: array of { concept_id, dimension_id, weight }
+ */
+export async function emergentGetConnectionWeights() {
+  try {
+    return await invoke('emergent_get_connection_weights');
+  } catch (e) {
+    console.log('emergent_get_connection_weights not available, using fallback');
+    return null;
+  }
+}
+
+/**
+ * Get current steering vector
+ * Returns { values: number[256], confidence, source }
+ */
+export async function emergentGetSteeringVector() {
+  try {
+    return await invoke('emergent_get_steering_vector');
+  } catch (e) {
+    console.log('emergent_get_steering_vector not available, using fallback');
+    return null;
+  }
+}
+
+/**
+ * Subscribe to model updates (returns unlisten function)
+ * @param {function} callback - Called with update event data
+ */
+export async function emergentSubscribeUpdates(callback) {
+  try {
+    return await listen('emergent-model-update', (event) => {
+      callback(event.payload);
+    });
+  } catch (e) {
+    console.log('Event subscription not available');
+    return null;
+  }
 }
