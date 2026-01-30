@@ -77,7 +77,7 @@
   let searchInputEl;
 
   // Training settings
-  let daThreshold = 0.6;
+  let weightFloor = 0.05;
   let learningRate = 0.01;
   let explorationRate = 0.1;
   let isTraining = false;
@@ -327,7 +327,7 @@
   }
 
   async function handleSetThreshold() {
-    await trainingLoopSetThreshold(daThreshold);
+    await trainingLoopSetThreshold(weightFloor);
   }
 
   async function handleClearCandidates() {
@@ -731,7 +731,7 @@
                 <div class="phase-num">∞</div>
                 <div class="phase-content">
                   <strong>Loop</strong>
-                  <span>Evolved model shapes future DA thresholds</span>
+                  <span>Evolved model shapes future signal weights</span>
                 </div>
               </div>
             </div>
@@ -1177,9 +1177,9 @@
             <h2>Training Controls</h2>
 
             <div class="control-row">
-              <label for="da-threshold">DA Threshold: {daThreshold.toFixed(2)}</label>
-              <input id="da-threshold" type="range" min="0.3" max="0.9" step="0.05" bind:value={daThreshold} on:change={handleSetThreshold} />
-              <span class="hint">Only train on turns above this quality</span>
+              <label for="weight-floor">Weight Floor: {weightFloor.toFixed(2)}</label>
+              <input id="weight-floor" type="range" min="0.01" max="0.5" step="0.01" bind:value={weightFloor} on:change={handleSetThreshold} />
+              <span class="hint">Minimum learning intensity (0 = fully signal-driven)</span>
             </div>
 
             <div class="control-row">

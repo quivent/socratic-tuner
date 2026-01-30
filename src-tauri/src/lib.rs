@@ -154,6 +154,7 @@ pub fn run() {
             commands::list_adapters,
             commands::save_adapter,
             commands::load_adapter,
+            commands::unload_adapter,
             commands::get_adapter_stats,
             commands::export_adapter,
             commands::get_adapter_lineage,

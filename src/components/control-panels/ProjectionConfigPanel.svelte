@@ -153,10 +153,10 @@
     <div class="config-grid">
       <!-- Critical Safety Parameters -->
       <div class="config-group critical">
-        <label class="group-label">
+        <span class="group-label">
           <span class="warning-icon">&#x26A0;&#xFE0F;</span>
           Critical (Prevent Corruption)
-        </label>
+        </span>
 
         <div class="config-row">
           <label for="clip">Clip Updates</label>
@@ -198,7 +198,7 @@
 
       <!-- LoRA Parameters -->
       <div class="config-group">
-        <label class="group-label">LoRA Parameters</label>
+        <span class="group-label">LoRA Parameters</span>
 
         <div class="config-row">
           <label for="rank">Rank</label>
@@ -229,10 +229,10 @@
 
       <!-- SVD Scale + Decay (New from presence_experiment.py) -->
       <div class="config-group decay">
-        <label class="group-label">
+        <span class="group-label">
           <span class="scale-icon">&#x2728;</span>
           SVD Scale + Decay
-        </label>
+        </span>
 
         <div class="config-row">
           <label for="svd_scale">SVD Scale</label>
@@ -293,14 +293,15 @@
 
       <!-- Zone Scaling -->
       <div class="config-group zones">
-        <label class="group-label">
+        <label class="group-label" for="zone-scaling-toggle">
           Zone Scaling
-          <input
-            type="checkbox"
-            bind:checked={config.use_zone_scaling}
-            style="margin-left: 8px;"
-          />
         </label>
+        <input
+          id="zone-scaling-toggle"
+          type="checkbox"
+          bind:checked={config.use_zone_scaling}
+          style="margin-left: 8px;"
+        />
 
         {#if config.use_zone_scaling}
           <div class="zone-grid">
@@ -370,7 +371,7 @@
 
       {#if showAdvanced}
         <div class="config-group advanced">
-          <label class="group-label">Advanced Filtering</label>
+          <span class="group-label">Advanced Filtering</span>
 
           <div class="config-row">
             <label for="minDelta">Min Delta Norm</label>

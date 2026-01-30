@@ -1,12 +1,18 @@
 <script>
+  /**
+   * LearningPhasePanel - Learning phase controls
+   *
+   * Error Handling Convention:
+   * - Background sync operations: try/catch with console.error (non-blocking, UI already updated)
+   */
   import { createEventDispatcher } from 'svelte';
   import { NEUROTRANSMITTERS, LEARNING_PHASES } from '../../lib/neurotransmitters.js';
   import { setLearningPhase } from '../../lib/api.js';
 
-  const dispatch = createEventDispatcher();
-
   export let activePhase = 'encoding';
   export let autoPhaseTransition = true;
+
+  const dispatch = createEventDispatcher();
 
   async function setPhase(phase) {
     activePhase = phase;
@@ -15,7 +21,8 @@
     try {
       await setLearningPhase(phase, autoPhaseTransition);
     } catch (e) {
-      console.warn('Failed to sync learning phase:', e);
+      // Background sync - log error but don't block UI (phase already updated locally)
+      console.error('Failed to sync learning phase:', e);
     }
   }
 </script>

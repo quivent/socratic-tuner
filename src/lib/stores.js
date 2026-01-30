@@ -87,6 +87,9 @@ export const memoryStats = writable({ total: 0, avgQuality: 0 });
 export const lastTrainingResult = writable(null);
 export const trainingInProgress = writable(false);
 
+// Active adapter state (tracks what's loaded on the MLX server)
+export const activeAdapter = writable(null); // { path, name, metadata } or null
+
 // Derived stores
 export const totalTurns = derived(discourseTurns, $turns => $turns.length);
 

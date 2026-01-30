@@ -2,6 +2,11 @@
   /**
    * ControlPanel - Central configuration and control interface
    * Now composed of sub-components for maintainability.
+   *
+   * Error Handling Convention:
+   * - onMount initialization: try/catch with console.error (graceful degradation)
+   * - Background refreshes: try/catch with console.error (non-blocking)
+   * - User-facing failures would use addNotification from stores.js
    */
 
   import { createEventDispatcher, onMount } from 'svelte';
@@ -28,7 +33,7 @@
   };
   let activePhase = 'encoding';
   let autoPhaseTransition = true;
-  let consolidationMode = 'da_weighted';
+  let consolidationMode = 'signal_modulated';
   let consolidationThreshold = 0.5;
   let gabaGateEnabled = true;
   let activeAdapter = null;
@@ -59,7 +64,8 @@
         }))
       ];
     } catch (e) {
-      console.warn('Could not load training config:', e);
+      // Initialization error - log but allow UI to render with defaults
+      console.error('Could not load training config:', e);
     }
   });
 
@@ -84,16 +90,21 @@
   }
 
   async function handleConsolidationComplete(e) {
-    // Refresh adapters list
-    const savedAdapters = await listAdapters();
-    adapters = [
-      { id: 'base', name: 'Base (No Adapter)', path: null },
-      ...savedAdapters.map(a => ({
-        id: a.id,
-        name: `${a.name} - ${a.turn_count} turns`,
-        path: a.path
-      }))
-    ];
+    // Refresh adapters list after consolidation
+    try {
+      const savedAdapters = await listAdapters();
+      adapters = [
+        { id: 'base', name: 'Base (No Adapter)', path: null },
+        ...savedAdapters.map(a => ({
+          id: a.id,
+          name: `${a.name} - ${a.turn_count} turns`,
+          path: a.path
+        }))
+      ];
+    } catch (e) {
+      // Background refresh - log error but don't disrupt user flow
+      console.error('Failed to refresh adapters list:', e);
+    }
   }
 </script>
 
@@ -125,6 +136,7 @@
       bind:threshold={consolidationThreshold}
       bind:gabaGateEnabled
       on:consolidationComplete={handleConsolidationComplete}
+      on:testAdapter={() => dispatch('testAdapter')}
     />
 
     <AdapterPanel

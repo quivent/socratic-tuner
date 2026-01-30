@@ -14,10 +14,10 @@
     activeDiscourse, discourseTurns, currentSignals,
     isGenerating, generationProgress, layerDistribution,
     streamingTokens, currentGenerationSignals, streamingActive,
-    retrievedMemories
+    retrievedMemories, addNotification
   } from '../lib/stores.js';
-  import { sendPrompt, sendPromptStreaming, createDiscourse, storeTurnMemory, retrieveMemories } from '../lib/api.js';
-  import { NEUROTRANSMITTERS, formatSignalValue } from '../lib/neurotransmitters.js';
+  import { sendPrompt, sendPromptStreaming, createDiscourse, storeTurnMemory, retrieveMemories, getInferenceStatus } from '../lib/api.js';
+  import { NEUROTRANSMITTERS, formatSignalValue, getSignalValue } from '../lib/neurotransmitters.js';
   import { MINDS, getMindById, getMindsByDomain } from '../lib/minds/index.js';
   // EXPERIMENTAL: MemoryPanel moved to experimental/ - backend not fully implemented
   // import MemoryPanel from './MemoryPanel.svelte';
@@ -92,6 +92,18 @@
 
   async function handleSubmit() {
     if (!inputText.trim() || $isGenerating) return;
+
+    // Server readiness gate: verify MLX server is running before generation
+    try {
+      const status = await getInferenceStatus();
+      if (!status || status.status === 'stopped' || status.status === 'error') {
+        addNotification('MLX server is not running. Start it from the Server tab.', 'warning');
+        return;
+      }
+    } catch {
+      addNotification('Cannot reach MLX server. Start it from the Server tab.', 'warning');
+      return;
+    }
 
     const prompt = inputText.trim();
     inputText = '';
@@ -394,27 +406,11 @@
                   <div class="signal-bar-container">
                     <div
                       class="signal-bar"
-                      style={getSignalBar(
-                        key === 'dopamine' ? turn.signals.dopamine_peak :
-                        key === 'gaba' ? turn.signals.gaba_mean :
-                        key === 'ne' ? turn.signals.ne_mean :
-                        key === 'ach' ? turn.signals.ach_peak :
-                        key === 'serotonin' ? turn.signals.serotonin_score :
-                        turn.signals.glutamate_mean,
-                        nt.color
-                      )}
+                      style={getSignalBar(getSignalValue(turn.signals, key), nt.color)}
                     ></div>
                   </div>
                   <span class="signal-value">
-                    {formatSignalValue(
-                      key === 'dopamine' ? turn.signals.dopamine_peak :
-                      key === 'gaba' ? turn.signals.gaba_mean :
-                      key === 'ne' ? turn.signals.ne_mean :
-                      key === 'ach' ? turn.signals.ach_peak :
-                      key === 'serotonin' ? turn.signals.serotonin_score :
-                      turn.signals.glutamate_mean,
-                      2
-                    )}
+                    {formatSignalValue(getSignalValue(turn.signals, key), 2)}
                   </span>
                 </div>
               {/each}

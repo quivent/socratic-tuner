@@ -1,10 +1,10 @@
 <script>
   import { createEventDispatcher } from 'svelte';
 
-  const dispatch = createEventDispatcher();
-
   export let adapters = [{ id: 'base', name: 'Base (No Adapter)', path: null }];
   export let activeAdapter = null;
+
+  const dispatch = createEventDispatcher();
 
   function selectAdapter(adapter) {
     activeAdapter = adapter;

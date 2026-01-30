@@ -8,6 +8,11 @@
    * - Load adapters for comparison
    * - View adapter lineage (parent-child relationships)
    * - Compare adapter metrics
+   *
+   * Error Handling Convention:
+   * - onMount initialization: try/catch with console.error (graceful degradation)
+   * - User actions (save/load/export): try/catch with alert for user feedback
+   * - Background operations: try/catch with console.error
    */
 
   import { onMount } from 'svelte';
@@ -27,7 +32,12 @@
   let exportFormat = 'safetensors';
 
   onMount(async () => {
-    adapters = await listAdapters();
+    try {
+      adapters = await listAdapters();
+    } catch (e) {
+      // Initialization error - log but allow UI to render with empty list
+      console.error('Failed to load adapters:', e);
+    }
   });
 
   async function handleLoadAdapter() {
@@ -74,18 +84,23 @@
   async function handleSave() {
     if (!saveName.trim()) return;
 
-    const adapter = await saveAdapter(
-      saveName,
-      $activeDiscourse?.id,
-      $discourseTurns.length,
-      $totalDelta,
-      saveNotes || null
-    );
+    try {
+      const adapter = await saveAdapter(
+        saveName,
+        $activeDiscourse?.id,
+        $discourseTurns.length,
+        $totalDelta,
+        saveNotes || null
+      );
 
-    adapters = [adapter, ...adapters];
-    showSaveModal = false;
-    saveName = '';
-    saveNotes = '';
+      adapters = [adapter, ...adapters];
+      showSaveModal = false;
+      saveName = '';
+      saveNotes = '';
+    } catch (e) {
+      // User action failed - provide feedback via alert
+      alert(`Failed to save adapter: ${e}`);
+    }
   }
 
   function selectAdapter(adapter) {
@@ -314,8 +329,14 @@
 
 <!-- Save Modal -->
 {#if showSaveModal}
-  <div class="modal-overlay" on:click={() => showSaveModal = false}>
-    <div class="modal" on:click|stopPropagation>
+  <div
+    class="modal-overlay"
+    role="button"
+    tabindex="0"
+    on:click={() => showSaveModal = false}
+    on:keydown={(e) => e.key === 'Enter' && (showSaveModal = false)}
+  >
+    <div class="modal" on:click|stopPropagation on:keydown|stopPropagation>
       <h3>Save Adapter</h3>
 
       <div class="form-group">
@@ -361,12 +382,18 @@
 
 <!-- Export Modal -->
 {#if showExportModal && selectedAdapter}
-  <div class="modal-overlay" on:click={() => showExportModal = false}>
-    <div class="modal" on:click|stopPropagation>
+  <div
+    class="modal-overlay"
+    role="button"
+    tabindex="0"
+    on:click={() => showExportModal = false}
+    on:keydown={(e) => e.key === 'Enter' && (showExportModal = false)}
+  >
+    <div class="modal" on:click|stopPropagation on:keydown|stopPropagation>
       <h3>Export Adapter</h3>
 
       <div class="form-group">
-        <label>Adapter: {selectedAdapter.name}</label>
+        <span class="adapter-display-label">Adapter: {selectedAdapter.name}</span>
       </div>
 
       <div class="form-group">

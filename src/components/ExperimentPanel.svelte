@@ -7,6 +7,10 @@
    * - Create and run experiments
    * - Track experiment progress and results
    * - View experiment history
+   *
+   * Error Handling Convention:
+   * - onMount initialization: try/catch with console.error (graceful degradation)
+   * - User actions (create experiment): try/catch with alert for user feedback
    */
 
   import { onMount } from 'svelte';
@@ -21,8 +25,13 @@
   let view = 'definitions'; // 'definitions', 'history', 'details'
 
   onMount(async () => {
-    experimentDefinitions = await getExperimentDefinitions();
-    savedExperiments = await listExperiments();
+    try {
+      experimentDefinitions = await getExperimentDefinitions();
+      savedExperiments = await listExperiments();
+    } catch (e) {
+      // Initialization error - log but allow UI to render with empty lists
+      console.error('Failed to load experiments:', e);
+    }
   });
 
   function selectDefinition(def) {
@@ -39,16 +48,21 @@
       category: selectedDefinition.category
     };
 
-    const experiment = await createExperiment(
-      selectedDefinition.name,
-      selectedDefinition.description,
-      selectedDefinition.id,
-      config
-    );
+    try {
+      const experiment = await createExperiment(
+        selectedDefinition.name,
+        selectedDefinition.description,
+        selectedDefinition.id,
+        config
+      );
 
-    activeExperiment.set(experiment);
-    savedExperiments = [experiment, ...savedExperiments];
-    view = 'history';
+      activeExperiment.set(experiment);
+      savedExperiments = [experiment, ...savedExperiments];
+      view = 'history';
+    } catch (e) {
+      // User action failed - provide feedback via alert
+      alert(`Failed to create experiment: ${e}`);
+    }
   }
 
   function getCategoryColor(category) {

@@ -360,7 +360,8 @@ class ExperimentRunner:
         if not rows:
             return {"error": "No turns found"}
 
-        # Build training turns with weights
+        # Build training turns with continuous signal-modulated weights
+        # No binary gate — every turn teaches something, signals modulate intensity
         training_turns = []
         for row in rows:
             prompt, response, da, gaba, ne, cw = row
@@ -368,25 +369,35 @@ class ExperimentRunner:
             # Compute weight based on mode
             if mode == "uniform":
                 weight = 1.0
+            elif mode == "signal_modulated":
+                # Continuous landscape: DA drives reward, GABA inhibits,
+                # NE amplifies novelty. Floor at 0.05 — nothing is fully erased.
+                da_component = da * 0.5
+                gaba_component = (1.0 - gaba) * 0.25  # Low GABA = clarity
+                ne_component = ne * 0.25               # High NE = salience
+                weight = max(0.05, da_component + gaba_component + ne_component)
             elif mode == "da_weighted":
-                weight = da if da >= threshold else 0.0
+                # Legacy mode preserved but softened: sigmoid-like curve
+                # instead of hard threshold. Low DA still contributes.
+                weight = max(0.05, da ** 2)  # Quadratic: emphasizes high DA, never zero
             elif mode == "gaba_gated":
-                weight = da if gaba < threshold else 0.0
+                # GABA as soft inhibition rather than binary gate
+                inhibition = max(0.0, gaba - threshold) * 2.0  # Ramp above threshold
+                weight = max(0.05, da * (1.0 - min(1.0, inhibition)))
             else:
                 weight = cw  # Default to consolidation weight
 
-            if weight > 0:
-                training_turns.append({
-                    "prompt": prompt,
-                    "response": response,
-                    "signals": {
-                        "dopamine_peak": da,
-                        "gaba_mean": gaba,
-                        "ne_mean": ne,
-                        "total_delta": cw,
-                    },
-                    "weight": weight,
-                })
+            training_turns.append({
+                "prompt": prompt,
+                "response": response,
+                "signals": {
+                    "dopamine_peak": da,
+                    "gaba_mean": gaba,
+                    "ne_mean": ne,
+                    "total_delta": cw,
+                },
+                "weight": weight,
+            })
 
         print(f"\nTraining with {len(training_turns)}/{len(rows)} turns (mode={mode})")
 

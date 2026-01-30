@@ -97,14 +97,45 @@ pub fn save_adapter(
 }
 
 #[tauri::command]
-pub fn load_adapter(state: State<AppState>, path: String) -> Result<AdapterMetadata, String> {
+pub async fn load_adapter(state: State<'_, AppState>, path: String) -> Result<AdapterMetadata, String> {
     let path_buf = PathBuf::from(&path);
     let (weights, metadata) = adapter::load_adapter(&path_buf)?;
 
-    let mut mlx = state.mlx.lock().map_err(|e| e.to_string())?;
-    mlx.load_adapter_weights(weights)?;
+    // Store weights in Rust memory
+    {
+        let mut mlx = state.mlx.lock().map_err(|e| e.to_string())?;
+        mlx.load_adapter_weights(weights)?;
+    }
+
+    // Send adapter path to MLX server so generation uses it
+    // The server expects the adapter directory (parent of the .safetensors file)
+    let adapter_dir = path_buf.parent()
+        .unwrap_or(&path_buf)
+        .to_string_lossy()
+        .to_string();
+
+    if let Err(e) = crate::mlx::load_adapter_on_server(adapter_dir).await {
+        log::warn!("[Adapter] Failed to load on MLX server (may not be running): {}", e);
+        // Don't fail — adapter is still stored locally for when server starts
+    }
 
     Ok(metadata)
+}
+
+#[tauri::command]
+pub async fn unload_adapter(state: State<'_, AppState>) -> Result<(), String> {
+    // Clear local weights
+    {
+        let mut mlx = state.mlx.lock().map_err(|e| e.to_string())?;
+        mlx.clear_adapter_weights()?;
+    }
+
+    // Tell MLX server to unload
+    if let Err(e) = crate::mlx::unload_adapter_on_server().await {
+        log::warn!("[Adapter] Failed to unload on MLX server: {}", e);
+    }
+
+    Ok(())
 }
 
 #[tauri::command]

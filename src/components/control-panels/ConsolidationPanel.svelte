@@ -1,22 +1,30 @@
 <script>
+  /**
+   * ConsolidationPanel - Memory consolidation controls
+   *
+   * Error Handling Convention:
+   * - Background sync operations: try/catch with console.error (non-blocking)
+   * - User actions (consolidation): try/catch with result.error for UI feedback
+   */
   import { createEventDispatcher } from 'svelte';
-  import { activeDiscourse, lastTrainingResult, trainingInProgress } from '../../lib/stores.js';
-  import { setConsolidationMode, triggerConsolidation, listAdapters } from '../../lib/api.js';
+  import { activeDiscourse, lastTrainingResult, trainingInProgress, activeAdapter } from '../../lib/stores.js';
+  import { setConsolidationMode, triggerConsolidation, loadAdapter } from '../../lib/api.js';
 
-  const dispatch = createEventDispatcher();
-
-  export let mode = 'da_weighted';
+  export let mode = 'signal_modulated';
   export let threshold = 0.5;
   export let gabaGateEnabled = true;
 
+  const dispatch = createEventDispatcher();
+
   let isConsolidating = false;
   let result = null;
+  let showTestPrompt = false;
 
   async function updateMode() {
     try {
       await setConsolidationMode(mode, threshold, gabaGateEnabled);
     } catch (e) {
-      console.warn('Failed to sync consolidation mode:', e);
+      console.error('Failed to sync consolidation mode:', e);
     }
   }
 
@@ -29,11 +37,28 @@
     isConsolidating = true;
     trainingInProgress.set(true);
     result = null;
+    showTestPrompt = false;
 
     try {
       const adapterName = `discourse_${$activeDiscourse.id}_${Date.now()}`;
       result = await triggerConsolidation($activeDiscourse.id, adapterName);
       lastTrainingResult.set(result);
+
+      // Auto-load the trained adapter on the MLX server
+      if (result.adapter_path && !result.error) {
+        try {
+          const metadata = await loadAdapter(result.adapter_path);
+          activeAdapter.set({
+            path: result.adapter_path,
+            name: adapterName,
+            metadata,
+          });
+          showTestPrompt = true;
+        } catch (e) {
+          console.error('Adapter trained but failed to auto-load:', e);
+        }
+      }
+
       dispatch('consolidationComplete', { result });
     } catch (e) {
       result = { success: false, error: e.toString() };
@@ -41,6 +66,10 @@
       isConsolidating = false;
       trainingInProgress.set(false);
     }
+  }
+
+  function testInDiscourse() {
+    dispatch('testAdapter');
   }
 </script>
 
@@ -51,9 +80,10 @@
   </h3>
 
   <div class="mode-select">
-    <label>Mode</label>
-    <select bind:value={mode} on:change={updateMode}>
-      <option value="da_weighted">DA-Weighted (Recommended)</option>
+    <label for="consolidation-mode">Mode</label>
+    <select id="consolidation-mode" bind:value={mode} on:change={updateMode}>
+      <option value="signal_modulated">Signal-Modulated (Recommended)</option>
+      <option value="da_weighted">DA-Weighted</option>
       <option value="uniform">Uniform</option>
       <option value="gaba_gated">GABA-Gated</option>
       <option value="zone_specific">Zone-Specific</option>
@@ -62,8 +92,8 @@
   </div>
 
   <div class="threshold-control">
-    <label>DA Threshold: {threshold.toFixed(2)}</label>
-    <input type="range" min="0" max="1" step="0.05" bind:value={threshold} on:change={updateMode} />
+    <label for="da-threshold-consolidation">Weight Floor: {threshold.toFixed(2)}</label>
+    <input id="da-threshold-consolidation" type="range" min="0" max="0.5" step="0.01" bind:value={threshold} on:change={updateMode} />
   </div>
 
   <label class="gaba-gate">
@@ -73,12 +103,14 @@
 
   <div class="info">
     <p>
-      {#if mode === 'da_weighted'}
+      {#if mode === 'signal_modulated'}
+        Every turn contributes — DA, GABA, and NE modulate learning intensity
+      {:else if mode === 'da_weighted'}
         Weights consolidation by dopamine signal (insight strength)
       {:else if mode === 'uniform'}
         All turns weighted equally
       {:else if mode === 'gaba_gated'}
-        Only consolidates when GABA exceeds threshold
+        GABA softly inhibits consolidation (no hard gate)
       {:else if mode === 'zone_specific'}
         Different weights for different layer zones
       {:else}
@@ -112,6 +144,15 @@
           </div>
         </div>
       {/if}
+    </div>
+  {/if}
+
+  {#if showTestPrompt}
+    <div class="test-prompt">
+      <p>Adapter loaded. The model has changed.</p>
+      <button class="test-btn" on:click={testInDiscourse}>
+        Test in Discourse
+      </button>
     </div>
   {/if}
 </section>
@@ -298,5 +339,38 @@
   .metric .value {
     font-family: monospace;
     font-weight: bold;
+  }
+
+  .test-prompt {
+    margin-top: 12px;
+    padding: 12px;
+    background: rgba(74, 153, 153, 0.08);
+    border: 1px solid rgba(74, 153, 153, 0.3);
+    border-radius: 6px;
+    text-align: center;
+  }
+
+  .test-prompt p {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: #4a9;
+  }
+
+  .test-btn {
+    width: 100%;
+    padding: 10px;
+    background: linear-gradient(135deg, #4a9 0%, #3a8 100%);
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .test-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(74, 153, 153, 0.3);
   }
 </style>

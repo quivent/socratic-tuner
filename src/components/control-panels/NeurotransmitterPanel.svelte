@@ -1,9 +1,14 @@
 <script>
+  /**
+   * NeurotransmitterPanel - Neurotransmitter weight controls
+   *
+   * Error Handling Convention:
+   * - Background sync operations: try/catch with console.error (non-blocking, UI already updated)
+   * - User-facing failures would use addNotification from stores.js
+   */
   import { createEventDispatcher } from 'svelte';
   import { NEUROTRANSMITTERS } from '../../lib/neurotransmitters.js';
   import { setNtWeights } from '../../lib/api.js';
-
-  const dispatch = createEventDispatcher();
 
   export let weights = {
     dopamine: 1.0,
@@ -14,6 +19,8 @@
     glutamate: 0.3
   };
 
+  const dispatch = createEventDispatcher();
+
   async function updateWeight(nt, value) {
     weights[nt] = value;
     weights = weights; // trigger reactivity
@@ -22,7 +29,8 @@
     try {
       await setNtWeights(weights);
     } catch (e) {
-      console.warn('Failed to sync NT weights:', e);
+      // Background sync - log error but don't block UI (weights already updated locally)
+      console.error('Failed to sync NT weights:', e);
     }
   }
 
@@ -46,7 +54,8 @@
     try {
       await setNtWeights(weights);
     } catch (e) {
-      console.warn('Failed to sync NT weights:', e);
+      // Background sync - log error but don't block UI (preset already applied locally)
+      console.error('Failed to sync NT weights:', e);
     }
   }
 </script>

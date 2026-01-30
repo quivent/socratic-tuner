@@ -599,7 +599,7 @@ impl MLXManager {
         self.adapter_weights.lock().ok().and_then(|g| g.clone())
     }
 
-    /// Load adapter weights into session
+    /// Load adapter weights into session and apply on MLX server
     pub fn load_adapter_weights(
         &mut self,
         weights: HashMap<String, Vec<f32>>,
@@ -607,11 +607,6 @@ impl MLXManager {
         // Store weights in memory
         let mut guard = self.adapter_weights.lock().map_err(|e| format!("Lock error: {}", e))?;
         *guard = Some(weights.clone());
-
-        // In a full implementation, this would send weights to MLX server
-        // For now, just store them locally
-        // TODO: Implement MLX server adapter loading via HTTP API
-
         Ok(())
     }
 
@@ -801,6 +796,67 @@ pub async fn train_socratic(
         .map_err(|e| format!("Failed to parse training result: {}", e))?;
 
     Ok(result)
+}
+
+/// Load a trained LoRA adapter on the MLX server
+/// Sends the adapter directory path to the Socratic server's /v1/adapters/load
+pub async fn load_adapter_on_server(adapter_path: String) -> Result<serde_json::Value, String> {
+    let url = format!(
+        "http://{}:{}/v1/adapters/load",
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client
+        .post(&url)
+        .json(&serde_json::json!({ "adapter_path": adapter_path }))
+        .send()
+        .await
+        .map_err(|e| format!("Adapter load request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("Failed to load adapter on server: {}", error));
+    }
+
+    response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse adapter load response: {}", e))
+}
+
+/// Unload the current adapter from the MLX server
+pub async fn unload_adapter_on_server() -> Result<serde_json::Value, String> {
+    let url = format!(
+        "http://{}:{}/v1/adapters/unload",
+        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client
+        .post(&url)
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .map_err(|e| format!("Adapter unload request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("Failed to unload adapter: {}", error));
+    }
+
+    response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse adapter unload response: {}", e))
 }
 
 /// Extract steering vector from high-quality turns

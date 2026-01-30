@@ -318,8 +318,8 @@
     {:else if activeTab === 'probes'}
       <div class="probes-tab">
         <div class="category-select">
-          <label>Category:</label>
-          <select bind:value={selectedCategory}>
+          <label for="probe-category">Category:</label>
+          <select id="probe-category" bind:value={selectedCategory}>
             {#each Object.keys(probeCategories) as cat}
               <option value={cat}>{cat.replace('_', ' ')}</option>
             {/each}

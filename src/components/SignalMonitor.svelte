@@ -580,8 +580,8 @@
 
 <style>
   .signal-monitor {
-    background: #0d0d12;
-    border: 1px solid #1a1a24;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
     border-radius: 8px;
     padding: 12px;
   }
@@ -596,7 +596,7 @@
   h3 {
     margin: 0;
     font-size: 14px;
-    color: #888;
+    color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 1px;
   }
@@ -608,9 +608,9 @@
   }
 
   .mode-btn {
-    background: #1a1a24;
-    border: 1px solid #333;
-    color: #888;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-secondary);
+    color: var(--text-muted);
     padding: 4px 10px;
     border-radius: 4px;
     font-size: 11px;
@@ -619,23 +619,23 @@
   }
 
   .mode-btn:hover {
-    background: #252532;
-    color: #fff;
+    background: var(--border-muted);
+    color: var(--text-primary);
   }
 
   .generating {
-    color: #ff4444;
+    color: var(--accent-error);
     font-size: 10px;
     font-weight: bold;
     animation: pulse 1s infinite;
   }
 
   .generating.streaming {
-    color: #4a9;
+    color: var(--accent-primary);
   }
 
   .token-count {
-    color: #666;
+    color: var(--text-disabled);
     font-size: 9px;
     margin-left: 6px;
     font-family: monospace;
@@ -657,7 +657,7 @@
     gap: 12px;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid #1a1a24;
+    border-top: 1px solid var(--border-primary);
   }
 
   .legend-item {
@@ -665,7 +665,7 @@
     align-items: center;
     gap: 6px;
     font-size: 11px;
-    color: #666;
+    color: var(--text-disabled);
   }
 
   .dot {
@@ -675,7 +675,7 @@
   }
 
   .name {
-    color: #888;
+    color: var(--text-muted);
   }
 
   .icon {
@@ -691,7 +691,7 @@
   .speculative-panel {
     margin-top: 12px;
     padding: 12px;
-    background: #0a0a0f;
+    background: var(--bg-primary);
     border-radius: 6px;
     border: 1px solid #FFD700;
   }
@@ -715,9 +715,9 @@
     gap: 8px;
     align-items: flex-start;
     padding: 8px;
-    background: #0d0d12;
+    background: var(--bg-secondary);
     border-radius: 4px;
-    border: 1px solid #1a1a24;
+    border: 1px solid var(--border-primary);
   }
 
   .spec-icon {
@@ -731,7 +731,7 @@
 
   .spec-name {
     font-size: 10px;
-    color: #888;
+    color: var(--text-muted);
     text-transform: uppercase;
     margin-bottom: 4px;
   }
@@ -745,7 +745,7 @@
 
   .spec-desc {
     font-size: 9px;
-    color: #666;
+    color: var(--text-disabled);
     line-height: 1.3;
   }
 
@@ -759,7 +759,7 @@
   .metacog-panel {
     margin-top: 12px;
     padding: 12px;
-    background: #0a0a0f;
+    background: var(--bg-primary);
     border-radius: 6px;
     border: 1px solid #9B59B6;
   }
@@ -778,7 +778,7 @@
     align-items: center;
     margin-bottom: 12px;
     padding-bottom: 8px;
-    border-bottom: 1px solid #1a1a24;
+    border-bottom: 1px solid var(--border-primary);
   }
 
   .level-badge {
@@ -787,7 +787,7 @@
     font-size: 10px;
     font-weight: bold;
     text-transform: uppercase;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   .aggregate-score {
@@ -808,9 +808,9 @@
     gap: 10px;
     align-items: center;
     padding: 6px 8px;
-    background: #0d0d12;
+    background: var(--bg-secondary);
     border-radius: 4px;
-    border: 1px solid #1a1a24;
+    border: 1px solid var(--border-primary);
   }
 
   .metacog-icon {
@@ -829,14 +829,14 @@
 
   .metacog-name {
     font-size: 11px;
-    color: #888;
+    color: var(--text-muted);
     width: 80px;
   }
 
   .metacog-bar {
     flex: 1;
     height: 8px;
-    background: #1a1a24;
+    background: var(--bg-tertiary);
     border-radius: 4px;
     overflow: hidden;
   }
@@ -871,20 +871,20 @@
   }
 
   .flag.positive {
-    background: rgba(74, 153, 153, 0.2);
-    color: #4a9;
-    border: 1px solid #4a9;
+    background: rgba(var(--accent-primary-rgb), 0.2);
+    color: var(--accent-primary);
+    border: 1px solid var(--accent-primary);
   }
 
   .flag.negative {
-    background: rgba(244, 68, 68, 0.2);
-    color: #f44;
-    border: 1px solid #f44;
+    background: rgba(var(--accent-error-rgb), 0.2);
+    color: var(--accent-error);
+    border: 1px solid var(--accent-error);
   }
 
   .flag.warning {
-    background: rgba(255, 160, 0, 0.2);
-    color: #fa0;
-    border: 1px solid #fa0;
+    background: rgba(var(--accent-warning-rgb), 0.2);
+    color: var(--accent-warning);
+    border: 1px solid var(--accent-warning);
   }
 </style>

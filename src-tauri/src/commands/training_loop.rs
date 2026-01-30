@@ -180,7 +180,7 @@ pub fn training_loop_readiness(
         )
     } else {
         format!(
-            "Need {} more high-DA turns (have {}, need {})",
+            "Need {} more turns (have {}, need {})",
             stats.batch_size as u64 - stats.candidates_pending,
             stats.candidates_pending,
             stats.batch_size

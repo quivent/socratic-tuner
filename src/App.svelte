@@ -9,7 +9,8 @@
   import { onMount } from 'svelte';
   import {
     currentView, activeDiscourse, activeExperiment,
-    pythonStatus, notifications, totalTurns, totalDelta
+    pythonStatus, notifications, totalTurns, totalDelta,
+    activeAdapter
   } from './lib/stores.js';
   import { getPythonStatus, startPythonBackend, stopPythonBackend } from './lib/api.js';
   import { NEUROTRANSMITTERS } from './lib/neurotransmitters.js';
@@ -136,6 +137,26 @@
       </div>
     {/if}
 
+    <!-- Active state indicators -->
+    {#if !sidebarCollapsed}
+      {#if $activeDiscourse || $activeAdapter}
+        <div class="active-indicators">
+          {#if $activeDiscourse}
+            <div class="indicator discourse-indicator" on:click={() => currentView.set('discourse')}>
+              <span class="indicator-dot discourse-dot"></span>
+              <span class="indicator-text">Discourse active</span>
+            </div>
+          {/if}
+          {#if $activeAdapter}
+            <div class="indicator adapter-indicator" on:click={() => currentView.set('adapters')}>
+              <span class="indicator-dot adapter-dot"></span>
+              <span class="indicator-text">{$activeAdapter.name || 'Adapter loaded'}</span>
+            </div>
+          {/if}
+        </div>
+      {/if}
+    {/if}
+
     <nav class="nav">
       {#each Object.entries(groupedViews) as [section, sectionViews]}
         <div class="nav-section">
@@ -231,6 +252,7 @@
           on:openAdapters={() => currentView.set('adapters')}
           on:openExperiments={() => currentView.set('experiments')}
           on:goToServer={() => currentView.set('server')}
+          on:testAdapter={() => currentView.set('discourse')}
         />
 
       {:else if $currentView === 'models'}
@@ -409,6 +431,53 @@
   .model-indicator .model-layers {
     font-size: 10px;
     color: var(--text-muted);
+  }
+
+  /* Active state indicators */
+  .active-indicators {
+    margin: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .indicator:hover {
+    background: var(--bg-hover);
+  }
+
+  .indicator-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .discourse-dot {
+    background: var(--accent-primary);
+    box-shadow: 0 0 6px var(--accent-primary);
+  }
+
+  .adapter-dot {
+    background: #9C27B0;
+    box-shadow: 0 0 6px #9C27B0;
+  }
+
+  .indicator-text {
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .nav {

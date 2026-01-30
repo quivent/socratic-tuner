@@ -200,7 +200,7 @@
     <aside class="runs-list">
       <h3>Training Runs</h3>
       {#each trainingRuns as run}
-        <div
+        <button
           class="run-card"
           class:selected={selectedRun?.id === run.id}
           class:comparing={compareRuns.some(r => r.id === run.id)}
@@ -232,7 +232,7 @@
           >
             {compareRuns.some(r => r.id === run.id) ? '−' : '+'}
           </button>
-        </div>
+        </button>
       {/each}
     </aside>
 
@@ -557,6 +557,11 @@
     margin-bottom: 10px;
     cursor: pointer;
     transition: all 0.2s;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
   }
 
   .run-card:hover {

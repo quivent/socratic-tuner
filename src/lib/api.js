@@ -170,6 +170,13 @@ export async function getAdapterStats(path) {
   return await invoke('get_adapter_stats', { path });
 }
 
+/**
+ * Unload the current adapter from the MLX server
+ */
+export async function unloadAdapter() {
+  return await invoke('unload_adapter');
+}
+
 export async function exportAdapter(inputPath, outputPath, format) {
   return await invoke('export_adapter', {
     inputPath,
@@ -529,7 +536,8 @@ export async function trainingLoopStats() {
 }
 
 /**
- * Set DA threshold for training inclusion
+ * Set minimum weight floor for signal-modulated training
+ * Higher floor = more uniform; lower = more signal-driven
  */
 export async function trainingLoopSetThreshold(threshold) {
   return await invoke('training_loop_set_threshold', { threshold });

@@ -18,8 +18,9 @@
 
 <div class="controls">
   <div class="input-group">
-    <label>Prompt</label>
+    <label for="generation-prompt">Prompt</label>
     <textarea
+      id="generation-prompt"
       bind:value={prompt}
       placeholder="Enter your prompt..."
       disabled={isGenerating}
@@ -28,13 +29,13 @@
 
   <div class="controls-row">
     <div class="input-group small">
-      <label>Max Tokens</label>
-      <input type="number" bind:value={maxTokens} min="10" max="500" disabled={isGenerating} />
+      <label for="max-tokens">Max Tokens</label>
+      <input id="max-tokens" type="number" bind:value={maxTokens} min="10" max="500" disabled={isGenerating} />
     </div>
 
     <div class="input-group small">
-      <label>Mode</label>
-      <select bind:value={generationMode} disabled={isGenerating || !speculativeEnabled}>
+      <label for="generation-mode">Mode</label>
+      <select id="generation-mode" bind:value={generationMode} disabled={isGenerating || !speculativeEnabled}>
         <option value="standard">Standard</option>
         <option value="speculative" disabled={!speculativeEnabled}>
           Speculative {speculativeEnabled ? '' : '(No draft model)'}
@@ -44,8 +45,8 @@
 
     {#if generationMode === 'speculative'}
       <div class="input-group small">
-        <label>Draft Tokens</label>
-        <input type="range" bind:value={numDraftTokens} min="1" max="8" disabled={isGenerating} />
+        <label for="draft-tokens">Draft Tokens</label>
+        <input id="draft-tokens" type="range" bind:value={numDraftTokens} min="1" max="8" disabled={isGenerating} />
         <span class="range-value">{numDraftTokens}</span>
       </div>
     {/if}

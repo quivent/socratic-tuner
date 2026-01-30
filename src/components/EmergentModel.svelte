@@ -59,7 +59,7 @@
   let trainingStatus = null;
   let readiness = null;
   let serverStatus = null;
-  let daThreshold = 0.6;
+  let weightFloor = 0.05;
   let isTraining = false;
   let steeringApplied = false;
 
@@ -291,7 +291,7 @@
 
   async function handleSetThreshold() {
     try {
-      await trainingLoopSetThreshold(daThreshold);
+      await trainingLoopSetThreshold(weightFloor);
       await refreshTrainingStatus();
     } catch (e) {
       error = e.message || 'Failed to set threshold';
@@ -392,13 +392,13 @@
 
       <div class="training-controls">
         <div class="threshold-control">
-          <label>DA Threshold: {daThreshold.toFixed(2)}</label>
+          <label>Weight Floor: {weightFloor.toFixed(2)}</label>
           <input
             type="range"
-            min="0.3"
-            max="0.9"
-            step="0.05"
-            bind:value={daThreshold}
+            min="0.01"
+            max="0.5"
+            step="0.01"
+            bind:value={weightFloor}
             on:change={handleSetThreshold}
           />
         </div>

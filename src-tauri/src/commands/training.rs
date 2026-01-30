@@ -45,7 +45,7 @@ impl Default for TrainingConfig {
                 serotonin: 0.4,
                 glutamate: 0.3,
             },
-            consolidation_mode: "da_weighted".to_string(),
+            consolidation_mode: "signal_modulated".to_string(),
             consolidation_threshold: 0.5,
             gaba_gate_enabled: true,
             learning_phase: "encoding".to_string(),
@@ -107,6 +107,7 @@ pub fn set_nt_weights(weights: NeurotransmitterWeights) -> Result<(), String> {
 #[tauri::command]
 pub fn set_consolidation_mode(mode: String, threshold: f64, gaba_gate: bool) -> Result<(), String> {
     let valid_modes = [
+        "signal_modulated",
         "da_weighted",
         "uniform",
         "gaba_gated",
@@ -147,6 +148,13 @@ struct WeightedTurn {
 
 fn compute_weight_from_signals(signals: &TurnSignals, config: &TrainingConfig) -> f64 {
     match config.consolidation_mode.as_str() {
+        "signal_modulated" => {
+            // Continuous landscape: DA reward + GABA clarity + NE salience
+            let da_component = signals.dopamine_peak * 0.5;
+            let gaba_component = (1.0 - signals.gaba_mean) * 0.25; // Low GABA = clarity
+            let ne_component = signals.ne_mean * 0.25;              // High NE = salience
+            da_component + gaba_component + ne_component
+        }
         "da_weighted" => signals.dopamine_peak * config.nt_weights.dopamine,
         "gaba_gated" => (1.0 - signals.gaba_mean) * config.nt_weights.gaba,
         "zone_specific" | "three_phase" => {
@@ -184,43 +192,14 @@ pub async fn trigger_consolidation(
         return Err("No turns to consolidate".to_string());
     }
 
-    let filtered_turns: Vec<_> = turns
-        .iter()
-        .filter(|turn| {
-            match config.consolidation_mode.as_str() {
-                "da_weighted" => turn.signals.dopamine_peak >= config.consolidation_threshold,
-                "gaba_gated" => {
-                    if config.gaba_gate_enabled {
-                        turn.signals.gaba_mean < config.consolidation_threshold
-                    } else {
-                        true
-                    }
-                }
-                "zone_specific" => {
-                    let signal_strength = turn.signals.dopamine_peak * config.nt_weights.dopamine
-                        + turn.signals.ne_mean * config.nt_weights.ne
-                        + turn.signals.ach_peak * config.nt_weights.ach;
-                    signal_strength > config.consolidation_threshold
-                }
-                "three_phase" => {
-                    match config.learning_phase.as_str() {
-                        "encoding" => turn.signals.glutamate_mean > 0.3,
-                        "evaluation" => turn.signals.dopamine_peak > 0.5,
-                        "consolidation" => {
-                            turn.signals.gaba_mean < 0.5 && turn.signals.serotonin_score > 0.4
-                        }
-                        _ => true,
-                    }
-                }
-                _ => true,
-            }
-        })
-        .collect();
+    // Continuous signal modulation — no binary filter, every turn contributes
+    // Weight modulates learning intensity instead of gating inclusion
+    let min_weight = 0.05_f64; // Floor: nothing is fully erased
 
-    let weighted_turns: Vec<WeightedTurn> = filtered_turns
+    let weighted_turns: Vec<WeightedTurn> = turns
         .iter()
         .map(|turn| {
-            let weight = compute_weight_from_signals(&turn.signals, &config);
+            let weight = compute_weight_from_signals(&turn.signals, &config).max(min_weight);
             WeightedTurn {
                 prompt: turn.user_prompt.clone(),
                 response: turn.model_response.clone(),

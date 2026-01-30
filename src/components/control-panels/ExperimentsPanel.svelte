@@ -2,9 +2,9 @@
   import { createEventDispatcher } from 'svelte';
   import { activeExperiment } from '../../lib/stores.js';
 
-  const dispatch = createEventDispatcher();
-
   export let experiments = [];
+
+  const dispatch = createEventDispatcher();
 
   function launchExperiment(experiment) {
     activeExperiment.set(experiment);

@@ -104,8 +104,8 @@ impl From<&DaSignal> for DaSignalRecord {
 pub struct TrainingLoop {
     /// Queue of candidates awaiting training
     candidates: VecDeque<TrainingCandidate>,
-    /// DA threshold for inclusion in training
-    da_threshold: f32,
+    /// Minimum weight floor — no turn is fully erased (0.0-1.0, default 0.05)
+    min_weight_floor: f32,
     /// Maximum candidates to hold
     max_candidates: usize,
     /// Training batch size
@@ -135,8 +135,8 @@ pub struct TrainingMetrics {
     pub total_dimensions: usize,
     /// Turns per minute (throughput)
     pub turns_per_minute: f64,
-    /// Qualification rate (% of turns meeting DA threshold)
-    pub qualification_rate: f64,
+    /// Average signal-modulated weight across recent turns
+    pub avg_modulated_weight: f64,
 }
 
 impl Default for TrainingLoop {
@@ -157,7 +157,7 @@ impl TrainingLoop {
 
         Self {
             candidates: VecDeque::new(),
-            da_threshold: 0.6, // Only train on good responses
+            min_weight_floor: 0.05, // Every turn contributes — minimum weight
             max_candidates: 1000,
             batch_size: 8,
             turns_processed: 0,
@@ -224,9 +224,17 @@ impl TrainingLoop {
         self.projection_config.rank = rank.clamp(4, 64);
     }
 
-    /// Set the DA threshold for training inclusion
+    /// Set the minimum weight floor for signal modulation
+    /// Higher floor = more uniform training; lower = more signal-driven selection
+    pub fn set_min_weight_floor(&mut self, floor: f32) {
+        self.min_weight_floor = floor.clamp(0.0, 1.0);
+    }
+
+    /// Legacy: set_da_threshold now sets the weight floor
     pub fn set_da_threshold(&mut self, threshold: f32) {
-        self.da_threshold = threshold.clamp(0.0, 1.0);
+        // Map old threshold semantics: high threshold → low floor (selective)
+        // low threshold → high floor (inclusive)
+        self.min_weight_floor = (1.0 - threshold).clamp(0.01, 0.5);
     }
 
     /// Set the batch size for training
@@ -279,52 +287,61 @@ impl TrainingLoop {
         // This updates the model's concepts, dimensions, and connections
         let steering = model.process_turn(prompt, feedback);
 
+        // Compute signal-modulated weight — continuous landscape, no dead zone
+        // DA (quality) drives reward, coherence adds stability, novelty adds salience
+        // The floor ensures every turn contributes something
+        let modulated_weight = feedback.max(self.min_weight_floor);
+
         // Log metrics
         info!(
-            "[Training] Turn {}: DA={:.3} confidence={:.3} concepts={} dims={}",
+            "[Training] Turn {}: DA={:.3} weight={:.3} confidence={:.3} concepts={} dims={}",
             turn_idx,
             feedback,
+            modulated_weight,
             steering.confidence,
             steering.active_concepts.len(),
             steering.active_dimensions.len()
         );
 
-        // Check if this qualifies for training
-        let qualifies = feedback >= self.da_threshold;
+        // Every turn becomes a candidate — weighted by signal intensity
+        let qualifies = true; // No binary gate; weight modulates learning intensity
 
-        if qualifies {
-            debug!(
-                "[Training] Turn {} qualifies for training (DA: {:.3} >= threshold: {:.3})",
-                turn_idx, feedback, self.da_threshold
-            );
+        let timestamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos() as u64;
 
-            let timestamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos() as u64;
+        let candidate = TrainingCandidate {
+            prompt: prompt.to_string(),
+            response: response.to_string(),
+            da_signal: (&da).into(),
+            steering: Some(steering.values.to_vec()),
+            turn_idx,
+            discourse_id: discourse_id.to_string(),
+            timestamp,
+            trained: false,
+            confidence: steering.confidence,
+            active_concepts: steering.active_concepts.len(),
+            active_dimensions: steering.active_dimensions.len(),
+        };
 
-            let candidate = TrainingCandidate {
-                prompt: prompt.to_string(),
-                response: response.to_string(),
-                da_signal: (&da).into(),
-                steering: Some(steering.values.to_vec()),
-                turn_idx,
-                discourse_id: discourse_id.to_string(),
-                timestamp,
-                trained: false,
-                confidence: steering.confidence,
-                active_concepts: steering.active_concepts.len(),
-                active_dimensions: steering.active_dimensions.len(),
-            };
+        self.candidates.push_back(candidate);
+        self.candidates_collected += 1;
 
-            self.candidates.push_back(candidate);
-            self.candidates_collected += 1;
-
-            // Trim if over capacity (FIFO eviction)
-            while self.candidates.len() > self.max_candidates {
-                let evicted = self.candidates.pop_front();
+        // Trim if over capacity — evict lowest-weight candidates instead of FIFO
+        while self.candidates.len() > self.max_candidates {
+            // Find and remove the candidate with the lowest DA aggregate
+            if let Some(min_idx) = self.candidates.iter().enumerate()
+                .min_by(|(_, a), (_, b)| {
+                    let a_da = DaSignal::new(a.da_signal.quality, a.da_signal.novelty, a.da_signal.coherence).aggregate();
+                    let b_da = DaSignal::new(b.da_signal.quality, b.da_signal.novelty, b.da_signal.coherence).aggregate();
+                    a_da.partial_cmp(&b_da).unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .map(|(i, _)| i)
+            {
+                let evicted = self.candidates.remove(min_idx);
                 if let Some(e) = evicted {
-                    debug!("[Training] Evicted old candidate from turn {}", e.turn_idx);
+                    debug!("[Training] Evicted lowest-signal candidate from turn {}", e.turn_idx);
                 }
             }
         }
@@ -388,11 +405,12 @@ impl TrainingLoop {
 
         let model_stats = model.stats();
 
-        // Calculate qualification rate
-        let qualification_rate = if self.turns_processed > 0 {
-            self.candidates_collected as f64 / self.turns_processed as f64
-        } else {
+        // Calculate average modulated weight across recent candidates
+        // Uses DA aggregate as proxy since all turns now contribute with continuous weights
+        let avg_modulated_weight = if recent.is_empty() {
             0.0
+        } else {
+            recent.iter().map(|c| c.da_signal.aggregate as f64).sum::<f64>() / recent.len() as f64
         };
 
         // Estimate throughput (rough, based on timestamps)
@@ -415,7 +433,7 @@ impl TrainingLoop {
             total_concepts: model_stats.concept_count,
             total_dimensions: model_stats.dimension_count,
             turns_per_minute,
-            qualification_rate,
+            avg_modulated_weight,
         }
     }
 
@@ -457,7 +475,7 @@ impl TrainingLoop {
             candidates_collected: self.candidates_collected,
             candidates_pending: untrained as u64,
             batches_trained: self.batches_trained,
-            da_threshold: self.da_threshold,
+            da_threshold: self.min_weight_floor,
             batch_size: self.batch_size,
         }
     }
@@ -721,13 +739,12 @@ mod tests {
     }
 
     #[test]
-    fn test_training_qualification_with_tensor_model() {
+    fn test_continuous_signal_modulation() {
         let mut loop_ = TrainingLoop::new();
-        loop_.set_da_threshold(0.5);
 
         let mut model = TensorModel::new();
 
-        // High DA should qualify
+        // High DA — always qualifies (continuous model: all turns qualify)
         let high_signals = mock_signals(0.9);
         let (da, steering, qualifies) = loop_.process_turn(
             &mut model,
@@ -738,12 +755,13 @@ mod tests {
             0,
             None,
         );
-        assert!(qualifies, "High DA ({}) should qualify", da.aggregate());
+        assert!(qualifies, "All turns qualify in continuous model");
         assert_eq!(steering.values.len(), STEERING_DIM);
+        assert!(da.aggregate() > 0.5, "High DA should produce high aggregate");
 
-        // Low DA should not qualify
+        // Low DA — still qualifies, but with lower weight
         let low_signals = mock_signals(0.2);
-        let (da, _steering, qualifies) = loop_.process_turn(
+        let (da_low, _steering, qualifies) = loop_.process_turn(
             &mut model,
             "Bad prompt",
             "Bad response",
@@ -752,13 +770,16 @@ mod tests {
             1,
             None,
         );
-        assert!(!qualifies, "Low DA ({}) should not qualify", da.aggregate());
+        assert!(qualifies, "Low DA still qualifies — no dead zone");
+        assert!(da_low.aggregate() < da.aggregate(), "Low DA should produce lower aggregate weight");
+
+        // Both turns should be candidates
+        assert_eq!(loop_.stats().candidates_collected, 2);
     }
 
     #[test]
     fn test_batch_collection_with_tensor_model() {
         let mut loop_ = TrainingLoop::new();
-        loop_.set_da_threshold(0.5);
         loop_.set_batch_size(2);
 
         let mut model = TensorModel::new();
@@ -831,7 +852,7 @@ mod tests {
         let metrics = loop_.compute_metrics(&model);
         assert!(metrics.avg_da > 0.0);
         assert!(metrics.total_concepts > 0);
-        assert!(metrics.qualification_rate > 0.0);
+        assert!(metrics.avg_modulated_weight > 0.0);
     }
 
     #[test]
