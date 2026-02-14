@@ -223,19 +223,22 @@ export const V8_ZONES = {
 };
 
 /**
- * Get zone color for layer
+ * Zone color lookup by zone key (glu, gaba, ne, ach, da, serotonin)
+ * Derived from V8_ZONES for consistency across all components.
  */
-export function getZoneColorForLayer(layer) {
-  if (layer < 10) return V8_ZONES.glu.color;
-  if (layer < 20) return V8_ZONES.gaba.color;
-  if (layer < 35) return V8_ZONES.ne.color;
-  if (layer < 50) return V8_ZONES.ach.color;
-  if (layer < 65) return V8_ZONES.serotonin.color;
-  return V8_ZONES.da.color;
-}
+export const ZONE_COLORS = Object.fromEntries(
+  Object.entries(V8_ZONES).map(([key, zone]) => [key, zone.color])
+);
 
 /**
- * Get zone name for layer
+ * Zone display name lookup by zone key
+ */
+export const ZONE_NAMES = Object.fromEntries(
+  Object.entries(V8_ZONES).map(([key, zone]) => [key, zone.name.replace(' Zone', '')])
+);
+
+/**
+ * Get zone key for layer index
  */
 export function getZoneForLayer(layer) {
   if (layer < 10) return 'glu';
@@ -244,6 +247,13 @@ export function getZoneForLayer(layer) {
   if (layer < 50) return 'ach';
   if (layer < 65) return 'serotonin';
   return 'da';
+}
+
+/**
+ * Get zone color for layer index
+ */
+export function getZoneColorForLayer(layer) {
+  return V8_ZONES[getZoneForLayer(layer)].color;
 }
 
 /**

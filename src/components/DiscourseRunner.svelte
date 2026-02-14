@@ -17,7 +17,9 @@
     retrievedMemories, addNotification
   } from '../lib/stores.js';
   import { sendPrompt, sendPromptStreaming, createDiscourse, storeTurnMemory, retrieveMemories, getInferenceStatus } from '../lib/api.js';
-  import { NEUROTRANSMITTERS, formatSignalValue, getSignalValue } from '../lib/neurotransmitters.js';
+  import { NEUROTRANSMITTERS, getSignalValue } from '../lib/neurotransmitters.js';
+  import SignalBar from './inference/SignalBar.svelte';
+  import ZoneSummary from './inference/ZoneSummary.svelte';
   import { MINDS, getMindById, getMindsByDomain } from '../lib/minds/index.js';
   // EXPERIMENTAL: MemoryPanel moved to experimental/ - backend not fully implemented
   // import MemoryPanel from './MemoryPanel.svelte';
@@ -90,20 +92,39 @@
     return $activeDiscourse;
   }
 
-  async function handleSubmit() {
-    if (!inputText.trim() || $isGenerating) return;
-
-    // Server readiness gate: verify MLX server is running before generation
+  async function checkServerReady() {
     try {
       const status = await getInferenceStatus();
       if (!status || status.status === 'stopped' || status.status === 'error') {
         addNotification('MLX server is not running. Start it from the Server tab.', 'warning');
-        return;
+        return false;
       }
+      return true;
     } catch {
       addNotification('Cannot reach MLX server. Start it from the Server tab.', 'warning');
-      return;
+      return false;
     }
+  }
+
+  function createPendingTurn(turnIdx, prompt) {
+    return {
+      id: `pending-${turnIdx}`,
+      turn_idx: turnIdx,
+      user_prompt: prompt,
+      model_response: null,
+      signals: null,
+      layer_distribution: null,
+      delta: 0,
+      pending: true,
+      streaming: true,
+      mind_id: activeMindId,
+      mind_name: activeMind?.name || null
+    };
+  }
+
+  async function handleSubmit() {
+    if (!inputText.trim() || $isGenerating) return;
+    if (!await checkServerReady()) return;
 
     const prompt = inputText.trim();
     inputText = '';
@@ -117,21 +138,7 @@
     try {
       const discourse = await ensureDiscourse();
       const turnIdx = $discourseTurns.length;
-
-      // Add user message immediately
-      const userTurn = {
-        id: `pending-${turnIdx}`,
-        turn_idx: turnIdx,
-        user_prompt: prompt,
-        model_response: null,
-        signals: null,
-        layer_distribution: null,
-        delta: 0,
-        pending: true,
-        streaming: true,
-        mind_id: activeMindId,
-        mind_name: activeMind?.name || null
-      };
+      const userTurn = createPendingTurn(turnIdx, prompt);
 
       discourseTurns.update(turns => [...turns, userTurn]);
       scrollToBottom();
@@ -242,11 +249,6 @@
 
   function selectTurn(turn) {
     selectedTurn = selectedTurn?.id === turn.id ? null : turn;
-  }
-
-  function getSignalBar(value, color) {
-    const width = Math.min(100, value * 100);
-    return `width: ${width}%; background: ${color};`;
   }
 
   // Mind selection functions
@@ -399,22 +401,23 @@
           </div>
 
           {#if turn.signals}
-            <div class="turn-signals">
-              {#each Object.entries(NEUROTRANSMITTERS) as [key, nt]}
-                <div class="signal-item">
-                  <span class="signal-name" style="color: {nt.color}">{nt.shortName}</span>
-                  <div class="signal-bar-container">
-                    <div
-                      class="signal-bar"
-                      style={getSignalBar(getSignalValue(turn.signals, key), nt.color)}
-                    ></div>
+            {#if turn.signals.zone_stats}
+              <div class="turn-zones">
+                <ZoneSummary stats={turn.signals.zone_stats} />
+              </div>
+            {:else}
+              <div class="turn-signals">
+                {#each Object.entries(NEUROTRANSMITTERS) as [key, nt]}
+                  <div class="signal-item">
+                    <SignalBar
+                      value={getSignalValue(turn.signals, key)}
+                      color={nt.color}
+                      label={nt.shortName}
+                    />
                   </div>
-                  <span class="signal-value">
-                    {formatSignalValue(getSignalValue(turn.signals, key), 2)}
-                  </span>
-                </div>
-              {/each}
-            </div>
+                {/each}
+              </div>
+            {/if}
           {/if}
         {/if}
       </div>
@@ -848,35 +851,14 @@
   }
 
   .signal-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 10px;
+    flex: 1;
+    min-width: 200px;
   }
 
-  .signal-name {
-    width: 32px;
-    font-weight: bold;
-  }
-
-  .signal-bar-container {
-    width: 50px;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 3px;
-    overflow: hidden;
-  }
-
-  .signal-bar {
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.3s ease;
-  }
-
-  .signal-value {
-    color: #666;
-    font-family: monospace;
-    width: 32px;
+  .turn-zones {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
   }
 
   .empty-state {

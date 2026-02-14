@@ -7,6 +7,23 @@ use macos_memory_monitor::{MemoryMonitor, MLProcess};
 use crate::speculative::{SpeculativeConfig, SpeculativeSignals, SpeculativeStats};
 use super::AppState;
 
+const VALID_MODEL_IDS: &[&str] = &["1B", "3B", "70B"];
+
+fn validate_model_id(model_id: &str) -> Result<(), String> {
+    if !VALID_MODEL_IDS.contains(&model_id) {
+        return Err(format!("Invalid model ID: {}. Valid: {:?}", model_id, VALID_MODEL_IDS));
+    }
+    Ok(())
+}
+
+fn parse_backend(backend: &str) -> Result<crate::mlx::MLXBackend, String> {
+    match backend.to_lowercase().as_str() {
+        "eigen" => Ok(crate::mlx::MLXBackend::Eigen),
+        "socratic" => Ok(crate::mlx::MLXBackend::Socratic),
+        _ => Err(format!("Invalid backend: {}. Must be 'eigen' or 'socratic'", backend)),
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct InferenceStatus {
     pub server_status: String,
@@ -119,10 +136,7 @@ pub fn get_inference_status(state: State<AppState>) -> Result<InferenceStatus, S
 
 #[tauri::command]
 pub fn start_inference_server(state: State<AppState>, model_id: String) -> Result<(), String> {
-    if !["1B", "3B", "70B"].contains(&model_id.as_str()) {
-        return Err(format!("Invalid model ID: {}", model_id));
-    }
-
+    validate_model_id(&model_id)?;
     let mlx = state.mlx.lock().map_err(|e| format!("Lock error: {}", e))?;
     mlx.start_server(&model_id)
 }
@@ -135,10 +149,7 @@ pub fn stop_inference_server(state: State<AppState>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn load_model(state: State<AppState>, model_id: String) -> Result<(), String> {
-    if !["1B", "3B", "70B"].contains(&model_id.as_str()) {
-        return Err(format!("Invalid model ID: {}", model_id));
-    }
-
+    validate_model_id(&model_id)?;
     let mlx = state.mlx.lock().map_err(|e| format!("Lock error: {}", e))?;
     mlx.load_model(&model_id)
 }
@@ -152,14 +163,7 @@ pub fn unload_model(state: State<AppState>) -> Result<(), String> {
 #[tauri::command]
 pub fn set_inference_backend(state: State<AppState>, backend: String) -> Result<(), String> {
     let mlx = state.mlx.lock().map_err(|e| format!("Lock error: {}", e))?;
-
-    let backend_enum = match backend.to_lowercase().as_str() {
-        "eigen" => crate::mlx::MLXBackend::Eigen,
-        "socratic" => crate::mlx::MLXBackend::Socratic,
-        _ => return Err(format!("Invalid backend: {}. Must be 'eigen' or 'socratic'", backend)),
-    };
-
-    mlx.set_backend(backend_enum);
+    mlx.set_backend(parse_backend(&backend)?);
     Ok(())
 }
 
@@ -189,23 +193,30 @@ pub fn start_inference_server_with_options(
     speculative_enabled: bool,
     draft_model: Option<String>,
 ) -> Result<(), String> {
-    if !["1B", "3B", "70B"].contains(&model_id.as_str()) {
-        return Err(format!("Invalid model ID: {}", model_id));
-    }
-
-    let backend_enum = match backend.to_lowercase().as_str() {
-        "eigen" => crate::mlx::MLXBackend::Eigen,
-        "socratic" => crate::mlx::MLXBackend::Socratic,
-        _ => return Err(format!("Invalid backend: {}. Must be 'eigen' or 'socratic'", backend)),
-    };
-
+    validate_model_id(&model_id)?;
     let mlx = state.mlx.lock().map_err(|e| format!("Lock error: {}", e))?;
-    mlx.start_server_with_options(&model_id, backend_enum, speculative_enabled, draft_model)
+    mlx.start_server_with_options(&model_id, parse_backend(&backend)?, speculative_enabled, draft_model)
 }
 
 #[tauri::command]
 pub fn get_available_backends() -> Vec<BackendInfo> {
     vec![
+        BackendInfo {
+            id: "candle".to_string(),
+            name: "Candle (Rust-native)".to_string(),
+            description: "Embedded inference — no Python required".to_string(),
+            port: 0, // No external port — runs in-process
+            features: vec![
+                "No Python dependency".to_string(),
+                "Per-layer signal extraction".to_string(),
+                "LoRA adapter loading".to_string(),
+                "Metal GPU acceleration".to_string(),
+                "Self-contained .app bundle".to_string(),
+            ],
+            supports_training: false, // Training still requires Python MLX
+            supports_steering: true,
+            supports_kv_cache: true,
+        },
         BackendInfo {
             id: "eigen".to_string(),
             name: "Eigen".to_string(),

@@ -92,12 +92,42 @@ pub struct LoraTrainRequest {
 }
 
 /// Execute LoRA training on collected high-DA candidates
+/// Automatically applies variance-weighted frontier-zone boosting when
+/// specialty variance data is available in the database.
 #[tauri::command]
 pub async fn training_loop_train_lora(
     state: State<'_, TrainingLoopState>,
+    app_state: State<'_, super::AppState>,
     benchmark_state: State<'_, CalibratedBenchmarkState>,
     request: LoraTrainRequest,
 ) -> Result<TrainingResult, String> {
+    // Query variance data from DB for frontier-zone weighting
+    let (specialty_weights, mind_specialties) = {
+        let db = app_state.db.lock().map_err(|e| e.to_string())?;
+
+        let variances: Vec<(String, f64)> = db.get_specialty_variances()
+            .unwrap_or_default()
+            .iter()
+            .map(|sv| (sv.specialty_id.clone(), sv.variance))
+            .collect();
+
+        let mind_specs = db.get_mind_primary_specialties().unwrap_or_default();
+
+        if !variances.is_empty() {
+            let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+            let weights = loop_.compute_specialty_weights(&variances);
+            info!(
+                "[Training] Applying variance-weighted training: {} specialties, factor={}",
+                weights.len(),
+                loop_.variance_factor()
+            );
+            (Some(weights), Some(mind_specs))
+        } else {
+            info!("[Training] No variance data available — using uniform weights");
+            (None, None)
+        }
+    };
+
     // Get training batch and calculate predicted improvement (avg DA)
     let (training_request, predicted_improvement) = {
         let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
@@ -114,7 +144,15 @@ pub async fn training_loop_train_lora(
             batch.iter().map(|c| c.da_signal.aggregate as f64).sum::<f64>() / batch.len() as f64
         };
 
-        (loop_.to_training_request(&batch, &request.output_path, request.base_adapter), avg_da)
+        let request = loop_.to_training_request_weighted(
+            &batch,
+            &request.output_path,
+            request.base_adapter,
+            specialty_weights.as_ref(),
+            mind_specialties.as_ref(),
+        );
+
+        (request, avg_da)
     };
 
     // Execute training (async, outside lock)
@@ -331,61 +369,24 @@ pub fn training_loop_set_projection_config(
     Ok(())
 }
 
-/// Set individual projection parameters (convenience methods)
-#[tauri::command]
-pub fn training_loop_set_clip_updates(
-    state: State<TrainingLoopState>,
-    clip: f64,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_clip_updates(clip);
-    eprintln!("[Training Loop] Clip updates set to: {}", clip);
-    Ok(())
+/// Generate a Tauri command that locks TrainingLoopState, calls a setter, and logs.
+macro_rules! training_loop_setter {
+    ($fn_name:ident, $param:ident: $ty:ty, $method:ident, $label:expr) => {
+        #[tauri::command]
+        pub fn $fn_name(state: State<TrainingLoopState>, $param: $ty) -> Result<(), String> {
+            let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+            loop_.$method($param);
+            eprintln!("[Training Loop] {}: {}", $label, $param);
+            Ok(())
+        }
+    };
 }
 
-#[tauri::command]
-pub fn training_loop_set_normalize(
-    state: State<TrainingLoopState>,
-    normalize: bool,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_normalize_updates(normalize);
-    eprintln!("[Training Loop] Normalize updates: {}", normalize);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn training_loop_set_learning_rate(
-    state: State<TrainingLoopState>,
-    learning_rate: f64,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_learning_rate(learning_rate);
-    eprintln!("[Training Loop] Learning rate set to: {}", learning_rate);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn training_loop_set_zone_scaling(
-    state: State<TrainingLoopState>,
-    use_zones: bool,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_use_zone_scaling(use_zones);
-    eprintln!("[Training Loop] Zone scaling: {}", use_zones);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn training_loop_set_lora_rank(
-    state: State<TrainingLoopState>,
-    rank: i32,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_lora_rank(rank);
-    eprintln!("[Training Loop] LoRA rank set to: {}", rank);
-    Ok(())
-}
+training_loop_setter!(training_loop_set_clip_updates, clip: f64, set_clip_updates, "Clip updates");
+training_loop_setter!(training_loop_set_normalize, normalize: bool, set_normalize_updates, "Normalize updates");
+training_loop_setter!(training_loop_set_learning_rate, learning_rate: f64, set_learning_rate, "Learning rate");
+training_loop_setter!(training_loop_set_zone_scaling, use_zones: bool, set_use_zone_scaling, "Zone scaling");
+training_loop_setter!(training_loop_set_lora_rank, rank: i32, set_lora_rank, "LoRA rank");
 
 // ============================================================================
 // Training Metrics Commands (new for TensorModel integration)
@@ -468,4 +469,63 @@ pub struct SteeringPreview {
     pub active_concepts: usize,
     pub active_dimensions: usize,
     pub norm: f32,
+}
+
+// ============================================================================
+// Variance-Weighted Training Commands (frontier-zone attention)
+// ============================================================================
+
+/// Get current training weights per specialty, incorporating variance-based
+/// frontier-zone boosting. Returns (specialty_id, weight) pairs sorted by
+/// weight descending. High-variance specialties (where minds disagree) get
+/// higher training weights.
+///
+/// Formula: weight(specialty) = 1.0 * (1.0 + variance_factor * variance)
+#[tauri::command]
+pub fn get_training_weights(
+    state: State<TrainingLoopState>,
+    app_state: State<super::AppState>,
+) -> Result<Vec<(String, f64)>, String> {
+    let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    let db = app_state.db.lock().map_err(|e| e.to_string())?;
+
+    // Query specialty variances from the DB
+    let specialty_variances_result = db.get_specialty_variances();
+    let variances: Vec<(String, f64)> = match specialty_variances_result {
+        Ok(sv) => sv.iter().map(|s| (s.specialty_id.clone(), s.variance)).collect(),
+        Err(e) => {
+            info!("[Training] No specialty variances available: {}", e);
+            Vec::new()
+        }
+    };
+
+    if variances.is_empty() {
+        return Ok(Vec::new()); // No variance data — UI shows "uniform weights"
+    }
+
+    Ok(loop_.get_training_weights_from_variances(&variances))
+}
+
+/// Set the variance factor for frontier-zone training weighting.
+/// Higher values give more training attention to high-variance specialties.
+/// Range: 0.0 (uniform) to 5.0 (very aggressive frontier focus).
+/// Default: 0.5
+#[tauri::command]
+pub fn training_loop_set_variance_factor(
+    state: State<TrainingLoopState>,
+    factor: f64,
+) -> Result<(), String> {
+    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    loop_.set_variance_factor(factor);
+    info!("[Training Loop] Variance factor set to: {}", factor);
+    Ok(())
+}
+
+/// Get the current variance factor
+#[tauri::command]
+pub fn training_loop_get_variance_factor(
+    state: State<TrainingLoopState>,
+) -> Result<f64, String> {
+    let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+    Ok(loop_.variance_factor())
 }

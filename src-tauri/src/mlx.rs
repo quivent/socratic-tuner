@@ -49,13 +49,54 @@ impl MLXBackend {
     }
 }
 
-/// Model ID to HuggingFace path mapping
+/// Model ID to HuggingFace path mapping.
+///
+/// Uses `mlx_server::MODEL_REGISTRY` as the primary source, falling back to
+/// hard-coded paths for Socratic-specific short IDs ("1B", "3B", "70B").
 pub fn get_model_path(model_id: &str) -> Result<String, String> {
+    // First, try mapping short IDs to mlx-server registry keys
+    let registry_key = match model_id {
+        "1B" => None, // 1B not in mlx-server registry (too small for standard use)
+        "3B" => Some("llama-3b"),
+        "8B" => Some("llama-8b"),
+        "70B" => Some("llama-70b"),
+        _ => {
+            // Try as a direct mlx-server registry key (e.g., "qwen-72b", "mistral-large")
+            if mlx_server::MODEL_REGISTRY.contains_key(model_id) {
+                // Resolve from registry with default quantization
+                let config = mlx_server::MlxConfig {
+                    model: model_id.to_string(),
+                    ..Default::default()
+                };
+                return config.resolve_model_id().ok_or_else(|| {
+                    format!("Model '{}' found in registry but no Q4 variant available", model_id)
+                });
+            }
+            None
+        }
+    };
+
+    // Try the registry lookup
+    if let Some(key) = registry_key {
+        let config = mlx_server::MlxConfig {
+            model: key.to_string(),
+            ..Default::default()
+        };
+        if let Some(model_id) = config.resolve_model_id() {
+            return Ok(model_id);
+        }
+    }
+
+    // Fall back to hard-coded Socratic paths for sizes not in the registry
     match model_id {
         "1B" => Ok("mlx-community/Llama-3.2-1B-Instruct-4bit".to_string()),
         "3B" => Ok("mlx-community/Llama-3.2-3B-Instruct-4bit".to_string()),
         "70B" => Ok("mlx-community/Llama-3.3-70B-Instruct-4bit".to_string()),
-        _ => Err(format!("Unknown model ID: {}", model_id)),
+        _ => Err(format!(
+            "Unknown model ID: {}. Available: 1B, 3B, 8B, 70B, or any key from mlx-server registry ({})",
+            model_id,
+            mlx_server::MODEL_REGISTRY.keys().cloned().collect::<Vec<_>>().join(", ")
+        )),
     }
 }
 
@@ -619,351 +660,114 @@ impl MLXManager {
 }
 
 
-// =============================================================================
-// MLXManagerV2: Unified Locking Design
-// =============================================================================
-//
-// The design below consolidates the 7 Arc<Mutex<>> wrappers in MLXManager into
-// a single RwLock. This provides:
-// - Atomic reads of multiple fields
-// - Clear locking hierarchy (no deadlocks)
-// - Reduced lock overhead
-//
-// FUTURE: Unified AppState pattern
-//
-// The entire app should use a single state struct:
-//
-// pub struct AppStateInner {
-//     pub db: Database,
-//     pub python: PythonManager,
-//     pub mlx: MLXManagerV2,
-//     pub kv_cache: KVCacheState,
-//     pub competition: CompetitionState,
-//     pub emergent: EmergentState,
-//     pub signals: SignalTracker,
-// }
-//
-// pub struct AppState {
-//     inner: RwLock<AppStateInner>,
-// }
-//
-// This eliminates the possibility of deadlocks from inconsistent
-// lock ordering across multiple managed states.
-
-/// Consolidated state for MLX manager (unified locking design)
-///
-/// This struct uses a single RwLock instead of 7 separate Arc<Mutex<>>
-/// wrappers. This provides:
-/// - Atomic reads of multiple fields
-/// - Clear locking hierarchy (no deadlocks)
-/// - Reduced lock overhead
-#[derive(Default)]
-pub struct MLXManagerState {
-    /// Server process handle
-    pub process: Option<Child>,
-    /// Currently loaded model
-    pub current_model: Option<String>,
-    /// Current backend type
-    pub current_backend: MLXBackend,
-    /// Speculative decoding settings
-    pub speculative_settings: SpeculativeSettings,
-    /// Adapter weights (loaded adapters)
-    pub adapter_weights: Option<HashMap<String, Vec<f32>>>,
-    /// Speculative decoding configuration
-    pub speculative_config: crate::speculative::SpeculativeConfig,
-    /// Speculative decoding statistics
-    pub speculative_stats: Option<crate::speculative::SpeculativeStats>,
-}
-
-/// MLX manager with unified locking (v2)
-///
-/// Future replacement for MLXManager. Uses a single RwLock for all mutable
-/// state, while keeping immutable fields (http_client) outside the lock.
-pub struct MLXManagerV2 {
-    /// All mutable state under one lock
-    state: std::sync::RwLock<MLXManagerState>,
-    /// HTTP client is immutable, no lock needed
-    http_client: reqwest::blocking::Client,
-}
-
-impl MLXManagerV2 {
-    /// Create a new MLXManagerV2
-    pub fn new() -> Self {
-        Self {
-            state: std::sync::RwLock::new(MLXManagerState::default()),
-            http_client: reqwest::blocking::Client::builder()
-                .timeout(std::time::Duration::from_secs(5))
-                .build()
-                .expect("Failed to create HTTP client"),
-        }
-    }
-
-    /// Read-only access to state
-    pub fn read(&self) -> std::sync::RwLockReadGuard<MLXManagerState> {
-        self.state.read().expect("RwLock poisoned")
-    }
-
-    /// Write access to state
-    pub fn write(&self) -> std::sync::RwLockWriteGuard<MLXManagerState> {
-        self.state.write().expect("RwLock poisoned")
-    }
-
-    /// Get current backend (convenience method)
-    pub fn get_backend(&self) -> MLXBackend {
-        self.read().current_backend
-    }
-
-    /// Get current model (convenience method)
-    pub fn get_model(&self) -> Option<String> {
-        self.read().current_model.clone()
-    }
-
-    /// Check if server is running (convenience method)
-    pub fn is_running(&self) -> bool {
-        self.read().process.is_some()
-    }
-
-    /// Get HTTP client (no lock needed)
-    pub fn client(&self) -> &reqwest::blocking::Client {
-        &self.http_client
-    }
-}
-
-impl Default for MLXManagerV2 {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Provide conversion from old to new
-impl From<&MLXManager> for MLXManagerV2 {
-    fn from(old: &MLXManager) -> Self {
-        let new = Self::new();
-        {
-            let mut state = new.write();
-            // Copy state from old manager
-            state.current_model = old.current_model.lock().ok().and_then(|g| g.clone());
-            state.current_backend = old.current_backend.lock().map(|g| *g).unwrap_or_default();
-            state.speculative_settings = old
-                .speculative_settings
-                .lock()
-                .map(|g| g.clone())
-                .unwrap_or_default();
-            state.speculative_config = old
-                .speculative_config
-                .lock()
-                .map(|g| g.clone())
-                .unwrap_or_default();
-            state.speculative_stats = old.speculative_stats.lock().ok().and_then(|g| g.clone());
-            // Note: process and adapter_weights not copied - new manager starts fresh
-        }
-        new
-    }
-}
-
-/// Call the /v1/train/socratic endpoint for real training
-/// Standalone async function to avoid Send issues with MutexGuard
-/// NOTE: Training only works with Socratic backend
-pub async fn train_socratic(
-    request: SocraticTrainingRequest,
-) -> Result<TrainingResult, String> {
-    // Training only available on Socratic backend
-    let url = format!(
-        "http://{}:{}/v1/train/socratic",
-        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
-    );
+/// Post JSON to a Socratic server endpoint and parse the response.
+/// All async Socratic API calls route through this helper.
+async fn socratic_post<B: Serialize, R: serde::de::DeserializeOwned>(
+    path: &str,
+    body: &B,
+    timeout_secs: u64,
+    context: &str,
+) -> Result<R, String> {
+    let url = format!("http://{}:{}{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT, path);
 
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(300))
+        .timeout(std::time::Duration::from_secs(timeout_secs))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
     let response = client
         .post(&url)
-        .json(&request)
+        .json(body)
         .send()
         .await
-        .map_err(|e| format!("Training request failed: {}", e))?;
+        .map_err(|e| format!("{} failed: {}", context, e))?;
 
     if !response.status().is_success() {
         let error = response.text().await.unwrap_or_default();
-        return Err(format!("Training failed: {}", error));
+        return Err(format!("{} failed: {}", context, error));
     }
 
-    let result: TrainingResult = response
+    response
         .json()
         .await
-        .map_err(|e| format!("Failed to parse training result: {}", e))?;
-
-    Ok(result)
+        .map_err(|e| format!("Failed to parse {} response: {}", context, e))
 }
 
-/// Load a trained LoRA adapter on the MLX server
-/// Sends the adapter directory path to the Socratic server's /v1/adapters/load
+/// Post to a Socratic server endpoint, checking status only (no response body).
+async fn socratic_post_ok<B: Serialize>(
+    path: &str,
+    body: &B,
+    timeout_secs: u64,
+    context: &str,
+) -> Result<(), String> {
+    let url = format!("http://{}:{}{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT, path);
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client
+        .post(&url)
+        .json(body)
+        .send()
+        .await
+        .map_err(|e| format!("{} failed: {}", context, e))?;
+
+    if !response.status().is_success() {
+        let error = response.text().await.unwrap_or_default();
+        return Err(format!("{} failed: {}", context, error));
+    }
+
+    Ok(())
+}
+
+/// Train via Socratic server (NOTE: only works with Socratic backend)
+pub async fn train_socratic(request: SocraticTrainingRequest) -> Result<TrainingResult, String> {
+    socratic_post("/v1/train/socratic", &request, 300, "Training request").await
+}
+
+/// Load a trained LoRA adapter on the Socratic server
 pub async fn load_adapter_on_server(adapter_path: String) -> Result<serde_json::Value, String> {
-    let url = format!(
-        "http://{}:{}/v1/adapters/load",
-        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
-    );
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
-
-    let response = client
-        .post(&url)
-        .json(&serde_json::json!({ "adapter_path": adapter_path }))
-        .send()
-        .await
-        .map_err(|e| format!("Adapter load request failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let error = response.text().await.unwrap_or_default();
-        return Err(format!("Failed to load adapter on server: {}", error));
-    }
-
-    response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse adapter load response: {}", e))
+    socratic_post(
+        "/v1/adapters/load",
+        &serde_json::json!({ "adapter_path": adapter_path }),
+        30,
+        "Adapter load",
+    ).await
 }
 
-/// Unload the current adapter from the MLX server
+/// Unload the current adapter from the Socratic server
 pub async fn unload_adapter_on_server() -> Result<serde_json::Value, String> {
-    let url = format!(
-        "http://{}:{}/v1/adapters/unload",
-        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
-    );
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
-
-    let response = client
-        .post(&url)
-        .json(&serde_json::json!({}))
-        .send()
-        .await
-        .map_err(|e| format!("Adapter unload request failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let error = response.text().await.unwrap_or_default();
-        return Err(format!("Failed to unload adapter: {}", error));
-    }
-
-    response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse adapter unload response: {}", e))
+    socratic_post("/v1/adapters/unload", &serde_json::json!({}), 10, "Adapter unload").await
 }
 
-/// Extract steering vector from high-quality turns
-/// Standalone async function to avoid Send issues with MutexGuard
-/// NOTE: Steering only works with Socratic backend
+/// Extract steering vector from high-quality turns (Socratic backend only)
 pub async fn extract_steering(
     turns: Vec<SteeringTurn>,
     quality_threshold: f64,
 ) -> Result<SteeringVectorResult, String> {
-    // Steering only available on Socratic backend
-    let url = format!(
-        "http://{}:{}/v1/steering/extract",
-        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
-    );
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(60))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
-
-    let request_body = serde_json::json!({
-        "turns": turns,
-        "quality_threshold": quality_threshold,
-    });
-
-    let response = client
-        .post(&url)
-        .json(&request_body)
-        .send()
-        .await
-        .map_err(|e| format!("Steering extraction failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let error = response.text().await.unwrap_or_default();
-        return Err(format!("Steering extraction failed: {}", error));
-    }
-
-    let result: SteeringVectorResult = response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse steering result: {}", e))?;
-
-    Ok(result)
+    socratic_post(
+        "/v1/steering/extract",
+        &serde_json::json!({ "turns": turns, "quality_threshold": quality_threshold }),
+        60,
+        "Steering extraction",
+    ).await
 }
 
-/// Apply steering vector to current model
-/// Standalone async function to avoid Send issues with MutexGuard
-/// NOTE: Steering only works with Socratic backend
+/// Apply steering vector to current model (Socratic backend only)
 pub async fn apply_steering(vector_path: &str, scale: f64) -> Result<(), String> {
-    // Steering only available on Socratic backend
-    let url = format!(
-        "http://{}:{}/v1/steering/apply",
-        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
-    );
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
-
-    let request_body = serde_json::json!({
-        "vector_path": vector_path,
-        "scale": scale,
-    });
-
-    let response = client
-        .post(&url)
-        .json(&request_body)
-        .send()
-        .await
-        .map_err(|e| format!("Apply steering failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let error = response.text().await.unwrap_or_default();
-        return Err(format!("Apply steering failed: {}", error));
-    }
-
-    Ok(())
+    socratic_post_ok(
+        "/v1/steering/apply",
+        &serde_json::json!({ "vector_path": vector_path, "scale": scale }),
+        10,
+        "Apply steering",
+    ).await
 }
 
-/// Remove steering vector from current model
-/// Standalone async function to avoid Send issues with MutexGuard
-/// NOTE: Steering only works with Socratic backend
+/// Remove steering vector from current model (Socratic backend only)
 pub async fn remove_steering() -> Result<(), String> {
-    // Steering only available on Socratic backend
-    let url = format!(
-        "http://{}:{}/v1/steering/remove",
-        MLX_SERVER_HOST, SOCRATIC_SERVER_PORT
-    );
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
-
-    let response = client
-        .post(&url)
-        .send()
-        .await
-        .map_err(|e| format!("Remove steering failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let error = response.text().await.unwrap_or_default();
-        return Err(format!("Remove steering failed: {}", error));
-    }
-
-    Ok(())
+    socratic_post_ok("/v1/steering/remove", &serde_json::json!({}), 10, "Remove steering").await
 }
 
 /// Status of currently applied steering vector

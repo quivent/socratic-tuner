@@ -22,7 +22,7 @@ use crate::python::AggregatedSignals;
 use log::{info, debug, warn};
 use rusqlite;
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
 /// DA Signal extracted from KV cache
@@ -120,6 +120,9 @@ pub struct TrainingLoop {
     projection_config: ProjectionConfig,
     /// Current session ID for TurnLog
     session_id: String,
+    /// Variance factor for frontier-zone weighting (default 0.5)
+    /// Higher values give more training attention to high-variance specialties
+    variance_factor: f64,
 }
 
 /// Metrics for training progress monitoring
@@ -165,6 +168,7 @@ impl TrainingLoop {
             batches_trained: 0,
             projection_config: ProjectionConfig::default(),
             session_id,
+            variance_factor: 0.5, // Default: moderate frontier-zone boost
         }
     }
 
@@ -235,6 +239,48 @@ impl TrainingLoop {
         // Map old threshold semantics: high threshold → low floor (selective)
         // low threshold → high floor (inclusive)
         self.min_weight_floor = (1.0 - threshold).clamp(0.01, 0.5);
+    }
+
+    /// Set the variance factor for frontier-zone weighting
+    /// Higher values (e.g. 1.0) give much more attention to high-variance specialties
+    /// Lower values (e.g. 0.1) produce nearly uniform weights
+    pub fn set_variance_factor(&mut self, factor: f64) {
+        self.variance_factor = factor.clamp(0.0, 5.0);
+    }
+
+    /// Get the current variance factor
+    pub fn variance_factor(&self) -> f64 {
+        self.variance_factor
+    }
+
+    /// Variance-weighted multiplier: weight = 1.0 + variance_factor * variance
+    fn variance_weight(&self, variance: f64) -> f64 {
+        1.0 + self.variance_factor * variance
+    }
+
+    /// Compute variance-weighted training weights per specialty.
+    /// Returns a map from specialty_id -> weight multiplier.
+    pub fn compute_specialty_weights(
+        &self,
+        specialty_variances: &[(String, f64)],
+    ) -> HashMap<String, f64> {
+        specialty_variances
+            .iter()
+            .map(|(id, v)| (id.clone(), self.variance_weight(*v)))
+            .collect()
+    }
+
+    /// Get all specialty weights as a sorted Vec for UI display.
+    pub fn get_training_weights_from_variances(
+        &self,
+        specialty_variances: &[(String, f64)],
+    ) -> Vec<(String, f64)> {
+        let mut weights: Vec<(String, f64)> = specialty_variances
+            .iter()
+            .map(|(id, v)| (id.clone(), self.variance_weight(*v)))
+            .collect();
+        weights.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        weights
     }
 
     /// Set the batch size for training
@@ -328,23 +374,7 @@ impl TrainingLoop {
         self.candidates.push_back(candidate);
         self.candidates_collected += 1;
 
-        // Trim if over capacity — evict lowest-weight candidates instead of FIFO
-        while self.candidates.len() > self.max_candidates {
-            // Find and remove the candidate with the lowest DA aggregate
-            if let Some(min_idx) = self.candidates.iter().enumerate()
-                .min_by(|(_, a), (_, b)| {
-                    let a_da = DaSignal::new(a.da_signal.quality, a.da_signal.novelty, a.da_signal.coherence).aggregate();
-                    let b_da = DaSignal::new(b.da_signal.quality, b.da_signal.novelty, b.da_signal.coherence).aggregate();
-                    a_da.partial_cmp(&b_da).unwrap_or(std::cmp::Ordering::Equal)
-                })
-                .map(|(i, _)| i)
-            {
-                let evicted = self.candidates.remove(min_idx);
-                if let Some(e) = evicted {
-                    debug!("[Training] Evicted lowest-signal candidate from turn {}", e.turn_idx);
-                }
-            }
-        }
+        self.evict_lowest_signal_candidates();
 
         // Log to TurnLog for persistence/replay
         if let Some(log) = turn_log {
@@ -356,35 +386,21 @@ impl TrainingLoop {
         (da, steering, qualifies)
     }
 
-    /// Process turn with legacy EmergentIdentityModel signature for backward compatibility
-    /// This wraps the new TensorModel-based flow
-    #[deprecated(note = "Use process_turn with TensorModel instead")]
-    pub fn process_turn_legacy(
-        &mut self,
-        model: &mut TensorModel,
-        prompt: &str,
-        response: &str,
-        signals: &AggregatedSignals,
-        _steering: Option<&[f32]>, // Ignored, steering comes from model
-        discourse_id: &str,
-        turn_idx: i32,
-    ) -> (DaSignal, bool) {
-        let (da, _steering, qualifies) = self.process_turn(
-            model,
-            prompt,
-            response,
-            signals,
-            discourse_id,
-            turn_idx,
-            None,
-        );
-        (da, qualifies)
-    }
-
-    /// Get steering vector from TensorModel for LoRA generation
-    /// The steering vector can be used to compute adapter deltas
-    pub fn get_steering_for_lora(&self, steering: &TensorSteering) -> Vec<f32> {
-        steering.values.to_vec()
+    /// Evict lowest-signal candidates when over capacity
+    fn evict_lowest_signal_candidates(&mut self) {
+        while self.candidates.len() > self.max_candidates {
+            if let Some(min_idx) = self.candidates.iter().enumerate()
+                .min_by(|(_, a), (_, b)| {
+                    a.da_signal.aggregate.partial_cmp(&b.da_signal.aggregate)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .map(|(i, _)| i)
+            {
+                if let Some(e) = self.candidates.remove(min_idx) {
+                    debug!("[Training] Evicted lowest-signal candidate from turn {}", e.turn_idx);
+                }
+            }
+        }
     }
 
     /// Compute training metrics from recent candidates
@@ -477,6 +493,7 @@ impl TrainingLoop {
             batches_trained: self.batches_trained,
             da_threshold: self.min_weight_floor,
             batch_size: self.batch_size,
+            variance_factor: self.variance_factor,
         }
     }
 
@@ -491,25 +508,65 @@ impl TrainingLoop {
     }
 
     /// Convert training candidates to MLX training format
-    /// Uses Jeff Dean's safe parameters from projection_config
+    /// Uses Jeff Dean's safe parameters from projection_config.
+    ///
+    /// If `specialty_weights` and `mind_specialties` are provided, each candidate's
+    /// training weight is boosted by its mind's primary specialty variance:
+    ///   weight = da_aggregate * specialty_weight
+    /// where specialty_weight = 1.0 + variance_factor * variance.
+    ///
+    /// Falls back to DA-only weights if no variance data is available.
     pub fn to_training_request(
         &self,
         candidates: &[TrainingCandidate],
         output_path: &str,
         base_adapter: Option<String>,
     ) -> SocraticTrainingRequest {
+        self.to_training_request_weighted(candidates, output_path, base_adapter, None, None)
+    }
+
+    /// Convert training candidates to MLX training format with variance weighting.
+    ///
+    /// `specialty_weights`: map from specialty_id -> weight multiplier (from compute_specialty_weights)
+    /// `mind_specialties`: map from mind_slug -> primary specialty_id (from DB)
+    pub fn to_training_request_weighted(
+        &self,
+        candidates: &[TrainingCandidate],
+        output_path: &str,
+        base_adapter: Option<String>,
+        specialty_weights: Option<&HashMap<String, f64>>,
+        mind_specialties: Option<&HashMap<String, String>>,
+    ) -> SocraticTrainingRequest {
         let turns: Vec<TrainingTurn> = candidates
             .iter()
-            .map(|c| TrainingTurn {
-                prompt: c.prompt.clone(),
-                response: c.response.clone(),
-                signals: SignalsJson {
-                    dopamine_peak: c.da_signal.quality as f64,
-                    gaba_mean: 0.5, // Not stored in candidate, use neutral
-                    ne_mean: c.da_signal.novelty as f64,
-                    total_delta: c.da_signal.aggregate as f64,
-                },
-                weight: c.da_signal.aggregate as f64, // DA determines training weight
+            .map(|c| {
+                let base_weight = c.da_signal.aggregate as f64;
+
+                // Apply variance-weighted boost if we have the data
+                let variance_multiplier = self.lookup_variance_multiplier(
+                    c,
+                    specialty_weights,
+                    mind_specialties,
+                );
+
+                let final_weight = base_weight * variance_multiplier;
+
+                debug!(
+                    "[Training] Candidate turn {}: base_weight={:.3} variance_mult={:.3} final={:.3}",
+                    c.turn_idx, base_weight, variance_multiplier, final_weight
+                );
+
+                TrainingTurn {
+                    prompt: c.prompt.clone(),
+                    response: c.response.clone(),
+                    signals: SignalsJson {
+                        dopamine_peak: c.da_signal.quality as f64,
+                        gaba_mean: 0.5, // Not stored in candidate, use neutral
+                        ne_mean: c.da_signal.novelty as f64,
+                        total_delta: c.da_signal.aggregate as f64,
+                    },
+                    weight: final_weight,
+                }
             })
             .collect();
 
@@ -524,6 +581,32 @@ impl TrainingLoop {
                 lora_rank: self.projection_config.rank,
             },
         }
+    }
+
+    /// Look up the variance multiplier for a training candidate.
+    /// Maps candidate -> mind -> primary specialty -> variance weight.
+    /// Returns 1.0 (neutral) if any link in the chain is missing.
+    fn lookup_variance_multiplier(
+        &self,
+        candidate: &TrainingCandidate,
+        specialty_weights: Option<&HashMap<String, f64>>,
+        mind_specialties: Option<&HashMap<String, String>>,
+    ) -> f64 {
+        let (Some(sw), Some(ms)) = (specialty_weights, mind_specialties) else {
+            return 1.0; // No variance data — uniform weights
+        };
+
+        // Candidate's discourse_id may encode the mind slug,
+        // or we look it up via the mind_specialties map.
+        // The discourse_id format is typically the mind's slug or an identifier.
+        // Try the discourse_id as a mind slug first.
+        if let Some(specialty_id) = ms.get(&candidate.discourse_id) {
+            if let Some(&weight) = sw.get(specialty_id) {
+                return weight;
+            }
+        }
+
+        1.0 // Fallback: no specialty match, uniform weight
     }
 
     /// Get current projection config for serialization
@@ -552,23 +635,43 @@ impl TrainingLoop {
                 "ach": self.projection_config.zone_scale_ach,
                 "ne": self.projection_config.zone_scale_ne,
                 "da": self.projection_config.zone_scale_da,
-            }
+            },
+            // Variance-weighted frontier training
+            "variance_factor": self.variance_factor,
         })
     }
 
     /// Execute LoRA training on collected candidates
-    /// Returns the path to the new adapter
+    /// Returns the path to the new adapter.
+    /// Optionally accepts variance data for frontier-zone weighting.
     pub async fn train_lora(
         &mut self,
         output_path: &str,
         base_adapter: Option<String>,
+    ) -> Result<TrainingResult, String> {
+        self.train_lora_weighted(output_path, base_adapter, None, None).await
+    }
+
+    /// Execute LoRA training with optional variance-weighted frontier-zone boosting.
+    pub async fn train_lora_weighted(
+        &mut self,
+        output_path: &str,
+        base_adapter: Option<String>,
+        specialty_weights: Option<&HashMap<String, f64>>,
+        mind_specialties: Option<&HashMap<String, String>>,
     ) -> Result<TrainingResult, String> {
         let batch = self.get_training_batch();
         if batch.is_empty() {
             return Err("No training candidates available".to_string());
         }
 
-        let request = self.to_training_request(&batch, output_path, base_adapter);
+        let request = self.to_training_request_weighted(
+            &batch,
+            output_path,
+            base_adapter,
+            specialty_weights,
+            mind_specialties,
+        );
 
         // Call MLX training endpoint
         crate::mlx::train_socratic(request).await
@@ -584,6 +687,7 @@ pub struct TrainingLoopStats {
     pub batches_trained: u64,
     pub da_threshold: f32,
     pub batch_size: usize,
+    pub variance_factor: f64,
 }
 
 /// Thread-safe training loop state with optional persistence
@@ -870,7 +974,7 @@ mod tests {
         let steering = model.forward(&token_indices);
 
         // Get steering for LoRA
-        let lora_steering = loop_.get_steering_for_lora(&steering);
+        let lora_steering = steering.values.to_vec();
         assert_eq!(lora_steering.len(), STEERING_DIM);
     }
 
@@ -885,5 +989,137 @@ mod tests {
         let new_session = loop_.new_session();
         assert!(new_session.starts_with("session_"));
         assert_eq!(loop_.session_id(), &new_session);
+    }
+
+    #[test]
+    fn test_variance_weighted_training() {
+        let mut loop_ = TrainingLoop::new();
+        loop_.set_variance_factor(0.5);
+        assert!((loop_.variance_factor() - 0.5).abs() < 1e-10);
+
+        // Compute weights with sample variance data
+        let variances = vec![
+            ("neural-arch".to_string(), 0.8),       // high variance
+            ("learning-theory".to_string(), 0.2),    // low variance
+            ("symbolic-ai".to_string(), 0.0),        // zero variance
+        ];
+
+        let weights = loop_.compute_specialty_weights(&variances);
+        assert_eq!(weights.len(), 3);
+
+        // High variance specialty should have highest weight
+        let neural_w = weights.get("neural-arch").unwrap();
+        let learning_w = weights.get("learning-theory").unwrap();
+        let symbolic_w = weights.get("symbolic-ai").unwrap();
+
+        // weight = 1.0 * (1.0 + 0.5 * variance)
+        assert!((neural_w - 1.4).abs() < 1e-10, "neural-arch: expected 1.4, got {}", neural_w);
+        assert!((learning_w - 1.1).abs() < 1e-10, "learning-theory: expected 1.1, got {}", learning_w);
+        assert!((symbolic_w - 1.0).abs() < 1e-10, "symbolic-ai: expected 1.0, got {}", symbolic_w);
+        assert!(neural_w > learning_w);
+        assert!(learning_w > symbolic_w);
+
+        // Zero variance factor should produce uniform weights
+        loop_.set_variance_factor(0.0);
+        let uniform = loop_.compute_specialty_weights(&variances);
+        assert!((uniform.get("neural-arch").unwrap() - 1.0).abs() < 1e-10);
+        assert!((uniform.get("symbolic-ai").unwrap() - 1.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn test_variance_weighted_training_request() {
+        let mut loop_ = TrainingLoop::new();
+        loop_.set_batch_size(2);
+        loop_.set_variance_factor(1.0); // aggressive factor for clear testing
+
+        let mut model = TensorModel::new();
+        let signals = mock_signals(0.8);
+
+        // Add candidates with discourse_id matching mind slugs
+        for i in 0..2 {
+            let discourse_id = if i == 0 { "shannon" } else { "turing" };
+            loop_.process_turn(
+                &mut model,
+                &format!("Prompt {} about information theory", i),
+                &format!("Response {}", i),
+                &signals,
+                discourse_id,
+                i,
+                None,
+            );
+        }
+
+        let batch = loop_.get_training_batch();
+        assert_eq!(batch.len(), 2);
+
+        // Build specialty weights and mind mappings
+        let mut specialty_weights = HashMap::new();
+        specialty_weights.insert("info-theory".to_string(), 1.8);  // high-variance specialty
+        specialty_weights.insert("computation".to_string(), 1.1);  // low-variance specialty
+
+        let mut mind_specialties = HashMap::new();
+        mind_specialties.insert("shannon".to_string(), "info-theory".to_string());
+        mind_specialties.insert("turing".to_string(), "computation".to_string());
+
+        // Create weighted request
+        let request = loop_.to_training_request_weighted(
+            &batch,
+            "/tmp/test_adapter",
+            None,
+            Some(&specialty_weights),
+            Some(&mind_specialties),
+        );
+
+        // Shannon's candidate should have higher weight due to info-theory variance
+        let shannon_turn = request.turns.iter().find(|t| t.prompt.contains("Prompt 0")).unwrap();
+        let turing_turn = request.turns.iter().find(|t| t.prompt.contains("Prompt 1")).unwrap();
+
+        assert!(shannon_turn.weight > turing_turn.weight,
+            "Shannon (info-theory, mult=1.8) should have higher weight than Turing (computation, mult=1.1). Got: {} vs {}",
+            shannon_turn.weight, turing_turn.weight);
+
+        // Without variance data, should fall back to DA-only weights (equal since same signals)
+        let uniform_request = loop_.to_training_request_weighted(
+            &batch,
+            "/tmp/test_adapter",
+            None,
+            None,
+            None,
+        );
+        let w0 = uniform_request.turns[0].weight;
+        let w1 = uniform_request.turns[1].weight;
+        assert!((w0 - w1).abs() < 0.01, "Without variance data, weights should be nearly equal");
+    }
+
+    #[test]
+    fn test_variance_factor_clamping() {
+        let mut loop_ = TrainingLoop::new();
+
+        loop_.set_variance_factor(-1.0);
+        assert!((loop_.variance_factor() - 0.0).abs() < 1e-10, "Should clamp to 0.0");
+
+        loop_.set_variance_factor(10.0);
+        assert!((loop_.variance_factor() - 5.0).abs() < 1e-10, "Should clamp to 5.0");
+
+        loop_.set_variance_factor(2.5);
+        assert!((loop_.variance_factor() - 2.5).abs() < 1e-10, "Should accept valid value");
+    }
+
+    #[test]
+    fn test_training_weights_sorted_output() {
+        let loop_ = TrainingLoop::new(); // default variance_factor = 0.5
+
+        let variances = vec![
+            ("low-var".to_string(), 0.1),
+            ("high-var".to_string(), 0.9),
+            ("mid-var".to_string(), 0.5),
+        ];
+
+        let weights = loop_.get_training_weights_from_variances(&variances);
+
+        // Should be sorted by weight descending
+        assert_eq!(weights[0].0, "high-var");
+        assert_eq!(weights[1].0, "mid-var");
+        assert_eq!(weights[2].0, "low-var");
     }
 }
