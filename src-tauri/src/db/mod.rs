@@ -722,6 +722,134 @@ impl Database {
         Ok(minds)
     }
 
+    // === Epistemological Tensions: Cross-Evaluations ===
+
+    /// Get all cross-evaluations for a given specialty
+    pub fn get_cross_evaluations(&self, specialty_id: &str) -> Result<Vec<CrossEvaluation>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT evaluator_slug, evaluated_slug, specialty_id, score, confidence
+             FROM mind_cross_evaluations WHERE specialty_id = ?1",
+        )?;
+
+        let evals = stmt
+            .query_map([specialty_id], |row| {
+                Ok(CrossEvaluation {
+                    evaluator_slug: row.get(0)?,
+                    evaluated_slug: row.get(1)?,
+                    specialty_id: row.get(2)?,
+                    score: row.get(3)?,
+                    confidence: row.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(evals)
+    }
+
+    /// Get all specialty variances, ordered by variance descending
+    pub fn get_specialty_variances(&self) -> Result<Vec<SpecialtyVariance>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT specialty_id, mean_score, variance, min_score, max_score, evaluator_count
+             FROM specialty_variances ORDER BY variance DESC",
+        )?;
+
+        let vars = stmt
+            .query_map([], |row| {
+                Ok(SpecialtyVariance {
+                    specialty_id: row.get(0)?,
+                    mean_score: row.get(1)?,
+                    variance: row.get(2)?,
+                    min_score: row.get(3)?,
+                    max_score: row.get(4)?,
+                    evaluator_count: row.get(5)?,
+                })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(vars)
+    }
+
+    /// Get frontier zones: specialties with variance above a threshold,
+    /// each annotated with the top evaluators who diverge most from the mean.
+    pub fn get_frontier_zones(&self, min_variance: f64) -> Result<Vec<FrontierZone>> {
+        let variances = self.get_specialty_variances()?;
+
+        let mut zones = Vec::new();
+        for sv in variances {
+            if sv.variance < min_variance {
+                continue;
+            }
+
+            // Get evaluators for this specialty, find those furthest from mean
+            let evals = self.get_cross_evaluations(&sv.specialty_id)?;
+
+            let mut evaluator_deviations: Vec<(String, f64)> = evals
+                .iter()
+                .map(|e| (e.evaluator_slug.clone(), (e.score - sv.mean_score).abs()))
+                .collect();
+            evaluator_deviations.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            evaluator_deviations.truncate(5);
+
+            zones.push(FrontierZone {
+                specialty_id: sv.specialty_id,
+                variance: sv.variance,
+                top_evaluators: evaluator_deviations,
+            });
+        }
+
+        Ok(zones)
+    }
+
+    /// Upsert a cross-evaluation (insert or replace)
+    pub fn upsert_cross_evaluation(&self, eval: &CrossEvaluation) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO mind_cross_evaluations (evaluator_slug, evaluated_slug, specialty_id, score, confidence)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(evaluator_slug, evaluated_slug, specialty_id)
+             DO UPDATE SET score = ?4, confidence = ?5",
+            params![
+                eval.evaluator_slug,
+                eval.evaluated_slug,
+                eval.specialty_id,
+                eval.score,
+                eval.confidence
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Recompute all specialty variances from the cross_evaluations table.
+    /// Groups by specialty_id, calculates mean, variance, min, max, and count.
+    pub fn recompute_specialty_variances(&self) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+
+        // Clear existing variances
+        self.conn.execute("DELETE FROM specialty_variances", [])?;
+
+        // Compute and insert fresh variances from cross-evaluations
+        self.conn.execute(
+            "INSERT INTO specialty_variances (specialty_id, mean_score, variance, min_score, max_score, evaluator_count, updated_at)
+             SELECT
+                 specialty_id,
+                 AVG(score) AS mean_score,
+                 -- Population variance: avg((x - mean)^2)
+                 -- Using the identity: var = avg(x^2) - avg(x)^2
+                 CASE WHEN COUNT(*) > 1
+                      THEN AVG(score * score) - AVG(score) * AVG(score)
+                      ELSE 0.0
+                 END AS variance,
+                 MIN(score) AS min_score,
+                 MAX(score) AS max_score,
+                 COUNT(DISTINCT evaluator_slug) AS evaluator_count,
+                 ?1
+             FROM mind_cross_evaluations
+             GROUP BY specialty_id",
+            params![now],
+        )?;
+
+        Ok(())
+    }
+
     // === Mind Vectors and Routing ===
 
     /// Store a 32-dimensional mind parameter vector
@@ -1062,6 +1190,28 @@ impl Database {
             frontier_zones,
             settled_knowledge,
         })
+    }
+
+    /// Get the primary specialty for each mind (highest-scored specialty per mind_slug).
+    /// Returns a map from mind_slug -> specialty_id.
+    pub fn get_mind_primary_specialties(&self) -> Result<std::collections::HashMap<String, String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT ms.mind_slug, ms.specialty_id
+             FROM mind_specialty_scores ms
+             INNER JOIN (
+                 SELECT mind_slug, MAX(score) AS max_score
+                 FROM mind_specialty_scores
+                 GROUP BY mind_slug
+             ) best ON ms.mind_slug = best.mind_slug AND ms.score = best.max_score",
+        )?;
+
+        let map = stmt
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<Result<std::collections::HashMap<String, String>>>()?;
+
+        Ok(map)
     }
 
     /// Get routing history for learning, ordered by most recent

@@ -13,7 +13,10 @@ pub mod db;
 // emergent module extracted to external crate: emergent-mind
 pub mod generation;
 pub mod genius_matrix;
+pub mod inference_engine;
+pub mod instrumented_llama;
 pub mod kv_cache;
+pub mod kv_extraction;
 pub mod memory;
 pub mod minds;
 pub mod mlx;
@@ -34,6 +37,7 @@ use commands::emergent::EmergentState;
 use commands::kv_cache::KVCacheState;
 use commands::repository_benchmark::RepositoryBenchmarkState;
 use db::Database;
+use inference_engine::InferenceEngineState;
 use mlx::MLXManager;
 use python::PythonManager;
 use signal_tracker::SignalTracker;
@@ -112,6 +116,10 @@ pub fn run() {
     // Pre-built semantic index of famous minds
     let genius_state = commands::genius::GeniusState::new();
 
+    // Initialize Rust-native inference engine (candle + Metal)
+    let inference_engine_state = InferenceEngineState::new()
+        .expect("Failed to initialize inference engine");
+
     // Create shared state
     let state = AppState {
         db: Mutex::new(db),
@@ -138,6 +146,7 @@ pub fn run() {
         .manage(calibrated_benchmark_state)
         .manage(multiclass_benchmark_state)
         .manage(genius_state)
+        .manage(inference_engine_state)
         .invoke_handler(tauri::generate_handler![
             // Experiment commands
             commands::get_experiment_definitions,
@@ -285,6 +294,10 @@ pub fn run() {
             commands::genius_get_matrix_transposed,
             commands::genius_get_categories,
             commands::genius_get_emergent_state,
+            // Epistemological Tensions commands (cross-evaluation & frontier detection)
+            commands::get_tensions,
+            commands::get_frontier_zones,
+            commands::seed_cross_evaluations,
             // Training loop commands (closed-loop DA → training)
             commands::training_loop_stats,
             commands::training_loop_set_threshold,
@@ -312,6 +325,10 @@ pub fn run() {
             commands::training_loop_new_session,
             commands::training_loop_session_id,
             commands::training_loop_get_steering,
+            // Variance-weighted frontier-zone training commands
+            commands::get_training_weights,
+            commands::training_loop_set_variance_factor,
+            commands::training_loop_get_variance_factor,
             // Minds commands
             commands::list_available_minds,
             // Shell commands (for process introspection)
@@ -418,6 +435,19 @@ pub fn run() {
             commands::cal_multiclass_list,
             commands::cal_multiclass_log_loss,
             commands::cal_multiclass_accuracy,
+            // Candle inference engine commands (Rust-native, no Python)
+            commands::candle_status,
+            commands::candle_load_model,
+            commands::candle_load_model_by_id,
+            commands::candle_unload_model,
+            commands::candle_generate,
+            commands::candle_generate_stream,
+            commands::candle_list_models,
+            commands::candle_generate_with_signals,
+            commands::candle_generate_stream_with_signals,
+            commands::candle_get_zones,
+            commands::candle_load_adapter,
+            commands::candle_unload_adapter,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

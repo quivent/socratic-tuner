@@ -19,7 +19,7 @@
 
 use serde::{Deserialize, Serialize};
 use crate::signals::{
-    KVCache, LayerSignals, MultiFrameSignals, ArchitecturalSignals,
+    KVCache,
     compute_layer_signals, compute_multi_frame_from_layers, compute_architectural_signals,
 };
 

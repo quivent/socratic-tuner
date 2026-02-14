@@ -3,7 +3,7 @@
 //! Monitors system memory and automatically kills the largest ML process
 //! when memory exceeds critical threshold. Runs as a background thread.
 
-use std::process::{Child, Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;

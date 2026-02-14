@@ -148,7 +148,7 @@ impl GeniusMatrix {
     }
 
     /// Define the initial 64 minds with heuristic embeddings
-    fn initial_minds(dimensions: &[Dimension]) -> Vec<GeniusMind> {
+    fn initial_minds(_dimensions: &[Dimension]) -> Vec<GeniusMind> {
         // Mind definitions with heuristic dimension weights
         // Format: (slug, name, era, domains, key_dimensions_high, key_dimensions_low)
         let mind_specs: Vec<(&str, &str, &str, &[&str], &[usize], &[usize])> = vec![

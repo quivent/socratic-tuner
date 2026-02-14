@@ -50,6 +50,11 @@
   let hoveredMind = null;
   let selectedView = 'observatory'; // observatory | details
 
+  // Click selection state
+  let selectedMind = null;
+  let selectedDimension = null;
+  let showCoreDetail = false;
+
   // Animation
   let pulsePhase = 0;
   let orbitPhase = 0;
@@ -116,6 +121,113 @@
 
   // Minds that have contributed (mock for now - would come from discourse history)
   $: contributingMinds = geniusMinds.slice(0, Math.min(12, Math.floor(trainingProgress * 20)));
+
+  // Selected mind: dimensions it activates (top N with values)
+  $: selectedMindTopDims = selectedMind ? getMindTopDimensions(selectedMind, 8) : [];
+
+  // Selected dimension: minds that strongly activate it
+  $: selectedDimContributors = selectedDimension !== null ? (() => {
+    const dimIdx = selectedDimension.idx;
+    return contributingMinds
+      .map(mind => {
+        const val = Math.abs((mind.embedding || [])[dimIdx] || 0);
+        return { mind, val };
+      })
+      .filter(m => m.val > 0.05)
+      .sort((a, b) => b.val - a.val);
+  })() : [];
+
+  // Category strength breakdown for core detail
+  $: categoryBreakdown = DIMENSION_CATEGORIES.map(cat => {
+    const slice = steeringValues.slice(cat.range[0], cat.range[1]);
+    const strength = slice.length > 0 ? slice.reduce((s, v) => s + Math.abs(v), 0) / slice.length : 0;
+    return { ...cat, strength };
+  }).sort((a, b) => b.strength - a.strength);
+
+  // Top emerging specialties (dimensions with highest activation)
+  $: topSpecialties = steeringValues
+    .map((v, i) => ({ idx: i, val: Math.abs(v), dim: geniusDimensions[i] }))
+    .filter(d => d.dim)
+    .sort((a, b) => b.val - a.val)
+    .slice(0, 5);
+
+  // ============================================
+  // EMERGENCE SIGNALS
+  // ============================================
+
+  // Surprise detection: dimensions whose activation exceeds mean + 1.5 * stddev
+  $: surprisingDimensions = (() => {
+    if (steeringValues.length === 0) return [];
+    const absValues = steeringValues.map(v => Math.abs(v));
+    const mean = absValues.reduce((s, v) => s + v, 0) / absValues.length;
+    const variance = absValues.reduce((s, v) => s + (v - mean) ** 2, 0) / absValues.length;
+    const stddev = Math.sqrt(variance);
+    const threshold = mean + 1.5 * stddev;
+
+    return absValues
+      .map((v, i) => ({ idx: i, value: v }))
+      .filter(d => d.value > threshold);
+  })();
+
+  // Top 3 surprising dimensions by activation
+  $: topSurprising = surprisingDimensions
+    .slice()
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 3)
+    .map(d => ({
+      ...d,
+      name: geniusDimensions[d.idx]?.name?.replace(/_/g, ' ') || `Dim ${d.idx}`,
+      category: getDimCategory(d.idx)
+    }));
+
+  // Set of surprising indices for fast lookup in SVG rendering
+  $: surprisingSet = new Set(surprisingDimensions.map(d => d.idx));
+
+  // Cross-talk scoring: correlation between active dimensions in different categories
+  $: crossTalkScore = (() => {
+    if (steeringValues.length === 0) return 0;
+    const activationThreshold = 0.1;
+    const activeDims = steeringValues
+      .map((v, i) => ({ idx: i, value: Math.abs(v), cat: getDimCategory(i).id }))
+      .filter(d => d.value > activationThreshold);
+
+    if (activeDims.length < 2) return 0;
+
+    let crossSum = 0;
+    let pairCount = 0;
+    for (let i = 0; i < activeDims.length; i++) {
+      for (let j = i + 1; j < activeDims.length; j++) {
+        if (activeDims[i].cat !== activeDims[j].cat) {
+          crossSum += activeDims[i].value * activeDims[j].value;
+          pairCount++;
+        }
+      }
+    }
+
+    if (pairCount === 0) return 0;
+    return Math.min(1, crossSum / pairCount);
+  })();
+
+  // Cross-talk qualitative label
+  $: crossTalkLabel = crossTalkScore < 0.2 ? 'low'
+    : crossTalkScore <= 0.5 ? 'moderate'
+    : 'high emergence potential';
+
+  // Cross-talk arc pairs: surprising dimensions in different categories (for SVG arcs)
+  $: crossTalkArcs = (() => {
+    if (surprisingDimensions.length < 2) return [];
+    const arcs = [];
+    for (let i = 0; i < surprisingDimensions.length; i++) {
+      for (let j = i + 1; j < surprisingDimensions.length; j++) {
+        const a = surprisingDimensions[i];
+        const b = surprisingDimensions[j];
+        if (getDimCategory(a.idx).id !== getDimCategory(b.idx).id) {
+          arcs.push({ from: a.idx, to: b.idx, strength: a.value * b.value });
+        }
+      }
+    }
+    return arcs.sort((a, b) => b.strength - a.strength).slice(0, 8);
+  })();
 
   // ============================================
   // LIFECYCLE
@@ -297,6 +409,166 @@
   function handleMindLeave() {
     hoveredMind = null;
   }
+
+  // ============================================
+  // CLICK INTERACTIONS
+  // ============================================
+
+  function handleMindClick(mind) {
+    if (selectedMind?.slug === mind.slug) {
+      selectedMind = null; // deselect
+    } else {
+      selectedMind = mind;
+      selectedDimension = null; // clear other selection
+      showCoreDetail = false;
+    }
+  }
+
+  function handleDimensionClick(dim, idx) {
+    if (selectedDimension?.idx === idx) {
+      selectedDimension = null; // deselect
+    } else {
+      selectedDimension = { ...dim, idx, value: getSteeringValue(idx) };
+      selectedMind = null; // clear other selection
+      showCoreDetail = false;
+    }
+  }
+
+  function handleCoreClick() {
+    showCoreDetail = !showCoreDetail;
+    if (showCoreDetail) {
+      selectedMind = null;
+      selectedDimension = null;
+    }
+  }
+
+  function handleBackgroundClick(e) {
+    // Only deselect if clicking directly on the SVG background
+    if (e.target.tagName === 'svg') {
+      selectedMind = null;
+      selectedDimension = null;
+      showCoreDetail = false;
+    }
+  }
+
+  // Check if a dimension index is activated by the selected mind
+  function isDimActivatedBySelectedMind(idx) {
+    if (!selectedMind) return false;
+    return selectedMindTopDims.some(d => d.idx === idx);
+  }
+
+  // Check if a mind strongly activates the selected dimension
+  function isMindActivatingSelectedDim(mind) {
+    if (!selectedDimension) return false;
+    const val = Math.abs((mind.embedding || [])[selectedDimension.idx] || 0);
+    return val > 0.05;
+  }
+
+  // ============================================
+  // EXPORT SNAPSHOT
+  // ============================================
+
+  let exportStatus = null; // null | 'saving' | 'success' | 'error'
+  let exportStatusTimeout;
+
+  function setExportStatus(status) {
+    exportStatus = status;
+    clearTimeout(exportStatusTimeout);
+    if (status === 'success' || status === 'error') {
+      exportStatusTimeout = setTimeout(() => { exportStatus = null; }, 3000);
+    }
+  }
+
+  function buildSnapshot() {
+    const categoryBreakdown = DIMENSION_CATEGORIES.map(cat => {
+      const slice = steeringValues.slice(cat.range[0], cat.range[1]);
+      const strength = slice.length > 0
+        ? slice.reduce((s, v) => s + Math.abs(v), 0) / slice.length
+        : 0;
+      return { id: cat.id, name: cat.name, strength };
+    });
+
+    const dimensionData = geniusDimensions.map((dim, idx) => ({
+      index: idx,
+      name: dim.name || `dim_${idx}`,
+      activation: getSteeringValue(idx),
+      category: getDimCategory(idx).id
+    }));
+
+    return {
+      timestamp: new Date().toISOString(),
+      emergent_identity: {
+        concept_count: modelStats?.concept_count || 0,
+        dimension_count: modelStats?.dimension_count || 0,
+        turn_count: modelStats?.turn_count || 0,
+        learning_rate: modelStats?.learning_rate || 0
+      },
+      steering_vector: steeringValues,
+      dominant_category: dominantCategory
+        ? { name: dominantCategory.name, strength: dominantCategory.strength }
+        : null,
+      category_breakdown: categoryBreakdown,
+      training_status: {
+        da_threshold: trainingStatus?.training?.da_threshold || 0,
+        candidate_count: trainingStatus?.training?.candidate_count || 0,
+        batches_trained: trainingStatus?.training_stats?.batches_trained || 0
+      },
+      contributing_minds: contributingMinds.map(m => m.name),
+      dimensions: dimensionData
+    };
+  }
+
+  async function exportSnapshot() {
+    setExportStatus('saving');
+
+    try {
+      const snapshot = buildSnapshot();
+      const json = JSON.stringify(snapshot, null, 2);
+      const dateStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const filename = `observatory-snapshot-${dateStr}.json`;
+
+      // Try Tauri dialog + fs plugins if available (requires @tauri-apps/plugin-dialog
+      // and @tauri-apps/plugin-fs to be installed as npm + Cargo dependencies)
+      let saved = false;
+      try {
+        const { save } = await import('@tauri-apps/plugin-dialog');
+        const { writeTextFile } = await import('@tauri-apps/plugin-fs');
+
+        const filePath = await save({
+          defaultPath: filename,
+          filters: [{ name: 'JSON', extensions: ['json'] }]
+        });
+
+        if (filePath) {
+          await writeTextFile(filePath, json);
+          saved = true;
+        } else {
+          // User cancelled the dialog
+          setExportStatus(null);
+          return;
+        }
+      } catch (_tauriErr) {
+        // Tauri dialog/fs plugins not installed -- fall back to browser download
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        saved = true;
+      }
+
+      if (saved) {
+        setExportStatus('success');
+      }
+    } catch (e) {
+      console.error('Export snapshot failed:', e);
+      setExportStatus('error');
+    }
+  }
 </script>
 
 <div class="observatory">
@@ -313,7 +585,8 @@
   {:else}
     <!-- Main Visualization -->
     <div class="visualization">
-      <svg viewBox="0 0 800 800" class="observatory-svg">
+      <!-- svelte-ignore a11y-click-events-have-key-events -->
+      <svg viewBox="0 0 800 800" class="observatory-svg" on:click={handleBackgroundClick}>
         <defs>
           <!-- Glow filters -->
           <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -377,31 +650,60 @@
             {@const value = getSteeringValue(idx)}
             {@const cat = getDimCategory(idx)}
             {@const isHovered = hoveredDimension?.idx === idx}
+            {@const isSelected = selectedDimension?.idx === idx}
+            {@const isActivatedByMind = isDimActivatedBySelectedMind(idx)}
+            {@const isHighlighted = isSelected || isActivatedByMind}
             <g
               class="dimension-indicator"
+              class:dim-selected={isSelected}
+              class:dim-highlighted={isActivatedByMind}
               transform="translate({pos.x}, {pos.y})"
               on:mouseenter={() => handleDimensionHover(dim, idx)}
               on:mouseleave={handleDimensionLeave}
+              on:click|stopPropagation={() => handleDimensionClick(dim, idx)}
               role="button"
               tabindex="0"
             >
+              <!-- Selection / mind-activation glow -->
+              {#if isHighlighted}
+                <circle
+                  r={14}
+                  fill={cat.color}
+                  opacity="0.5"
+                  filter="url(#glow)"
+                />
+              {/if}
+
               <!-- Activation glow -->
               {#if value > 0.1}
                 <circle
                   r={8 + value * 12}
                   fill={cat.color}
-                  opacity={0.3 + value * 0.4}
+                  opacity={isHighlighted ? 0.6 + value * 0.3 : 0.3 + value * 0.4}
                   filter="url(#softGlow)"
                 />
               {/if}
 
               <!-- Core dot -->
               <circle
-                r={isHovered ? 6 : 4}
-                fill={value > 0.1 ? cat.color : '#333'}
-                stroke={isHovered ? '#fff' : 'none'}
-                stroke-width="2"
+                class:surprise-pulse={surprisingSet.has(idx)}
+                r={isSelected ? 7 : isHovered || isActivatedByMind ? 6 : 4}
+                fill={isHighlighted || value > 0.1 ? cat.color : '#333'}
+                stroke={isSelected ? '#fff' : isHovered ? '#fff' : isActivatedByMind ? cat.color : 'none'}
+                stroke-width={isSelected ? 2.5 : 2}
               />
+
+              <!-- Surprise spark indicator -->
+              {#if surprisingSet.has(idx)}
+                <polygon
+                  points="0,-10 2,-4 8,-4 3,0 5,6 0,3 -5,6 -3,0 -8,-4 -2,-4"
+                  fill={cat.color}
+                  opacity="0.9"
+                  filter="url(#softGlow)"
+                  class="surprise-spark"
+                  transform="translate(0, -14)"
+                />
+              {/if}
             </g>
           {/each}
 
@@ -430,6 +732,9 @@
             {@const topDims = getMindTopDimensions(mind)}
             {@const cat = categories.find(c => c.id === categoryAssignments[mind.slug])}
             {@const isHovered = hoveredMind?.slug === mind.slug}
+            {@const isSelected = selectedMind?.slug === mind.slug}
+            {@const activatesDim = isMindActivatingSelectedDim(mind)}
+            {@const isEmphasized = isHovered || isSelected || activatesDim}
             <!-- Lines from mind to its activated dimensions -->
             {#each topDims as dim}
               {@const dimPos = getDimensionPosition(dim.idx, 64, 360, 400, 400)}
@@ -437,9 +742,9 @@
                 x1={mindPos.x} y1={mindPos.y}
                 x2={dimPos.x} y2={dimPos.y}
                 stroke={getDimCategory(dim.idx).color}
-                stroke-width={isHovered ? 1.5 : 0.5}
-                opacity={isHovered ? 0.6 : 0.1 + dim.val * 0.15}
-                stroke-dasharray={isHovered ? 'none' : '2 4'}
+                stroke-width={isSelected ? 2.5 : isEmphasized ? 1.5 : 0.5}
+                opacity={isSelected ? 0.8 : isEmphasized ? 0.6 : 0.1 + dim.val * 0.15}
+                stroke-dasharray={isEmphasized ? 'none' : '2 4'}
               />
             {/each}
             <!-- Line from mind to core -->
@@ -447,8 +752,29 @@
               x1={mindPos.x} y1={mindPos.y}
               x2="400" y2="400"
               stroke={cat?.color || '#4a9'}
-              stroke-width={isHovered ? 1.2 : 0.3}
-              opacity={isHovered ? 0.4 : 0.06}
+              stroke-width={isSelected ? 2 : isEmphasized ? 1.2 : 0.3}
+              opacity={isSelected ? 0.6 : isEmphasized ? 0.4 : 0.06}
+            />
+          {/each}
+        </g>
+
+        <!-- CROSS-TALK ARCS: connections between surprising dimensions in different categories -->
+        <g class="cross-talk-zone">
+          {#each crossTalkArcs as arc}
+            {@const fromPos = getDimensionPosition(arc.from, 64, 360, 400, 400)}
+            {@const toPos = getDimensionPosition(arc.to, 64, 360, 400, 400)}
+            {@const fromCat = getDimCategory(arc.from)}
+            {@const toCat = getDimCategory(arc.to)}
+            {@const midX = (fromPos.x + toPos.x) / 2 + (400 - (fromPos.x + toPos.x) / 2) * 0.3}
+            {@const midY = (fromPos.y + toPos.y) / 2 + (400 - (fromPos.y + toPos.y) / 2) * 0.3}
+            <path
+              d="M {fromPos.x} {fromPos.y} Q {midX} {midY} {toPos.x} {toPos.y}"
+              fill="none"
+              stroke={fromCat.color}
+              stroke-width={1 + arc.strength * 2}
+              opacity={0.15 + arc.strength * 0.25}
+              stroke-dasharray="4 6"
+              class="cross-talk-arc"
             />
           {/each}
         </g>
@@ -501,42 +827,53 @@
             {@const pos = getMindOrbitPosition(mind, idx, 220 + (idx % 3) * 30, 400, 400)}
             {@const cat = categories.find(c => c.id === categoryAssignments[mind.slug])}
             {@const isHovered = hoveredMind?.slug === mind.slug}
+            {@const isSelected = selectedMind?.slug === mind.slug}
+            {@const activatesDim = isMindActivatingSelectedDim(mind)}
             {@const breathe = Math.sin(pulsePhase + idx * 0.4) * 2}
+            {@const mindColor = cat?.color || '#4a9'}
             <g
               class="mind-node"
+              class:mind-selected={isSelected}
+              class:mind-highlighted={activatesDim}
               transform="translate({pos.x}, {pos.y})"
               on:mouseenter={() => handleMindHover(mind)}
               on:mouseleave={handleMindLeave}
+              on:click|stopPropagation={() => handleMindClick(mind)}
               role="button"
               tabindex="0"
             >
-              <!-- Glow on hover -->
-              {#if isHovered}
-                <circle r="28" fill={cat?.color || '#4a9'} opacity="0.2" filter="url(#glow)"/>
+              <!-- Selection ring -->
+              {#if isSelected}
+                <circle r="32" fill={mindColor} opacity="0.15" filter="url(#glow)"/>
+                <circle r="26" fill="none" stroke={mindColor} stroke-width="1.5" opacity="0.6" stroke-dasharray="3 3"/>
+              {:else if activatesDim}
+                <circle r="28" fill={mindColor} opacity="0.2" filter="url(#glow)"/>
+              {:else if isHovered}
+                <circle r="28" fill={mindColor} opacity="0.2" filter="url(#glow)"/>
               {/if}
 
               <!-- Breathing aura -->
               <circle
                 r={16 + breathe}
-                fill={cat?.color || '#4a9'}
-                opacity={0.05 + Math.sin(pulsePhase + idx) * 0.03}
+                fill={mindColor}
+                opacity={isSelected ? 0.12 : 0.05 + Math.sin(pulsePhase + idx) * 0.03}
               />
 
               <!-- Mind circle -->
               <circle
-                r={isHovered ? 18 : 14}
+                r={isSelected ? 20 : isHovered || activatesDim ? 18 : 14}
                 fill="#12121a"
-                stroke={cat?.color || '#4a9'}
-                stroke-width="2"
+                stroke={mindColor}
+                stroke-width={isSelected ? 3 : 2}
               />
 
               <!-- Initials -->
               <text
                 class="mind-initials"
-                fill={cat?.color || '#4a9'}
+                fill={mindColor}
                 text-anchor="middle"
                 dominant-baseline="middle"
-                font-size="10"
+                font-size={isSelected ? 12 : 10}
               >
                 {mind.name.split(' ').map(w => w[0]).join('').slice(0, 2)}
               </text>
@@ -545,16 +882,34 @@
         </g>
 
         <!-- CORE ZONE: The 65th Mind -->
-        <g class="core-zone">
+        <g class="core-zone" class:core-active={showCoreDetail}
+           on:click|stopPropagation={handleCoreClick}
+           role="button"
+           tabindex="0"
+           style="cursor: pointer"
+        >
           <!-- Outer pulse ring -->
           <circle
             cx="400" cy="400"
             r={100 + Math.sin(pulsePhase) * 10}
             fill="none"
             stroke={coreColor}
-            stroke-width="1"
-            opacity={0.3 + Math.sin(pulsePhase) * 0.2}
+            stroke-width={showCoreDetail ? 2 : 1}
+            opacity={showCoreDetail ? 0.7 : 0.3 + Math.sin(pulsePhase) * 0.2}
           />
+
+          <!-- Selected ring -->
+          {#if showCoreDetail}
+            <circle
+              cx="400" cy="400"
+              r={115 + Math.sin(pulsePhase * 0.5) * 5}
+              fill="none"
+              stroke={coreColor}
+              stroke-width="1"
+              opacity="0.4"
+              stroke-dasharray="6 4"
+            />
+          {/if}
 
           <!-- Middle ring (dimension activation) -->
           <circle
@@ -563,7 +918,7 @@
             fill="none"
             stroke={coreColor}
             stroke-width={2 + dimensionActivation * 3}
-            opacity="0.5"
+            opacity={showCoreDetail ? 0.8 : 0.5}
           />
 
           <!-- Core gradient -->
@@ -580,6 +935,13 @@
             r={20 + trainingProgress * 25}
             fill={coreColor}
             opacity={0.6 + Math.sin(pulsePhase * 2) * 0.2}
+          />
+
+          <!-- Hit target (invisible large circle for easier clicking) -->
+          <circle
+            cx="400" cy="400"
+            r={100}
+            fill="transparent"
           />
 
           <!-- Center symbol -->
@@ -622,7 +984,7 @@
         </div>
       {/if}
 
-      {#if hoveredMind}
+      {#if hoveredMind && !selectedMind}
         <div class="tooltip mind-tooltip">
           <div class="tooltip-header">{hoveredMind.name}</div>
           <div class="tooltip-meta">{hoveredMind.era}</div>
@@ -631,6 +993,137 @@
               <span class="domain-tag">{d}</span>
             {/each}
           </div>
+        </div>
+      {/if}
+
+      <!-- SELECTED MIND DETAIL PANEL -->
+      {#if selectedMind}
+        {@const mindCat = categories.find(c => c.id === categoryAssignments[selectedMind.slug])}
+        {@const mindColor = mindCat?.color || '#4a9'}
+        <div class="detail-panel mind-detail" style="border-color: {mindColor}">
+          <div class="detail-header" style="color: {mindColor}">
+            <span class="detail-title">{selectedMind.name}</span>
+            <button class="detail-close" on:click={() => selectedMind = null}>x</button>
+          </div>
+          {#if selectedMind.era}
+            <div class="detail-meta">{selectedMind.era}</div>
+          {/if}
+          {#if selectedMind.domain?.length}
+            <div class="detail-domains">
+              {#each selectedMind.domain as d}
+                <span class="domain-tag" style="border-color: {mindColor}">{d}</span>
+              {/each}
+            </div>
+          {/if}
+          {#if selectedMindTopDims.length > 0}
+            <div class="detail-section">
+              <div class="detail-section-title">Top Activated Dimensions</div>
+              {#each selectedMindTopDims as dim}
+                {@const dimCat = getDimCategory(dim.idx)}
+                {@const dimInfo = geniusDimensions[dim.idx]}
+                <div class="detail-dim-row">
+                  <span class="detail-dim-dot" style="background: {dimCat.color}"></span>
+                  <span class="detail-dim-name">{dimInfo?.name?.replace(/_/g, ' ') || `Dim ${dim.idx}`}</span>
+                  <span class="detail-dim-val" style="color: {dimCat.color}">{(dim.val * 100).toFixed(0)}%</span>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
+
+      <!-- SELECTED DIMENSION DETAIL PANEL -->
+      {#if selectedDimension}
+        {@const dimCat = getDimCategory(selectedDimension.idx)}
+        <div class="detail-panel dimension-detail" style="border-color: {dimCat.color}">
+          <div class="detail-header" style="color: {dimCat.color}">
+            <span class="detail-title">{selectedDimension.name?.replace(/_/g, ' ') || `Dimension ${selectedDimension.idx}`}</span>
+            <button class="detail-close" on:click={() => selectedDimension = null}>x</button>
+          </div>
+          <div class="detail-meta">
+            Category: {dimCat.name} &middot; Index: {selectedDimension.idx}
+          </div>
+          <div class="detail-activation">
+            <span class="detail-activation-label">Activation</span>
+            <div class="detail-activation-bar">
+              <div class="detail-activation-fill" style="width: {selectedDimension.value * 100}%; background: {dimCat.color}"></div>
+            </div>
+            <span class="detail-activation-val" style="color: {dimCat.color}">{(selectedDimension.value * 100).toFixed(0)}%</span>
+          </div>
+          {#if selectedDimension.description}
+            <div class="detail-desc">{selectedDimension.description}</div>
+          {/if}
+          {#if selectedDimContributors.length > 0}
+            <div class="detail-section">
+              <div class="detail-section-title">Contributing Minds</div>
+              {#each selectedDimContributors as contributor}
+                {@const cCat = categories.find(c => c.id === categoryAssignments[contributor.mind.slug])}
+                <div class="detail-mind-row">
+                  <span class="detail-mind-dot" style="background: {cCat?.color || '#4a9'}"></span>
+                  <span class="detail-mind-name">{contributor.mind.name}</span>
+                  <span class="detail-mind-val" style="color: {cCat?.color || '#4a9'}">{(contributor.val * 100).toFixed(0)}%</span>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
+
+      <!-- CORE DETAIL OVERLAY -->
+      {#if showCoreDetail}
+        <div class="detail-panel core-detail" style="border-color: {coreColor}">
+          <div class="detail-header" style="color: {coreColor}">
+            <span class="detail-title">65th Mind</span>
+            <button class="detail-close" on:click={() => showCoreDetail = false}>x</button>
+          </div>
+          <div class="core-stats-grid">
+            <div class="core-stat">
+              <span class="core-stat-val" style="color: {coreColor}">{modelStats?.concept_count || 0}</span>
+              <span class="core-stat-label">Concepts</span>
+            </div>
+            <div class="core-stat">
+              <span class="core-stat-val" style="color: {coreColor}">{modelStats?.dimension_count || 0}</span>
+              <span class="core-stat-label">Dimensions</span>
+            </div>
+            <div class="core-stat">
+              <span class="core-stat-val" style="color: {coreColor}">{modelStats?.turn_count || 0}</span>
+              <span class="core-stat-label">Training Turns</span>
+            </div>
+          </div>
+          {#if dominantCategory}
+            <div class="detail-section">
+              <div class="detail-section-title">Dominant Category</div>
+              <div class="core-dominant" style="color: {dominantCategory.color}">
+                {dominantCategory.name}
+                <span class="core-dominant-strength">{(dominantCategory.strength * 100).toFixed(0)}%</span>
+              </div>
+            </div>
+          {/if}
+          <div class="detail-section">
+            <div class="detail-section-title">Category Strength</div>
+            {#each categoryBreakdown as cat}
+              <div class="core-cat-row">
+                <span class="core-cat-name" style="color: {cat.color}">{cat.name}</span>
+                <div class="core-cat-bar-track">
+                  <div class="core-cat-bar-fill" style="width: {cat.strength * 100}%; background: {cat.color}"></div>
+                </div>
+                <span class="core-cat-val">{(cat.strength * 100).toFixed(0)}%</span>
+              </div>
+            {/each}
+          </div>
+          {#if topSpecialties.length > 0}
+            <div class="detail-section">
+              <div class="detail-section-title">Top Emerging Specialties</div>
+              {#each topSpecialties as spec}
+                {@const specCat = getDimCategory(spec.idx)}
+                <div class="detail-dim-row">
+                  <span class="detail-dim-dot" style="background: {specCat.color}"></span>
+                  <span class="detail-dim-name">{spec.dim?.name?.replace(/_/g, ' ') || `Dim ${spec.idx}`}</span>
+                  <span class="detail-dim-val" style="color: {specCat.color}">{(spec.val * 100).toFixed(0)}%</span>
+                </div>
+              {/each}
+            </div>
+          {/if}
         </div>
       {/if}
     </div>
@@ -701,6 +1194,30 @@
             </div>
           {/each}
         </div>
+      </div>
+
+      <!-- Export Snapshot -->
+      <div class="export-section">
+        <button
+          class="export-btn"
+          on:click={exportSnapshot}
+          disabled={exportStatus === 'saving'}
+        >
+          {#if exportStatus === 'saving'}
+            Exporting...
+          {:else if exportStatus === 'success'}
+            Snapshot Saved
+          {:else if exportStatus === 'error'}
+            Export Failed
+          {:else}
+            Export Snapshot
+          {/if}
+        </button>
+        {#if exportStatus === 'success'}
+          <span class="export-feedback success">JSON saved</span>
+        {:else if exportStatus === 'error'}
+          <span class="export-feedback error">Could not save snapshot</span>
+        {/if}
       </div>
     </div>
   {/if}
@@ -979,6 +1496,409 @@
     transition: width 0.3s ease;
   }
 
+  /* Export Snapshot */
+  .export-section {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #1a1a24;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .export-btn {
+    padding: 10px 16px;
+    background: #1a1a24;
+    border: 1px solid #2a2a34;
+    border-radius: 6px;
+    color: #aaa;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .export-btn:hover:not(:disabled) {
+    background: #222230;
+    border-color: #4a9;
+    color: #4a9;
+  }
+
+  .export-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .export-feedback {
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .export-feedback.success {
+    color: #4a9;
+  }
+
+  .export-feedback.error {
+    color: #f66;
+  }
+
+  /* Surprise pulse animation */
+  .surprise-pulse {
+    animation: surprisePulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes surprisePulse {
+    0%, 100% { r: 4; opacity: 1; }
+    50% { r: 7; opacity: 0.7; }
+  }
+
+  .surprise-spark {
+    animation: sparkFlicker 0.8s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes sparkFlicker {
+    0% { opacity: 0.6; transform: translate(0, -14) scale(0.8); }
+    100% { opacity: 1; transform: translate(0, -14) scale(1.1); }
+  }
+
+  /* Cross-talk arcs */
+  .cross-talk-zone {
+    pointer-events: none;
+  }
+
+  .cross-talk-arc {
+    animation: arcPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes arcPulse {
+    0%, 100% { opacity: 0.15; }
+    50% { opacity: 0.35; }
+  }
+
+  /* Emergence Signals metrics */
+  .emergence-signals {
+    border-top: 1px solid #2a1a3a;
+    padding-top: 16px;
+  }
+
+  .emergence-signals h3 {
+    color: #C678DD;
+  }
+
+  .flash-icon {
+    font-size: 12px;
+    margin-right: 2px;
+  }
+
+  .cross-talk-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .cross-talk-label {
+    font-size: 10px;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+
+  .surprising-list {
+    margin-top: 8px;
+    padding: 8px 0;
+  }
+
+  .surprising-list-header {
+    font-size: 10px;
+    color: #666;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .surprising-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    font-size: 11px;
+    color: #aaa;
+  }
+
+  .surprising-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .surprising-name {
+    flex: 1;
+    text-transform: capitalize;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .surprising-val {
+    font-family: monospace;
+    font-size: 10px;
+    color: #f0c674;
+    flex-shrink: 0;
+  }
+
+  /* Detail Panels (click selection) */
+  .detail-panel {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    padding: 16px;
+    background: rgba(12, 12, 18, 0.96);
+    border: 1px solid #2a2a34;
+    border-radius: 10px;
+    z-index: 200;
+    max-width: 300px;
+    min-width: 220px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .detail-title {
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+
+  .detail-close {
+    width: 22px;
+    height: 22px;
+    background: #1a1a24;
+    border: 1px solid #333;
+    border-radius: 4px;
+    color: #888;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .detail-close:hover {
+    background: #2a2a34;
+    color: #fff;
+  }
+
+  .detail-meta {
+    font-size: 11px;
+    color: #666;
+    margin-bottom: 10px;
+  }
+
+  .detail-domains {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .detail-section {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #1a1a24;
+  }
+
+  .detail-section-title {
+    font-size: 9px;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .detail-dim-row,
+  .detail-mind-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 11px;
+  }
+
+  .detail-dim-dot,
+  .detail-mind-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .detail-dim-name,
+  .detail-mind-name {
+    flex: 1;
+    color: #aaa;
+    text-transform: capitalize;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .detail-dim-val,
+  .detail-mind-val {
+    font-family: monospace;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Dimension detail: activation bar */
+  .detail-activation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .detail-activation-label {
+    font-size: 10px;
+    color: #666;
+    flex-shrink: 0;
+  }
+
+  .detail-activation-bar {
+    flex: 1;
+    height: 6px;
+    background: #1a1a24;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .detail-activation-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+  }
+
+  .detail-activation-val {
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .detail-desc {
+    font-size: 11px;
+    color: #777;
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+
+  /* Core detail panel */
+  .core-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .core-stat {
+    text-align: center;
+    padding: 8px 4px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 6px;
+  }
+
+  .core-stat-val {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: monospace;
+  }
+
+  .core-stat-label {
+    display: block;
+    font-size: 9px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .core-dominant {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .core-dominant-strength {
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+
+  .core-cat-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+  }
+
+  .core-cat-name {
+    font-size: 10px;
+    font-weight: 500;
+    width: 60px;
+    flex-shrink: 0;
+  }
+
+  .core-cat-bar-track {
+    flex: 1;
+    height: 5px;
+    background: #1a1a24;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .core-cat-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+  }
+
+  .core-cat-val {
+    font-family: monospace;
+    font-size: 10px;
+    color: #888;
+    width: 30px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Selected state classes for SVG elements */
+  .dim-selected,
+  .dim-highlighted {
+    transition: transform 0.15s;
+  }
+
+  .dim-selected {
+    transform: scale(1.8);
+  }
+
+  .dim-highlighted {
+    transform: scale(1.4);
+  }
+
   /* Responsive */
   @media (max-width: 900px) {
     .observatory {
@@ -990,6 +1910,12 @@
       border-left: none;
       border-top: 1px solid #1a1a24;
       max-height: 300px;
+    }
+
+    .detail-panel {
+      bottom: 10px;
+      left: 10px;
+      max-width: 260px;
     }
   }
 </style>

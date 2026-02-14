@@ -24,24 +24,33 @@ pub mod repository_benchmark;
 mod signals_integration;
 mod training;
 pub mod training_loop;
+pub mod candle_inference;
 
-// Re-export all commands
-pub use adapters::*;
-pub use benchmarking::*;
-pub use calibrated_benchmark::*;
-pub use competition::*;
-pub use emergent::*;
-pub use experiments::*;
-pub use genius::*;
-pub use generation::*;
-pub use inference::*;
-pub use kv_cache::*;
-pub use metacognition::*;
-pub use misc::*;
-pub use repository_benchmark::*;
-pub use signals_integration::*;
-pub use training::*;
-pub use training_loop::*;
+// Re-export all commands.
+// DimensionInfo and MindInfo are defined in multiple command modules as module-specific
+// Tauri response types. Each command returns its own module's type directly via IPC,
+// so the glob shadowing is harmless.
+#[allow(ambiguous_glob_reexports)]
+mod _reexports {
+    pub use super::adapters::*;
+    pub use super::benchmarking::*;
+    pub use super::calibrated_benchmark::*;
+    pub use super::competition::*;
+    pub use super::emergent::*;
+    pub use super::experiments::*;
+    pub use super::genius::*;
+    pub use super::generation::*;
+    pub use super::inference::*;
+    pub use super::kv_cache::*;
+    pub use super::metacognition::*;
+    pub use super::misc::*;
+    pub use super::repository_benchmark::*;
+    pub use super::signals_integration::*;
+    pub use super::training::*;
+    pub use super::training_loop::*;
+    pub use super::candle_inference::*;
+}
+pub use _reexports::*;
 
 /// Application state shared across commands
 pub struct AppState {

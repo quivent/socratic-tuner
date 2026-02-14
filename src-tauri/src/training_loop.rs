@@ -16,7 +16,7 @@
 //! 5. Turn logged to TurnLog for persistence
 //! 6. When enough turns accumulated, LoRA can be generated from steering vectors
 
-use emergent_mind::{TensorModel, TensorSteering, TurnLog, Turn, STEERING_DIM};
+use emergent_mind::{TensorModel, TensorSteering, TurnLog};
 use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult, ProjectionConfig};
 use crate::python::AggregatedSignals;
 use log::{info, debug, warn};
@@ -820,6 +820,7 @@ impl Default for TrainingLoopState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use emergent_mind::STEERING_DIM;
 
     fn mock_signals(dopamine: f64) -> AggregatedSignals {
         AggregatedSignals {

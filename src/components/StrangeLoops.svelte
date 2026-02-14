@@ -10,7 +10,14 @@
    */
 
   import { onMount, onDestroy } from 'svelte';
-  import { geniusGetEmergentState } from '../lib/api.js';
+  import {
+    geniusGetEmergentState,
+    geniusGetMinds,
+    geniusGetDimensions,
+    emergentStats,
+    trainingLoopStatus,
+    trainingLoopTrainLora
+  } from '../lib/api.js';
 
   // State from backend
   let emergentIdentity = {
@@ -22,6 +29,7 @@
   };
 
   let orbitingMinds = [];
+  let geniusDimensions = [];
   let dimensions = [];
   let frontierZones = [];
   let settledKnowledge = [];
@@ -30,9 +38,20 @@
   let loading = true;
   let error = null;
 
+  // Training controls
+  let trainingActive = false;
+  let trainingStatusData = null;
+  let modelStatsData = null;
+
+  // Inspect mind
+  let selectedMindSlug = '';
+
   // Animation state
   let animationFrame;
   let time = 0;
+
+  // Polling
+  let pollInterval;
 
   onMount(async () => {
     // Start animation loop
@@ -44,100 +63,233 @@
 
     // Load real data from backend
     await loadEmergentState();
+
+    // Start polling for live updates
+    pollInterval = setInterval(pollIfActive, 4000);
   });
 
   onDestroy(() => {
     if (animationFrame) {
       cancelAnimationFrame(animationFrame);
     }
+    if (pollInterval) {
+      clearInterval(pollInterval);
+    }
   });
 
-  async function loadEmergentState() {
-    loading = true;
-    error = null;
+  async function pollIfActive() {
+    if (!trainingActive && !isLive) return;
     try {
-      const state = await geniusGetEmergentState();
+      const [status, stats] = await Promise.all([
+        trainingLoopStatus().catch(() => trainingStatusData),
+        emergentStats().catch(() => modelStatsData)
+      ]);
+      trainingStatusData = status;
+      modelStatsData = stats;
 
-      // Map backend state to component state
-      emergentIdentity = {
-        trainingProgress: state.identity.training_progress,
-        sessions: state.identity.total_sessions,
-        specialties: state.specialties.map(s => ({
-          name: s.specialty_id, // TODO: resolve to specialty name
-          score: s.score,
-          delta: s.delta,
-          novel: s.is_novel
-        })),
-        novelDimensions: state.identity.novel_dimensions,
-        activeDimensions: state.identity.active_dimensions
-      };
-
-      crossTalkScore = state.identity.cross_talk_score;
-
-      // Map frontier zones
-      frontierZones = state.frontier_zones.map(z => ({
-        name: z.specialty_id, // TODO: resolve to specialty name
-        variance: z.variance
-      }));
-
-      // Settled knowledge is already an array of names
-      settledKnowledge = state.settled_knowledge;
-
-      // Map dimensional state
-      dimensions = state.dimensions.map(d => ({
-        id: d.dimension_id,
-        activation: d.activation,
-        expected: d.expected_activation,
-        surprising: d.is_surprising
-      }));
-
-      isLive = false; // Will be true when training is active
+      // Also refresh emergent state during active training
+      await loadEmergentState(true);
     } catch (e) {
-      console.warn('Failed to load emergent state, using placeholders:', e);
-      error = e.toString();
-      loadPlaceholderData();
+      console.warn('Poll refresh failed:', e);
     }
-    loading = false;
   }
 
-  function loadPlaceholderData() {
-    // Placeholder data for visual development
-    emergentIdentity = {
-      trainingProgress: 0.0,
-      sessions: 0,
-      specialties: [],
-      novelDimensions: 0,
-      activeDimensions: 0
-    };
+  async function loadEmergentState(silent = false) {
+    if (!silent) {
+      loading = true;
+    }
+    error = null;
 
-    frontierZones = [];
-    settledKnowledge = [];
-    crossTalkScore = 0;
-    isLive = false;
+    try {
+      // Load all data in parallel
+      const [state, minds, dims, stats, status] = await Promise.all([
+        geniusGetEmergentState().catch(() => null),
+        geniusGetMinds().catch(() => []),
+        geniusGetDimensions().catch(() => []),
+        emergentStats().catch(() => null),
+        trainingLoopStatus().catch(() => null)
+      ]);
+
+      // Store reference data
+      orbitingMinds = minds || [];
+      geniusDimensions = dims || [];
+      modelStatsData = stats;
+      trainingStatusData = status;
+
+      if (state) {
+        // Map backend state to component state
+        emergentIdentity = {
+          trainingProgress: state.identity?.training_progress || 0,
+          sessions: state.identity?.total_sessions || 0,
+          specialties: (state.specialties || []).map(s => ({
+            name: s.specialty_id,
+            score: s.score,
+            delta: s.delta,
+            novel: s.is_novel
+          })),
+          novelDimensions: state.identity?.novel_dimensions || 0,
+          activeDimensions: state.identity?.active_dimensions || 0
+        };
+
+        crossTalkScore = state.identity?.cross_talk_score || 0;
+
+        // Map frontier zones
+        frontierZones = (state.frontier_zones || []).map(z => ({
+          name: z.specialty_id,
+          variance: z.variance
+        }));
+
+        // Settled knowledge is already an array of names
+        settledKnowledge = state.settled_knowledge || [];
+
+        // Map dimensional state
+        dimensions = (state.dimensions || []).map(d => ({
+          id: d.dimension_id,
+          activation: d.activation,
+          expected: d.expected_activation,
+          surprising: d.is_surprising
+        }));
+      }
+
+      // Determine live status from training state
+      isLive = !!(status?.training?.is_active || trainingActive);
+
+    } catch (e) {
+      console.warn('Failed to load emergent state:', e);
+      if (!silent) {
+        error = e.toString();
+      }
+    }
+    if (!silent) {
+      loading = false;
+    }
+  }
+
+  // ---- Controls ----
+
+  async function handleStartTraining() {
+    trainingActive = true;
+    isLive = true;
+    try {
+      await trainingLoopTrainLora('adapters/strange-loop-session');
+    } catch (e) {
+      console.error('Training failed:', e);
+    } finally {
+      trainingActive = false;
+      await loadEmergentState(true);
+    }
+  }
+
+  async function handleRefresh() {
+    await loadEmergentState();
+  }
+
+  async function handleExportSnapshot() {
+    try {
+      const snapshot = {
+        timestamp: new Date().toISOString(),
+        emergentIdentity,
+        orbitingMinds: orbitingMinds.map(m => ({ slug: m.slug, name: m.name })),
+        dimensions,
+        frontierZones,
+        settledKnowledge,
+        crossTalkScore,
+        trainingStatus: trainingStatusData,
+        modelStats: modelStatsData
+      };
+      const json = JSON.stringify(snapshot, null, 2);
+      const tauri = window.__TAURI__;
+      if (tauri?.dialog?.save && tauri?.fs?.writeTextFile) {
+        const filePath = await tauri.dialog.save({
+          filters: [{ name: 'JSON', extensions: ['json'] }],
+          defaultPath: `strange-loops-snapshot-${Date.now()}.json`
+        });
+        if (filePath) {
+          await tauri.fs.writeTextFile(filePath, json);
+        }
+      } else {
+        // Fallback: download via blob
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `strange-loops-snapshot-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) {
+      console.error('Export failed:', e);
+    }
+  }
+
+  function handleInspectMind(event) {
+    selectedMindSlug = event.target.value;
+    // Dispatch custom event for parent components to react
+    if (selectedMindSlug) {
+      const detail = orbitingMinds.find(m => m.slug === selectedMindSlug);
+      if (detail) {
+        const el = document.querySelector('.strange-loops');
+        el?.dispatchEvent(new CustomEvent('inspect-mind', { detail, bubbles: true }));
+      }
+    }
+  }
+
+  // ---- Helpers ----
+
+  function getMindInitials(name) {
+    if (!name) return '?';
+    return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  function getMindAngle(index, total) {
+    return (index / Math.max(total, 1)) * 360;
+  }
+
+  function getMindDistance(index) {
+    // Slight variation in distance for visual interest
+    return 110 + (index % 3) * 15;
   }
 
   function getSkillColor(score) {
     const hue = score * 120;
     return `hsl(${hue}, 70%, 45%)`;
   }
+
+  // Compute surprising count from real data
+  $: surprisingCount = dimensions.filter(d => d.surprising).length;
+
+  // Find cross-talk pairs from dimensions (highest activation pairs)
+  $: crossTalkLabel = (() => {
+    if (dimensions.length < 2) return '';
+    const sorted = [...dimensions].sort((a, b) => (b.activation || 0) - (a.activation || 0));
+    if (sorted.length >= 2 && sorted[0].activation > 0.3 && sorted[1].activation > 0.3) {
+      const nameA = geniusDimensions[sorted[0].id]?.name || `dim-${sorted[0].id}`;
+      const nameB = geniusDimensions[sorted[1].id]?.name || `dim-${sorted[1].id}`;
+      return `${nameA.replace(/_/g, ' ')}↔${nameB.replace(/_/g, ' ')}`;
+    }
+    return '';
+  })();
 </script>
 
 <div class="strange-loops">
   <!-- Main visualization area -->
   <div class="visualization-area">
 
-    <!-- Left: Epistemological Field (placeholder for orbiting minds) -->
+    <!-- Left: Epistemological Field (real orbiting minds) -->
     <div class="epistemological-field">
       <h3>Epistemological Field</h3>
       <div class="orbit-container">
-        <!-- Placeholder orbiting minds will go here -->
         <div class="orbit-placeholder">
-          <div class="placeholder-mind" style="--angle: 0deg; --distance: 120px;">H</div>
-          <div class="placeholder-mind" style="--angle: 60deg; --distance: 130px;">M</div>
-          <div class="placeholder-mind" style="--angle: 120deg; --distance: 110px;">T</div>
-          <div class="placeholder-mind" style="--angle: 180deg; --distance: 125px;">S</div>
-          <div class="placeholder-mind" style="--angle: 240deg; --distance: 115px;">K</div>
-          <div class="placeholder-mind" style="--angle: 300deg; --distance: 135px;">F</div>
+          {#each orbitingMinds as mind, i}
+            <div
+              class="placeholder-mind"
+              class:highlighted={selectedMindSlug === mind.slug}
+              style="--angle: {getMindAngle(i, orbitingMinds.length)}deg; --distance: {getMindDistance(i)}px;"
+              title={mind.name}
+            >
+              {getMindInitials(mind.name)}
+            </div>
+          {/each}
         </div>
 
         <!-- Central 65th Mind -->
@@ -236,45 +388,70 @@
     </div>
 
     <div class="river-flow">
-      <!-- Placeholder dimension nodes -->
-      {#each Array(32) as _, i}
-        {@const activation = Math.random() * 0.5 + (i % 5 === 0 ? 0.4 : 0)}
-        {@const isSurprising = activation > 0.7}
-        <div
-          class="dimension-node"
-          class:surprising={isSurprising}
-          style="--activation: {activation}"
-          title="Dimension {i + 1}: {Math.round(activation * 100)}%"
-        >
-          {#if isSurprising}<span class="spark">⚡</span>{/if}
-        </div>
-      {/each}
+      {#if dimensions.length > 0}
+        <!-- Real dimensional data -->
+        {#each dimensions as dim, i}
+          {@const activation = dim.activation || 0}
+          {@const isSurprising = dim.surprising}
+          {@const dimName = geniusDimensions[dim.id]?.name || `Dimension ${dim.id}`}
+          <div
+            class="dimension-node"
+            class:surprising={isSurprising}
+            style="--activation: {activation}"
+            title="{dimName.replace(/_/g, ' ')}: {Math.round(activation * 100)}%{isSurprising ? ' (surprising)' : ''}"
+          >
+            {#if isSurprising}<span class="spark">⚡</span>{/if}
+          </div>
+        {/each}
+      {:else}
+        <!-- Fallback: show genius dimensions as empty slots -->
+        {#each geniusDimensions.slice(0, 64) as dim, i}
+          <div
+            class="dimension-node"
+            style="--activation: 0.05"
+            title="{(dim.name || `Dimension ${i}`).replace(/_/g, ' ')}: inactive"
+          ></div>
+        {/each}
+      {/if}
     </div>
 
     <div class="river-stats">
       <span>Active: {emergentIdentity.activeDimensions}/64 dimensions</span>
       <span class="separator">│</span>
-      <span>Surprising: 4</span>
-      <span class="separator">│</span>
-      <span>Cross-talk forming at: <em>aesthetics↔info</em></span>
+      <span>Surprising: {surprisingCount}</span>
+      {#if crossTalkLabel}
+        <span class="separator">│</span>
+        <span>Cross-talk forming at: <em>{crossTalkLabel}</em></span>
+      {/if}
     </div>
   </div>
 
   <!-- Controls -->
   <div class="loop-controls">
-    <button class="control-btn primary" disabled>
-      ▶ Start Training
+    <button
+      class="control-btn primary"
+      disabled={trainingActive}
+      on:click={handleStartTraining}
+    >
+      {trainingActive ? '⏳ Training...' : '▶ Start Training'}
     </button>
-    <button class="control-btn">
+    <button class="control-btn" on:click={handleRefresh}>
       ⟳ Refresh
     </button>
-    <button class="control-btn">
-      📊 Export Snapshot
+    <button class="control-btn" on:click={handleExportSnapshot}>
+      Export Snapshot
     </button>
     <div class="inspect-dropdown">
-      <label>🔍 Inspect Mind:</label>
-      <select disabled>
-        <option>Select a mind...</option>
+      <label>Inspect Mind:</label>
+      <select
+        value={selectedMindSlug}
+        on:change={handleInspectMind}
+        disabled={orbitingMinds.length === 0}
+      >
+        <option value="">Select a mind...</option>
+        {#each orbitingMinds as mind}
+          <option value={mind.slug}>{mind.name}</option>
+        {/each}
       </select>
     </div>
   </div>
@@ -362,7 +539,8 @@
     transition: all 0.3s ease;
   }
 
-  .placeholder-mind:hover {
+  .placeholder-mind:hover,
+  .placeholder-mind.highlighted {
     border-color: #4a9;
     color: #4a9;
     transform:
@@ -371,6 +549,11 @@
       translateX(var(--distance))
       rotate(calc(-1 * var(--angle)))
       scale(1.15);
+  }
+
+  .placeholder-mind.highlighted {
+    box-shadow: 0 0 12px rgba(74, 170, 153, 0.5);
+    z-index: 10;
   }
 
   /* Central Core */

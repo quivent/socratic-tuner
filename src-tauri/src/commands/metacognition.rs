@@ -8,14 +8,11 @@
 
 use std::collections::HashMap;
 use std::process::Command;
-use tauri::State;
 
 use crate::metacognition::{
     get_all_probes, get_metacog_probes, EmpiricalSession, EmpiricalTurnData,
     MetacognitionMetrics, MetacogProbe, TurnComparison,
 };
-
-use super::AppState;
 
 /// Evaluate metacognition in a response
 #[tauri::command]
@@ -46,7 +43,7 @@ pub fn metacog_evaluate(response: String) -> Result<MetacognitionMetrics, String
     }
 
     // Parse into MetacognitionMetrics
-    let mut metrics = MetacognitionMetrics {
+    let metrics = MetacognitionMetrics {
         self_modeling: result["self_modeling"].as_f64().unwrap_or(0.0) as f32,
         epistemic: result["epistemic"].as_f64().unwrap_or(0.0) as f32,
         learning: result["learning"].as_f64().unwrap_or(0.0) as f32,

@@ -1,5 +1,6 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
+  import { candleStatus, candleGenerateWithSignals, candleGetZones } from '../lib/api.js';
 
   // Sub-components
   import ServerHeader from './inference/ServerHeader.svelte';
@@ -14,7 +15,7 @@
 
   // Server state
   let serverStatus = 'stopped';
-  let serverInfo = { model: null, draftModel: null, speculativeEnabled: false };
+  let serverInfo = { model: null, draftModel: null, speculativeEnabled: false, adapterLoaded: false };
 
   // Generation state
   let prompt = 'What is the relationship between attention mechanisms and memory in transformer models?';
@@ -29,6 +30,9 @@
   let zoneStats = null;
   let kvCacheData = null;
 
+  // Fallback: try Python HTTP server if candle engine has no model loaded
+  let useFallbackHttp = false;
+
   let pollInterval;
 
   onMount(() => {
@@ -42,6 +46,25 @@
 
   async function checkServerStatus() {
     try {
+      // Primary: check candle engine via Tauri invoke
+      const status = await candleStatus();
+      if (status.model_loaded) {
+        serverStatus = 'running';
+        serverInfo = {
+          model: status.model_info?.model_id || 'Candle model',
+          draftModel: null,
+          speculativeEnabled: false,
+          adapterLoaded: status.adapter_loaded || false
+        };
+        useFallbackHttp = false;
+        return;
+      }
+    } catch {
+      // candleStatus not available (shouldn't happen in Tauri)
+    }
+
+    // Fallback: check Python HTTP server
+    try {
       const response = await fetch('http://127.0.0.1:8082/health');
       if (response.ok) {
         const data = await response.json();
@@ -49,15 +72,19 @@
         serverInfo = {
           model: data.model,
           draftModel: data.draft_model || null,
-          speculativeEnabled: data.speculative_enabled || false
+          speculativeEnabled: data.speculative_enabled || false,
+          adapterLoaded: false
         };
-      } else {
-        serverStatus = 'error';
+        useFallbackHttp = true;
+        return;
       }
     } catch {
-      serverStatus = 'stopped';
-      serverInfo = { model: null, draftModel: null, speculativeEnabled: false };
+      // Python server not running either
     }
+
+    serverStatus = 'stopped';
+    serverInfo = { model: null, draftModel: null, speculativeEnabled: false, adapterLoaded: false };
+    useFallbackHttp = false;
   }
 
   async function handleGenerate(event) {
@@ -70,6 +97,46 @@
     zoneStats = null;
     kvCacheData = null;
 
+    try {
+      if (!useFallbackHttp) {
+        // Use candle engine via Tauri invoke — no HTTP needed
+        await generateWithCandle(p, mt);
+      } else {
+        // Fallback to Python HTTP server
+        await generateWithHttp(p, mt, gm, ndt);
+      }
+    } catch (err) {
+      console.error('Generation error:', err);
+    }
+
+    isGenerating = false;
+  }
+
+  async function generateWithCandle(p, mt) {
+    const startTime = performance.now();
+    const messages = [{ role: 'user', content: p }];
+
+    const data = await candleGenerateWithSignals(messages, mt, 0.7, 0.9);
+    const elapsed = (performance.now() - startTime) / 1000;
+
+    generationResult = {
+      text: data.text || '',
+      tokens: data.token_count || 0,
+      elapsed,
+      tps: data.tokens_per_second || ((data.token_count || 0) / elapsed),
+      speculative: null
+    };
+
+    if (data.token_internals) {
+      tokenInternals = data.token_internals;
+    }
+
+    if (data.zone_summary) {
+      zoneStats = data.zone_summary;
+    }
+  }
+
+  async function generateWithHttp(p, mt, gm, ndt) {
     const endpoint = gm === 'speculative'
       ? 'http://127.0.0.1:8082/v1/speculative/completions'
       : 'http://127.0.0.1:8082/v1/chat/completions';
@@ -84,40 +151,34 @@
       body.num_draft_tokens = ndt;
     }
 
-    try {
-      const startTime = performance.now();
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
+    const startTime = performance.now();
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
 
-      if (response.ok) {
-        const data = await response.json();
-        const elapsed = (performance.now() - startTime) / 1000;
+    if (response.ok) {
+      const data = await response.json();
+      const elapsed = (performance.now() - startTime) / 1000;
 
-        generationResult = {
-          text: data.choices?.[0]?.message?.content || '',
-          tokens: data.usage?.completion_tokens || 0,
-          elapsed,
-          tps: (data.usage?.completion_tokens || 0) / elapsed,
-          speculative: data.speculative || null
-        };
+      generationResult = {
+        text: data.choices?.[0]?.message?.content || '',
+        tokens: data.usage?.completion_tokens || 0,
+        elapsed,
+        tps: (data.usage?.completion_tokens || 0) / elapsed,
+        speculative: data.speculative || null
+      };
 
-        if (data.internals) {
-          tokenInternals = data.internals.tokens || [];
-          zoneStats = data.internals.zone_summary || null;
-        }
-
-        if (data.kv_cache) {
-          kvCacheData = data.kv_cache;
-        }
+      if (data.internals) {
+        tokenInternals = data.internals.tokens || [];
+        zoneStats = data.internals.zone_summary || null;
       }
-    } catch (err) {
-      console.error('Generation error:', err);
-    }
 
-    isGenerating = false;
+      if (data.kv_cache) {
+        kvCacheData = data.kv_cache;
+      }
+    }
   }
 
   $: modelName = serverInfo.model?.split('/').pop() || 'Not loaded';

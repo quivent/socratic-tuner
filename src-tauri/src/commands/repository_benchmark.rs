@@ -7,12 +7,12 @@ use std::sync::Mutex;
 use tauri::State;
 
 use crate::repository_benchmark::{
-    BuildComplexity, BuildMetrics, CodeShape, DimensionScore, DocumentationMetrics,
-    EvaluationStatus, ForesightIndicator, GitHealthMetrics, InnovationBenchmark,
+    BuildComplexity, BuildMetrics, CodeShape, DocumentationMetrics,
+    EvaluationStatus, ForesightIndicator, GitHealthMetrics,
     LanguageStats, LocMetrics, OrganizationMetrics, PortfolioOverview,
     PortfolioPositionBenchmark, RepoStatus, RepositoryBenchmark,
-    RepositoryBenchmarkWeights, SimilarRepo, SimilarityComponents,
-    TechnicalHealthBenchmark, TestMetrics, TimelinePhase,
+    RepositoryBenchmarkWeights, SimilarRepo,
+    TestMetrics, TimelinePhase,
 };
 
 /// State for repository benchmarking

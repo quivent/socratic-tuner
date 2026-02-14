@@ -1,3 +1,7 @@
+// Legacy module: allow internal use of own deprecated types.
+// External callers still see deprecation warnings — this only silences self-references.
+#![allow(deprecated)]
+
 //! Real KV Cache Signal Extraction
 //!
 //! Extracts multi-frame signals from actual KV cache states during MLX generation.
@@ -1680,7 +1684,7 @@ pub fn compute_head_signal(
     values: &[f32],          // [seq_len * head_dim] for this head
     layer: usize,
     head: usize,
-    head_dim: usize,
+    _head_dim: usize,
 ) -> HeadSignal {
     let seq_len = attention.len();
     if seq_len == 0 {

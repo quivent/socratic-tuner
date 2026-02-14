@@ -1,8 +1,8 @@
 //! Tauri commands for the sophisticated benchmarking system
 
 use crate::benchmarking::{
-    BenchmarkComparison, BenchmarkError, BenchmarkWeights, Grade, SocraticBenchmark,
-    UncertaintyTracking, calculate_percentiles, calculate_mean_std, detect_outliers,
+    BenchmarkComparison, BenchmarkWeights, SocraticBenchmark,
+    calculate_percentiles, calculate_mean_std, detect_outliers,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

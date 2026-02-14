@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, Result};
 /// Current schema version
 /// Used for external version queries and documentation; migrations check versions individually
 #[allow(dead_code)]
-pub const SCHEMA_VERSION: i32 = 9;
+pub const SCHEMA_VERSION: i32 = 10;
 
 /// Initialize schema with version tracking and run migrations
 pub fn init_schema(conn: &Connection) -> Result<()> {
@@ -56,6 +56,9 @@ pub fn init_schema(conn: &Connection) -> Result<()> {
     }
     if current_version < 9 {
         migrate_v9(conn)?;
+    }
+    if current_version < 10 {
+        migrate_v10(conn)?;
     }
 
     Ok(())
@@ -731,6 +734,52 @@ fn migrate_v9(conn: &Connection) -> Result<()> {
     conn.execute(
         "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
         params![9, Utc::now().to_rfc3339()],
+    )?;
+
+    Ok(())
+}
+
+/// Epistemological Tensions: cross-evaluation and variance tracking (v10)
+///
+/// Minds cross-evaluate each other on sub-specialties. Variance in scores
+/// reveals frontier zones where knowledge is contested — the most productive
+/// areas for Socratic training.
+fn migrate_v10(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        r#"
+        -- Cross-evaluations: how each mind scores another on a specialty
+        CREATE TABLE IF NOT EXISTS mind_cross_evaluations (
+            evaluator_slug TEXT NOT NULL,
+            evaluated_slug TEXT NOT NULL,
+            specialty_id TEXT NOT NULL,
+            score REAL NOT NULL,
+            confidence REAL NOT NULL DEFAULT 1.0,
+            PRIMARY KEY (evaluator_slug, evaluated_slug, specialty_id)
+        );
+
+        -- Specialty variances: aggregated disagreement statistics
+        CREATE TABLE IF NOT EXISTS specialty_variances (
+            specialty_id TEXT PRIMARY KEY,
+            mean_score REAL NOT NULL DEFAULT 0.0,
+            variance REAL NOT NULL DEFAULT 0.0,
+            min_score REAL NOT NULL DEFAULT 0.0,
+            max_score REAL NOT NULL DEFAULT 0.0,
+            evaluator_count INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_cross_eval_evaluator ON mind_cross_evaluations(evaluator_slug);
+        CREATE INDEX IF NOT EXISTS idx_cross_eval_evaluated ON mind_cross_evaluations(evaluated_slug);
+        CREATE INDEX IF NOT EXISTS idx_cross_eval_specialty ON mind_cross_evaluations(specialty_id);
+        CREATE INDEX IF NOT EXISTS idx_specialty_var_variance ON specialty_variances(variance DESC);
+
+        ANALYZE;
+    "#,
+    )?;
+
+    conn.execute(
+        "INSERT INTO schema_version (version, applied_at) VALUES (?1, ?2)",
+        params![10, Utc::now().to_rfc3339()],
     )?;
 
     Ok(())

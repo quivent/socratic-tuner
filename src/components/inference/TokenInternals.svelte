@@ -1,4 +1,6 @@
 <script>
+  import { ZONE_COLORS } from '../../lib/neurotransmitters.js';
+
   export let tokens = [];
 
   function getEntropyColor(entropy) {
@@ -10,14 +12,7 @@
   }
 
   function getZoneColor(zone) {
-    const colors = {
-      glu: '#E91E63',
-      gaba: '#3F51B5',
-      ach: '#009688',
-      ne: '#FF9800',
-      da: '#9C27B0'
-    };
-    return colors[zone.toLowerCase()] || '#666';
+    return ZONE_COLORS[zone.toLowerCase()] || '#666';
   }
 </script>
 

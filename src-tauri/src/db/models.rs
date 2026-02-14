@@ -160,6 +160,39 @@ pub struct MindSpecialtyScore {
 }
 
 // ============================================================================
+// Epistemological Tensions: Cross-Evaluation and Frontier Detection
+// ============================================================================
+
+/// A single cross-evaluation: one mind scoring another on a specialty
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrossEvaluation {
+    pub evaluator_slug: String,
+    pub evaluated_slug: String,
+    pub specialty_id: String,
+    pub score: f64,
+    pub confidence: f64,
+}
+
+/// Aggregated variance statistics for a specialty across all evaluators
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SpecialtyVariance {
+    pub specialty_id: String,
+    pub mean_score: f64,
+    pub variance: f64,
+    pub min_score: f64,
+    pub max_score: f64,
+    pub evaluator_count: i32,
+}
+
+/// A frontier zone: high-variance specialty with the top evaluators who disagree most
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FrontierZone {
+    pub specialty_id: String,
+    pub variance: f64,
+    pub top_evaluators: Vec<(String, f64)>,
+}
+
+// ============================================================================
 // Strange Loops: Emergent Identity (The 65th Mind)
 // ============================================================================
 

@@ -898,3 +898,153 @@ export async function emergentSubscribeUpdates(callback) {
     return null;
   }
 }
+
+// =============================================================================
+// CANDLE INFERENCE ENGINE (Rust-native, no Python required)
+// =============================================================================
+
+/**
+ * Get candle inference engine status
+ * @returns {Promise<{available: boolean, model_loaded: boolean, model_info: object|null, device: string}>}
+ */
+export async function candleStatus() {
+  return await invoke('candle_status');
+}
+
+/**
+ * Load a GGUF model by explicit file paths
+ * @param {string} modelPath - Absolute path to .gguf file
+ * @param {string} tokenizerPath - Absolute path to tokenizer.json
+ * @returns {Promise<{model_id: string, num_layers: number, device: string}>}
+ */
+export async function candleLoadModel(modelPath, tokenizerPath) {
+  return await invoke('candle_load_model', { modelPath, tokenizerPath });
+}
+
+/**
+ * Load a model by size ID — resolves paths from HuggingFace cache
+ * @param {string} modelId - Size ID: "1B", "3B", or "70B"
+ * @returns {Promise<{model_id: string, num_layers: number, device: string}>}
+ */
+export async function candleLoadModelById(modelId) {
+  return await invoke('candle_load_model_by_id', { modelId });
+}
+
+/**
+ * Unload the current model, freeing GPU memory
+ */
+export async function candleUnloadModel() {
+  return await invoke('candle_unload_model');
+}
+
+/**
+ * Generate a chat completion (non-streaming)
+ * @param {Array<{role: string, content: string}>} messages - Chat messages
+ * @param {number|null} maxTokens - Max tokens to generate (default 2048)
+ * @param {number|null} temperature - Sampling temperature (default 0.7)
+ * @param {number|null} topP - Nucleus sampling threshold (default 0.9)
+ * @returns {Promise<{text: string, token_count: number, tokens_per_second: number}>}
+ */
+export async function candleGenerate(messages, maxTokens = null, temperature = null, topP = null) {
+  return await invoke('candle_generate', { messages, maxTokens, temperature, topP });
+}
+
+/**
+ * Generate a streaming chat completion via Tauri events
+ *
+ * Emits `candle_token` events with { token_id, text } payload for each token.
+ * Returns the final GenerationOutput when complete.
+ *
+ * @param {Array<{role: string, content: string}>} messages - Chat messages
+ * @param {function} onToken - Callback({token_id, text}) for each token
+ * @param {number|null} maxTokens - Max tokens (default 2048)
+ * @param {number|null} temperature - Temperature (default 0.7)
+ * @param {number|null} topP - Top-p (default 0.9)
+ * @returns {Promise<{text: string, token_count: number, tokens_per_second: number}>}
+ */
+export async function candleGenerateStream(messages, onToken, maxTokens = null, temperature = null, topP = null) {
+  // Set up token listener before invoking
+  const unlisten = await listen('candle_token', (event) => {
+    if (onToken) onToken(event.payload);
+  });
+
+  try {
+    const result = await invoke('candle_generate_stream', { messages, maxTokens, temperature, topP });
+    return result;
+  } finally {
+    unlisten();
+  }
+}
+
+/**
+ * List GGUF models available in the HuggingFace cache
+ * @returns {Promise<Array<{id: string, name: string, repo: string, gguf_path: string|null, tokenizer_path: string|null, size_label: string, ready: boolean}>>}
+ */
+export async function candleListModels() {
+  return await invoke('candle_list_models');
+}
+
+/**
+ * Generate a chat completion with per-token signal extraction (non-streaming)
+ *
+ * Returns text + per-token metrics (entropy, perplexity, confidence).
+ *
+ * @param {Array<{role: string, content: string}>} messages - Chat messages
+ * @param {number|null} maxTokens - Max tokens (default 2048)
+ * @param {number|null} temperature - Temperature (default 0.7)
+ * @param {number|null} topP - Top-p (default 0.9)
+ * @returns {Promise<{text: string, token_count: number, tokens_per_second: number, token_internals: Array, zone_summary: object|null}>}
+ */
+export async function candleGenerateWithSignals(messages, maxTokens = null, temperature = null, topP = null) {
+  return await invoke('candle_generate_with_signals', { messages, maxTokens, temperature, topP });
+}
+
+/**
+ * Generate streaming with per-token signal extraction via Tauri events
+ *
+ * Emits `candle_token_signal` events with { token_id, text, entropy, perplexity, confidence, token_idx }.
+ * Returns full GenerationWithSignals when complete.
+ *
+ * @param {Array<{role: string, content: string}>} messages - Chat messages
+ * @param {function} onTokenSignal - Callback({token_id, text, entropy, perplexity, confidence, token_idx})
+ * @param {number|null} maxTokens - Max tokens (default 2048)
+ * @param {number|null} temperature - Temperature (default 0.7)
+ * @param {number|null} topP - Top-p (default 0.9)
+ * @returns {Promise<{text: string, token_count: number, tokens_per_second: number, token_internals: Array, zone_summary: object|null}>}
+ */
+export async function candleGenerateStreamWithSignals(messages, onTokenSignal, maxTokens = null, temperature = null, topP = null) {
+  const unlisten = await listen('candle_token_signal', (event) => {
+    if (onTokenSignal) onTokenSignal(event.payload);
+  });
+
+  try {
+    const result = await invoke('candle_generate_stream_with_signals', { messages, maxTokens, temperature, topP });
+    return result;
+  } finally {
+    unlisten();
+  }
+}
+
+/**
+ * Get the neurotransmitter zone configuration for the loaded model
+ * @returns {Promise<Array<{name: string, start_layer: number, end_layer: number, neurotransmitter: string, description: string}>>}
+ */
+export async function candleGetZones() {
+  return await invoke('candle_get_zones');
+}
+
+/**
+ * Load a LoRA adapter onto the candle model (applied on-the-fly, no dequantization)
+ * @param {string} adapterPath - Absolute path to .safetensors adapter file
+ * @returns {Promise<number>} Number of LoRA pairs applied
+ */
+export async function candleLoadAdapter(adapterPath) {
+  return await invoke('candle_load_adapter', { adapterPath });
+}
+
+/**
+ * Unload the current LoRA adapter, restoring base model weights
+ */
+export async function candleUnloadAdapter() {
+  return await invoke('candle_unload_adapter');
+}
