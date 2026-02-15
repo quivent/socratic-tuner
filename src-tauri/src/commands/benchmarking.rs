@@ -35,9 +35,7 @@ impl Default for BenchmarkState {
     }
 }
 
-// ============================================================================
 // TAURI COMMANDS
-// ============================================================================
 
 /// Create a new benchmark for a model
 #[tauri::command]

@@ -261,9 +261,7 @@ pub fn genius_get_emergent_state(app_state: tauri::State<AppState>) -> Result<Em
     db.get_emergent_state().map_err(|e| e.to_string())
 }
 
-// ============================================================================
 // Epistemological Tensions: Cross-evaluation and frontier detection
-// ============================================================================
 
 /// Get all specialty variances (epistemological tensions).
 /// Returns specialties ordered by variance descending — highest disagreement first.

@@ -271,7 +271,6 @@ pub fn generate_mock_signals(turn_idx: i32, token_count: i32) -> Vec<Neurotransm
         .collect()
 }
 
-/// Generate mock layer distribution
 pub fn generate_mock_layer_distribution() -> LayerDistribution {
     // Simulate late-layer concentration pattern from research
     let mut percentages = vec![0.0; 80];

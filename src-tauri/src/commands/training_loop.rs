@@ -340,9 +340,7 @@ pub fn training_loop_status(
     })
 }
 
-// ============================================================================
 // Projection Config Commands (Jeff Dean's safe training parameters)
-// ============================================================================
 
 /// Get current projection configuration
 #[tauri::command]
@@ -388,9 +386,7 @@ training_loop_setter!(training_loop_set_learning_rate, learning_rate: f64, set_l
 training_loop_setter!(training_loop_set_zone_scaling, use_zones: bool, set_use_zone_scaling, "Zone scaling");
 training_loop_setter!(training_loop_set_lora_rank, rank: i32, set_lora_rank, "LoRA rank");
 
-// ============================================================================
 // Training Metrics Commands (new for TensorModel integration)
-// ============================================================================
 
 /// Get comprehensive training metrics
 #[tauri::command]
@@ -471,9 +467,7 @@ pub struct SteeringPreview {
     pub norm: f32,
 }
 
-// ============================================================================
 // Variance-Weighted Training Commands (frontier-zone attention)
-// ============================================================================
 
 /// Get current training weights per specialty, incorporating variance-based
 /// frontier-zone boosting. Returns (specialty_id, weight) pairs sorted by

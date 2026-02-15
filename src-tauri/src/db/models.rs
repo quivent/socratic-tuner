@@ -159,9 +159,7 @@ pub struct MindSpecialtyScore {
     pub score: f64,
 }
 
-// ============================================================================
 // Epistemological Tensions: Cross-Evaluation and Frontier Detection
-// ============================================================================
 
 /// A single cross-evaluation: one mind scoring another on a specialty
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -192,9 +190,7 @@ pub struct FrontierZone {
     pub top_evaluators: Vec<(String, f64)>,
 }
 
-// ============================================================================
 // Strange Loops: Emergent Identity (The 65th Mind)
-// ============================================================================
 
 /// The 65th Mind - emergent identity state
 #[derive(Debug, Clone, Serialize, Deserialize)]

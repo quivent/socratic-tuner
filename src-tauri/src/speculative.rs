@@ -116,7 +116,6 @@ pub struct SpeculativeSignals {
     /// High = model is stable/confident
     pub max_acceptance_streak: usize,
 
-    /// Mean acceptance streak
     pub mean_acceptance_streak: f64,
 
     /// Confidence delta: mean(target_conf - draft_conf)

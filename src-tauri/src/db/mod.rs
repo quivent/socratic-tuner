@@ -40,7 +40,6 @@ impl Database {
         Ok(Self { conn })
     }
 
-    /// Get current schema version
     pub fn get_schema_version(&self) -> Result<i32> {
         self.conn
             .query_row("SELECT MAX(version) FROM schema_version", [], |row| {
@@ -884,7 +883,6 @@ impl Database {
         }
     }
 
-    /// Get all mind vectors
     pub fn get_all_mind_vectors(&self) -> Result<Vec<(String, [f32; 32])>> {
         let mut stmt = self
             .conn
@@ -1093,7 +1091,6 @@ impl Database {
         )
     }
 
-    /// Get emergent specialty scores
     pub fn get_emergent_specialty_scores(&self) -> Result<Vec<EmergentSpecialtyScore>> {
         let mut stmt = self.conn.prepare(
             "SELECT specialty_id, score, delta, is_novel, first_emerged_at, last_updated
@@ -1116,7 +1113,6 @@ impl Database {
         Ok(scores)
     }
 
-    /// Get emergent dimensional state
     pub fn get_emergent_dimensional_state(&self) -> Result<Vec<EmergentDimensionalState>> {
         let mut stmt = self.conn.prepare(
             "SELECT dimension_id, activation, expected_activation, is_surprising, last_updated

@@ -1,20 +1,4 @@
-//! Training Loop - Connects signals to emergent model and collects training data
-//!
-//! This module bridges the gap between:
-//! - KV cache signal extraction (signals.rs, generation.rs)
-//! - Emergent identity model (TensorModel from emergent-mind crate)
-//! - LoRA training via MLX
-//!
-//! The closed loop:
-//!   prompt → steering → generation → DA extraction → emergent update → training data → LoRA
-//!
-//! ## Flow
-//! 1. User runs discourse (send_prompt)
-//! 2. KV cache signals extracted → DA signal computed
-//! 3. DA signal converted to f32 feedback (0.0-1.0)
-//! 4. model.process_turn(prompt, feedback) called on TensorModel
-//! 5. Turn logged to TurnLog for persistence
-//! 6. When enough turns accumulated, LoRA can be generated from steering vectors
+//! Training loop: DA extraction → emergent model update → LoRA training data.
 
 use emergent_mind::{TensorModel, TensorSteering, TurnLog};
 use crate::mlx::{SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson, TrainingResult, ProjectionConfig};
@@ -25,8 +9,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
-/// DA Signal extracted from KV cache
-/// Maps neurotransmitter-like signals to feedback components
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct DaSignal {
     pub quality: f32,
@@ -43,44 +25,30 @@ impl DaSignal {
         }
     }
 
-    /// Aggregate to single feedback value for emergent model
+    /// Weighted aggregate: quality=0.5, novelty=0.25, coherence=0.25
     pub fn aggregate(&self) -> f32 {
-        // Weighted: quality=0.5, novelty=0.25, coherence=0.25
         (self.quality * 0.5 + self.novelty * 0.25 + self.coherence * 0.25).clamp(0.0, 1.0)
     }
 }
 
-/// A discourse turn with its extracted signals - candidate for training
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrainingCandidate {
-    /// The prompt that was sent
     pub prompt: String,
-    /// The model's response
     pub response: String,
-    /// DA signal extracted from KV cache
     pub da_signal: DaSignalRecord,
-    /// Steering vector from TensorModel (STEERING_DIM = 256)
-    pub steering: Option<Vec<f32>>,
-    /// Turn index in discourse
+    pub steering: Option<Vec<f32>>, // STEERING_DIM = 256
     pub turn_idx: i32,
-    /// Discourse ID
     pub discourse_id: String,
-    /// Timestamp
     pub timestamp: u64,
-    /// Whether this has been used for training
     pub trained: bool,
-    /// TensorModel confidence for this turn
     #[serde(default)]
     pub confidence: f32,
-    /// Number of active concepts in the steering computation
     #[serde(default)]
     pub active_concepts: usize,
-    /// Number of active dimensions in the steering computation
     #[serde(default)]
     pub active_dimensions: usize,
 }
 
-/// Serializable DA signal record
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DaSignalRecord {
     pub quality: f32,
@@ -100,45 +68,26 @@ impl From<&DaSignal> for DaSignalRecord {
     }
 }
 
-/// Training data collector and manager
 pub struct TrainingLoop {
-    /// Queue of candidates awaiting training
     candidates: VecDeque<TrainingCandidate>,
-    /// Minimum weight floor — no turn is fully erased (0.0-1.0, default 0.05)
-    min_weight_floor: f32,
-    /// Maximum candidates to hold
+    min_weight_floor: f32, // no turn fully erased (0.0-1.0, default 0.05)
     max_candidates: usize,
-    /// Training batch size
     batch_size: usize,
-    /// Total turns processed
     turns_processed: u64,
-    /// Total candidates collected
     candidates_collected: u64,
-    /// Total batches trained
     batches_trained: u64,
-    /// Projection configuration (Jeff Dean's safe parameters)
     projection_config: ProjectionConfig,
-    /// Current session ID for TurnLog
     session_id: String,
-    /// Variance factor for frontier-zone weighting (default 0.5)
-    /// Higher values give more training attention to high-variance specialties
-    variance_factor: f64,
+    variance_factor: f64, // frontier-zone weighting (higher = more attention to high-variance)
 }
 
-/// Metrics for training progress monitoring
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrainingMetrics {
-    /// Average DA signal over recent turns
     pub avg_da: f32,
-    /// Average confidence from TensorModel
     pub avg_confidence: f32,
-    /// Total concepts emerged in model
     pub total_concepts: usize,
-    /// Total dimensions emerged in model
     pub total_dimensions: usize,
-    /// Turns per minute (throughput)
     pub turns_per_minute: f64,
-    /// Average signal-modulated weight across recent turns
     pub avg_modulated_weight: f64,
 }
 
@@ -172,7 +121,6 @@ impl TrainingLoop {
         }
     }
 
-    /// Create with a specific session ID
     pub fn with_session(session_id: &str) -> Self {
         Self {
             session_id: session_id.to_string(),
@@ -180,12 +128,10 @@ impl TrainingLoop {
         }
     }
 
-    /// Get current session ID
     pub fn session_id(&self) -> &str {
         &self.session_id
     }
 
-    /// Start a new session
     pub fn new_session(&mut self) -> String {
         self.session_id = format!(
             "session_{}",
@@ -197,17 +143,14 @@ impl TrainingLoop {
         self.session_id.clone()
     }
 
-    /// Get the projection configuration
     pub fn projection_config(&self) -> &ProjectionConfig {
         &self.projection_config
     }
 
-    /// Update projection configuration
     pub fn set_projection_config(&mut self, config: ProjectionConfig) {
         self.projection_config = config;
     }
 
-    /// Update individual projection parameters
     pub fn set_clip_updates(&mut self, clip: f64) {
         self.projection_config.clip_updates = clip.clamp(0.01, 1.0);
     }
@@ -228,38 +171,29 @@ impl TrainingLoop {
         self.projection_config.rank = rank.clamp(4, 64);
     }
 
-    /// Set the minimum weight floor for signal modulation
-    /// Higher floor = more uniform training; lower = more signal-driven selection
+    /// Higher floor = uniform training; lower = signal-driven selection
     pub fn set_min_weight_floor(&mut self, floor: f32) {
         self.min_weight_floor = floor.clamp(0.0, 1.0);
     }
 
-    /// Legacy: set_da_threshold now sets the weight floor
+    /// Legacy: maps old threshold to weight floor (high threshold → low floor)
     pub fn set_da_threshold(&mut self, threshold: f32) {
-        // Map old threshold semantics: high threshold → low floor (selective)
-        // low threshold → high floor (inclusive)
         self.min_weight_floor = (1.0 - threshold).clamp(0.01, 0.5);
     }
 
-    /// Set the variance factor for frontier-zone weighting
-    /// Higher values (e.g. 1.0) give much more attention to high-variance specialties
-    /// Lower values (e.g. 0.1) produce nearly uniform weights
     pub fn set_variance_factor(&mut self, factor: f64) {
         self.variance_factor = factor.clamp(0.0, 5.0);
     }
 
-    /// Get the current variance factor
     pub fn variance_factor(&self) -> f64 {
         self.variance_factor
     }
 
-    /// Variance-weighted multiplier: weight = 1.0 + variance_factor * variance
+    /// weight = 1.0 + variance_factor * variance
     fn variance_weight(&self, variance: f64) -> f64 {
         1.0 + self.variance_factor * variance
     }
 
-    /// Compute variance-weighted training weights per specialty.
-    /// Returns a map from specialty_id -> weight multiplier.
     pub fn compute_specialty_weights(
         &self,
         specialty_variances: &[(String, f64)],
@@ -270,7 +204,6 @@ impl TrainingLoop {
             .collect()
     }
 
-    /// Get all specialty weights as a sorted Vec for UI display.
     pub fn get_training_weights_from_variances(
         &self,
         specialty_variances: &[(String, f64)],
@@ -283,36 +216,20 @@ impl TrainingLoop {
         weights
     }
 
-    /// Set the batch size for training
     pub fn set_batch_size(&mut self, size: usize) {
         self.batch_size = size.max(1);
     }
 
-    /// Extract DA signal from aggregated signals
-    /// Maps KV cache signals to emergent model's DaSignal format
     pub fn extract_da_from_signals(signals: &AggregatedSignals) -> DaSignal {
-        // DA zone (layers 70-80) maps to quality
-        // Dopamine peak is our primary quality metric
         let quality = (signals.dopamine_peak as f32).clamp(0.0, 1.0);
-
-        // Novelty from attention entropy (high ACh = novel attention patterns)
         let novelty = (signals.ach_peak as f32 * 0.5).clamp(0.0, 1.0);
 
-        // Coherence from serotonin (stability) and low GABA variance
         let coherence = signals.serotonin_score as f32;
 
         DaSignal::new(quality, novelty, coherence)
     }
 
-    /// Process a generation turn - extract signals and update TensorModel
-    /// Returns the DA signal, TensorSteering, and whether it qualifies for training
-    ///
-    /// This is the core of the closed-loop training:
-    /// 1. Extract DA signal from KV cache signals
-    /// 2. Convert to f32 feedback (0.0-1.0)
-    /// 3. Call model.process_turn() which does forward + backward pass
-    /// 4. Collect steering vector for potential LoRA generation
-    /// 5. Log turn to TurnLog for persistence
+    /// Core closed loop: extract DA → model.process_turn() → collect steering → log.
     pub fn process_turn(
         &mut self,
         model: &mut TensorModel,
@@ -325,20 +242,10 @@ impl TrainingLoop {
     ) -> (DaSignal, TensorSteering, bool) {
         self.turns_processed += 1;
 
-        // Extract DA from KV cache signals
         let da = Self::extract_da_from_signals(signals);
         let feedback = da.aggregate();
-
-        // Process turn through TensorModel (forward + backward pass)
-        // This updates the model's concepts, dimensions, and connections
         let steering = model.process_turn(prompt, feedback);
-
-        // Compute signal-modulated weight — continuous landscape, no dead zone
-        // DA (quality) drives reward, coherence adds stability, novelty adds salience
-        // The floor ensures every turn contributes something
         let modulated_weight = feedback.max(self.min_weight_floor);
-
-        // Log metrics
         info!(
             "[Training] Turn {}: DA={:.3} weight={:.3} confidence={:.3} concepts={} dims={}",
             turn_idx,
@@ -349,9 +256,7 @@ impl TrainingLoop {
             steering.active_dimensions.len()
         );
 
-        // Every turn becomes a candidate — weighted by signal intensity
-        let qualifies = true; // No binary gate; weight modulates learning intensity
-
+        let qualifies = true; // continuous: weight modulates intensity, no binary gate
         let timestamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -375,8 +280,6 @@ impl TrainingLoop {
         self.candidates_collected += 1;
 
         self.evict_lowest_signal_candidates();
-
-        // Log to TurnLog for persistence/replay
         if let Some(log) = turn_log {
             if let Err(e) = log.append(prompt, feedback, Some(&self.session_id)) {
                 warn!("[Training] Failed to append to TurnLog: {}", e);
@@ -386,7 +289,6 @@ impl TrainingLoop {
         (da, steering, qualifies)
     }
 
-    /// Evict lowest-signal candidates when over capacity
     fn evict_lowest_signal_candidates(&mut self) {
         while self.candidates.len() > self.max_candidates {
             if let Some(min_idx) = self.candidates.iter().enumerate()
@@ -403,7 +305,6 @@ impl TrainingLoop {
         }
     }
 
-    /// Compute training metrics from recent candidates
     pub fn compute_metrics(&self, model: &TensorModel) -> TrainingMetrics {
         let recent: Vec<_> = self.candidates.iter().rev().take(100).collect();
 
@@ -421,15 +322,12 @@ impl TrainingLoop {
 
         let model_stats = model.stats();
 
-        // Calculate average modulated weight across recent candidates
-        // Uses DA aggregate as proxy since all turns now contribute with continuous weights
         let avg_modulated_weight = if recent.is_empty() {
             0.0
         } else {
             recent.iter().map(|c| c.da_signal.aggregate as f64).sum::<f64>() / recent.len() as f64
         };
 
-        // Estimate throughput (rough, based on timestamps)
         let turns_per_minute = if recent.len() >= 2 {
             let first_ts = recent.last().map(|c| c.timestamp).unwrap_or(0);
             let last_ts = recent.first().map(|c| c.timestamp).unwrap_or(0);
@@ -453,7 +351,6 @@ impl TrainingLoop {
         }
     }
 
-    /// Get candidates ready for training (not yet trained, meeting threshold)
     pub fn get_training_batch(&mut self) -> Vec<TrainingCandidate> {
         let batch: Vec<TrainingCandidate> = self
             .candidates
@@ -463,7 +360,6 @@ impl TrainingLoop {
             .cloned()
             .collect();
 
-        // Mark as trained
         for candidate in self.candidates.iter_mut() {
             if batch.iter().any(|b| b.timestamp == candidate.timestamp) {
                 candidate.trained = true;
@@ -477,12 +373,10 @@ impl TrainingLoop {
         batch
     }
 
-    /// Check if we have enough candidates for a training batch
     pub fn has_training_batch(&self) -> bool {
         self.candidates.iter().filter(|c| !c.trained).count() >= self.batch_size
     }
 
-    /// Get training loop statistics
     pub fn stats(&self) -> TrainingLoopStats {
         let untrained = self.candidates.iter().filter(|c| !c.trained).count();
 
@@ -497,25 +391,14 @@ impl TrainingLoop {
         }
     }
 
-    /// Clear all candidates
     pub fn clear(&mut self) {
         self.candidates.clear();
     }
 
-    /// Export candidates for external training
     pub fn export_candidates(&self) -> Vec<TrainingCandidate> {
         self.candidates.iter().cloned().collect()
     }
 
-    /// Convert training candidates to MLX training format
-    /// Uses Jeff Dean's safe parameters from projection_config.
-    ///
-    /// If `specialty_weights` and `mind_specialties` are provided, each candidate's
-    /// training weight is boosted by its mind's primary specialty variance:
-    ///   weight = da_aggregate * specialty_weight
-    /// where specialty_weight = 1.0 + variance_factor * variance.
-    ///
-    /// Falls back to DA-only weights if no variance data is available.
     pub fn to_training_request(
         &self,
         candidates: &[TrainingCandidate],
@@ -525,10 +408,7 @@ impl TrainingLoop {
         self.to_training_request_weighted(candidates, output_path, base_adapter, None, None)
     }
 
-    /// Convert training candidates to MLX training format with variance weighting.
-    ///
-    /// `specialty_weights`: map from specialty_id -> weight multiplier (from compute_specialty_weights)
-    /// `mind_specialties`: map from mind_slug -> primary specialty_id (from DB)
+    /// Variance-weighted: weight = da_aggregate * (1 + variance_factor * specialty_variance).
     pub fn to_training_request_weighted(
         &self,
         candidates: &[TrainingCandidate],
@@ -542,7 +422,6 @@ impl TrainingLoop {
             .map(|c| {
                 let base_weight = c.da_signal.aggregate as f64;
 
-                // Apply variance-weighted boost if we have the data
                 let variance_multiplier = self.lookup_variance_multiplier(
                     c,
                     specialty_weights,
@@ -574,7 +453,6 @@ impl TrainingLoop {
             turns,
             base_adapter,
             output_path: output_path.to_string(),
-            // Use safe defaults from projection config (Jeff Dean's parameters)
             config: TrainingConfig {
                 learning_rate: self.projection_config.learning_rate,
                 iterations: 100,
@@ -583,9 +461,7 @@ impl TrainingLoop {
         }
     }
 
-    /// Look up the variance multiplier for a training candidate.
-    /// Maps candidate -> mind -> primary specialty -> variance weight.
-    /// Returns 1.0 (neutral) if any link in the chain is missing.
+    /// candidate → mind → primary specialty → variance weight (1.0 if any link missing)
     fn lookup_variance_multiplier(
         &self,
         candidate: &TrainingCandidate,
@@ -593,23 +469,17 @@ impl TrainingLoop {
         mind_specialties: Option<&HashMap<String, String>>,
     ) -> f64 {
         let (Some(sw), Some(ms)) = (specialty_weights, mind_specialties) else {
-            return 1.0; // No variance data — uniform weights
+            return 1.0;
         };
-
-        // Candidate's discourse_id may encode the mind slug,
-        // or we look it up via the mind_specialties map.
-        // The discourse_id format is typically the mind's slug or an identifier.
-        // Try the discourse_id as a mind slug first.
         if let Some(specialty_id) = ms.get(&candidate.discourse_id) {
             if let Some(&weight) = sw.get(specialty_id) {
                 return weight;
             }
         }
 
-        1.0 // Fallback: no specialty match, uniform weight
+        1.0
     }
 
-    /// Get current projection config for serialization
     pub fn get_projection_config_json(&self) -> serde_json::Value {
         serde_json::json!({
             "rank": self.projection_config.rank,
@@ -620,14 +490,10 @@ impl TrainingLoop {
             "min_delta_norm": self.projection_config.min_delta_norm,
             "min_singular_value_ratio": self.projection_config.min_singular_value_ratio,
             "momentum": self.projection_config.momentum,
-            // Ebbinghaus decay (recency weighting)
             "use_ebbinghaus_decay": self.projection_config.use_ebbinghaus_decay,
             "decay_stability": self.projection_config.decay_stability,
-            // LTP weight decay
             "weight_decay": self.projection_config.weight_decay,
-            // SVD scale
             "svd_scale": self.projection_config.svd_scale,
-            // Zone scaling
             "use_zone_scaling": self.projection_config.use_zone_scaling,
             "zone_scales": {
                 "glu": self.projection_config.zone_scale_glu,
@@ -636,14 +502,10 @@ impl TrainingLoop {
                 "ne": self.projection_config.zone_scale_ne,
                 "da": self.projection_config.zone_scale_da,
             },
-            // Variance-weighted frontier training
             "variance_factor": self.variance_factor,
         })
     }
 
-    /// Execute LoRA training on collected candidates
-    /// Returns the path to the new adapter.
-    /// Optionally accepts variance data for frontier-zone weighting.
     pub async fn train_lora(
         &mut self,
         output_path: &str,
@@ -652,7 +514,6 @@ impl TrainingLoop {
         self.train_lora_weighted(output_path, base_adapter, None, None).await
     }
 
-    /// Execute LoRA training with optional variance-weighted frontier-zone boosting.
     pub async fn train_lora_weighted(
         &mut self,
         output_path: &str,
@@ -673,12 +534,10 @@ impl TrainingLoop {
             mind_specialties,
         );
 
-        // Call MLX training endpoint
         crate::mlx::train_socratic(request).await
     }
 }
 
-/// Statistics about the training loop
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrainingLoopStats {
     pub turns_processed: u64,
@@ -690,7 +549,6 @@ pub struct TrainingLoopStats {
     pub variance_factor: f64,
 }
 
-/// Thread-safe training loop state with optional persistence
 pub struct TrainingLoopState {
     pub loop_: Mutex<TrainingLoop>,
     pub db_path: Mutex<Option<String>>,
@@ -704,11 +562,9 @@ impl TrainingLoopState {
         }
     }
 
-    /// Create with database persistence
     pub fn with_persistence(data_dir: &str) -> Self {
         let db_path = format!("{}/training_candidates.db", data_dir);
 
-        // Initialize database
         if let Ok(conn) = rusqlite::Connection::open(&db_path) {
             let _ = conn.execute(
                 "CREATE TABLE IF NOT EXISTS training_candidates (
@@ -729,7 +585,6 @@ impl TrainingLoopState {
             );
         }
 
-        // Load existing candidates
         let mut loop_ = TrainingLoop::new();
         if let Ok(conn) = rusqlite::Connection::open(&db_path) {
             if let Ok(mut stmt) = conn.prepare(
@@ -755,8 +610,7 @@ impl TrainingLoopState {
                         discourse_id: row.get(8)?,
                         timestamp: row.get(9)?,
                         trained: row.get::<_, i32>(10)? != 0,
-                        // Default values for TensorModel fields (backward compat with old DB)
-                        confidence: 0.0,
+                        confidence: 0.0, // backward compat with old DB rows
                         active_concepts: 0,
                         active_dimensions: 0,
                     })

@@ -70,9 +70,7 @@ impl KVCacheState {
     }
 }
 
-// =============================================================================
 // MIND POOL COMMANDS
-// =============================================================================
 
 /// Load a mind's KV cache into hot tier
 ///
@@ -193,9 +191,7 @@ pub fn kv_set_max_hot(
     Ok(())
 }
 
-// =============================================================================
 // ROUTER CACHE COMMANDS
-// =============================================================================
 
 /// Router cache info for frontend
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -252,9 +248,7 @@ pub fn kv_router_clear(state: State<KVCacheState>) -> Result<(), String> {
     Ok(())
 }
 
-// =============================================================================
 // COMBINED STATUS
-// =============================================================================
 
 /// Combined KV cache system status
 #[derive(Debug, Clone, Serialize, Deserialize)]

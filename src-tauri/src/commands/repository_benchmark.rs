@@ -38,9 +38,7 @@ impl Default for RepositoryBenchmarkState {
     }
 }
 
-// =============================================================================
 // BENCHMARK CRUD
-// =============================================================================
 
 /// Create a new repository benchmark
 #[tauri::command]
@@ -108,9 +106,7 @@ pub fn repo_benchmark_clear(
     Ok(count)
 }
 
-// =============================================================================
 // TECHNICAL METRICS UPDATE
-// =============================================================================
 
 /// Update LoC metrics for a repository benchmark
 #[tauri::command]
@@ -325,9 +321,7 @@ pub fn repo_benchmark_set_code_shape(
     Ok(benchmark.clone())
 }
 
-// =============================================================================
 // INNOVATION METRICS UPDATE
-// =============================================================================
 
 /// Update innovation dimension scores
 #[tauri::command]
@@ -413,9 +407,7 @@ pub fn repo_benchmark_set_innovation_signals(
     Ok(benchmark.clone())
 }
 
-// =============================================================================
 // PORTFOLIO POSITION UPDATE
-// =============================================================================
 
 /// Update portfolio position metrics
 #[tauri::command]
@@ -476,9 +468,7 @@ pub fn repo_benchmark_update_portfolio(
     Ok(benchmark.clone())
 }
 
-// =============================================================================
 // FINALIZATION
-// =============================================================================
 
 /// Finalize benchmark and calculate grade
 #[tauri::command]
@@ -544,9 +534,7 @@ pub fn repo_benchmark_get_actions(
     Ok(benchmark.get_action_items())
 }
 
-// =============================================================================
 // PORTFOLIO OVERVIEW
-// =============================================================================
 
 /// Calculate portfolio overview from all benchmarks
 #[tauri::command]
@@ -572,9 +560,7 @@ pub fn repo_benchmark_get_overview(
     Ok(overview.clone())
 }
 
-// =============================================================================
 // WEIGHTS CONFIGURATION
-// =============================================================================
 
 /// Get current benchmark weights
 #[tauri::command]
@@ -600,9 +586,7 @@ pub fn repo_benchmark_set_weights(
     Ok(weights)
 }
 
-// =============================================================================
 // IMPORT/EXPORT
-// =============================================================================
 
 /// Export all benchmarks as JSON
 #[tauri::command]

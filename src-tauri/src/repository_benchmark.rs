@@ -11,9 +11,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-// =============================================================================
 // TECHNICAL HEALTH METRICS
-// =============================================================================
 
 /// Lines of code breakdown by language
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -144,9 +142,7 @@ impl TechnicalHealthBenchmark {
     }
 }
 
-// =============================================================================
 // INNOVATION METRICS (10-Dimension Framework)
-// =============================================================================
 
 /// 10-dimension innovation scoring
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -266,9 +262,7 @@ impl InnovationGrade {
     }
 }
 
-// =============================================================================
 // PORTFOLIO POSITION METRICS
-// =============================================================================
 
 /// Repository's position within the portfolio
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -277,7 +271,6 @@ pub struct PortfolioPositionBenchmark {
     pub similar_repos: Vec<SimilarRepo>,
     /// Cross-references to other portfolio repos
     pub cross_references: Vec<String>,
-    /// Reference count
     pub reference_count: u32,
     /// Embedded/vendored code indicators
     pub embedding_score: f32,
@@ -332,16 +325,13 @@ impl RepoStatus {
     }
 }
 
-// =============================================================================
 // STATISTICAL VALIDATION (from sophisticated benchmarking)
-// =============================================================================
 
 /// Statistical validation for benchmark results
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct RepositoryStatisticalValidation {
     /// Sample size for metrics
     pub sample_size: u32,
-    /// Confidence interval (95%)
     pub confidence_interval: (f32, f32),
     /// Coefficient of variation
     pub cv: f32,
@@ -382,7 +372,6 @@ impl RepositoryUncertaintyTracking {
         self.should_block = self.accumulated > 25.0; // Block at 25% uncertainty
     }
 
-    /// Check if metrics are missing
     pub fn check_missing_metrics(
         &mut self,
         is_git: bool,
@@ -406,9 +395,7 @@ impl RepositoryUncertaintyTracking {
     }
 }
 
-// =============================================================================
 // COMPLETE REPOSITORY BENCHMARK
-// =============================================================================
 
 /// Complete repository benchmark with all metrics
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -552,9 +539,7 @@ impl RepositoryBenchmark {
     }
 }
 
-// =============================================================================
 // REPOSITORY GRADE
-// =============================================================================
 
 /// Final repository grade with decision guidance
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -659,9 +644,7 @@ pub enum PortfolioRecommendation {
     Archive,   // Consider archiving
 }
 
-// =============================================================================
 // PORTFOLIO OVERVIEW
-// =============================================================================
 
 /// Aggregated portfolio statistics
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -798,9 +781,7 @@ impl PortfolioOverview {
     }
 }
 
-// =============================================================================
 // WEIGHTS CONFIGURATION
-// =============================================================================
 
 /// Configurable weights for repository benchmarking
 #[derive(Debug, Clone, Serialize, Deserialize)]

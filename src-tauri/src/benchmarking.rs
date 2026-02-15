@@ -9,9 +9,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-// ============================================================================
 // STATISTICAL VALIDATION (Ported from Go benchmark/internal/models)
-// ============================================================================
 
 /// ANOVA-style bias analysis for detecting technology/method bias
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -96,9 +94,7 @@ pub struct StatisticalValidation {
     pub warnings: Vec<String>,
 }
 
-// ============================================================================
 // UNCERTAINTY TRACKING (Ported from portfolio-analysis/orchestrator.py)
-// ============================================================================
 
 /// Individual uncertainty factor with reason and magnitude
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -176,9 +172,7 @@ impl UncertaintyTracking {
     }
 }
 
-// ============================================================================
 // WEIGHT VALIDATION (Ported from Go benchmark)
-// ============================================================================
 
 /// Configurable weights for benchmark dimensions
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -236,9 +230,7 @@ impl BenchmarkWeights {
     }
 }
 
-// ============================================================================
 // GRADE SYSTEM (Ported from Go benchmark)
-// ============================================================================
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Grade {
@@ -281,9 +273,7 @@ impl Grade {
     }
 }
 
-// ============================================================================
 // SOCRATIC-SPECIFIC METRICS
-// ============================================================================
 
 /// Inference performance metrics
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -301,15 +291,12 @@ pub struct InferenceMetrics {
 /// Learning/training metrics
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LearningMetrics {
-    /// Current learning rate
     pub learning_rate: f64,
     /// Loss trend (negative = improving)
     pub loss_trend: f64,
-    /// LoRA magnitude
     pub lora_magnitude: f64,
     /// Gradient norm (for stability)
     pub gradient_norm: f64,
-    /// Convergence score (0-100)
     pub convergence_score: f64,
     /// Whether training has plateaued
     pub has_plateaued: bool,
@@ -337,7 +324,6 @@ pub struct MemoryMetrics {
     pub peak_bytes: u64,
     /// Memory efficiency ratio (useful / total)
     pub efficiency_ratio: f64,
-    /// KV cache hit rate
     pub kv_cache_hit_rate: f64,
     /// Number of evictions
     pub eviction_count: u64,
@@ -349,7 +335,6 @@ pub struct MemoryMetrics {
 pub struct ParadigmPotential {
     /// Potential for emergent behavior
     pub emergence_potential: f64,
-    /// Potential for generalization
     pub generalization_potential: f64,
     /// Potential for novel capabilities
     pub novelty_potential: f64,
@@ -359,9 +344,7 @@ pub struct ParadigmPotential {
     pub reasoning: Vec<String>,
 }
 
-// ============================================================================
 // MAIN BENCHMARK STRUCT
-// ============================================================================
 
 /// Complete Socratic benchmark with all metrics and validation
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -523,9 +506,7 @@ impl SocraticBenchmark {
     }
 }
 
-// ============================================================================
 // BENCHMARK COMPARISON
-// ============================================================================
 
 /// Result of comparing two benchmarks
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -614,9 +595,7 @@ impl BenchmarkComparison {
     }
 }
 
-// ============================================================================
 // ERRORS
-// ============================================================================
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum BenchmarkError {
@@ -643,9 +622,7 @@ impl std::fmt::Display for BenchmarkError {
 
 impl std::error::Error for BenchmarkError {}
 
-// ============================================================================
 // STATISTICAL COMPUTATION HELPERS
-// ============================================================================
 
 /// Calculate percentiles safely (handles empty input)
 pub fn calculate_percentiles(values: &[f64], percentiles: &[f64]) -> HashMap<String, f64> {
@@ -765,9 +742,7 @@ pub fn calculate_kurtosis(values: &[f64]) -> f64 {
     m4 - 3.0 // Excess kurtosis (normal = 0)
 }
 
-// ============================================================================
 // TESTS
-// ============================================================================
 
 #[cfg(test)]
 mod tests {

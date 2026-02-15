@@ -35,9 +35,7 @@ impl Default for CompetitionState {
     }
 }
 
-// =============================================================================
 // REQUEST/RESPONSE TYPES
-// =============================================================================
 
 /// Input for recording a competition turn
 #[derive(Debug, Clone, Deserialize)]
@@ -55,9 +53,7 @@ pub struct RecordTurnInput {
 pub struct LearningOutcomeInput {
     /// Turn identifier
     pub turn_id: String,
-    /// Was this a learning moment?
     pub is_learning_moment: bool,
-    /// Confidence in the label (0-1)
     pub label_confidence: f64,
     /// How the label was determined
     pub label_source: LabelSourceInput,
@@ -128,7 +124,6 @@ pub struct CompetitionStatus {
     pub predictor_count: usize,
     /// Number of recorded turns
     pub turn_count: usize,
-    /// Predictor names
     pub predictor_names: Vec<String>,
 }
 
@@ -141,9 +136,7 @@ pub struct EvaluationResults {
     pub turn_count: usize,
 }
 
-// =============================================================================
 // TAURI COMMANDS
-// =============================================================================
 
 /// Create a new competition with all predictors
 ///

@@ -18,9 +18,7 @@
 
 use serde::{Deserialize, Serialize};
 
-// =============================================================================
 // CORE CALIBRATION
-// =============================================================================
 
 /// A prediction paired with its eventual outcome
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,7 +108,6 @@ pub struct CalibratedBenchmark {
     /// Calibration bins (for isotonic-style calibration)
     bins: Vec<CalibrationBin>,
 
-    /// Current status
     pub status: CalibrationStatus,
 
     /// Decay rate for recency weighting (0.0 = no decay, 1.0 = only recent)
@@ -467,9 +464,7 @@ pub struct CalibrationSummary {
     pub is_usable: bool,
 }
 
-// =============================================================================
 // BINARY OUTCOME SPECIALIZATION (for won/lost type outcomes)
-// =============================================================================
 
 /// Specialized benchmark for binary outcomes
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -602,9 +597,7 @@ impl BinaryBenchmark {
     }
 }
 
-// =============================================================================
 // DELTA OUTCOME SPECIALIZATION (for improvement tracking)
-// =============================================================================
 
 /// Specialized benchmark for improvement deltas
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -698,9 +691,7 @@ fn pearson_correlation(x: &[f64], y: &[f64]) -> Option<f64> {
     Some(cov / (var_x.sqrt() * var_y.sqrt()))
 }
 
-// =============================================================================
 // PERSISTENCE LAYER
-// =============================================================================
 
 /// Persisted benchmark state (all benchmarks in one file)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -730,7 +721,6 @@ impl PersistedBenchmarks {
             .map_err(|e| format!("Deserialization error: {}", e))
     }
 
-    /// Create from current state
     pub fn from_state(
         contracts: &BinaryBenchmark,
         learning: &DeltaBenchmark,
@@ -746,9 +736,7 @@ impl PersistedBenchmarks {
     }
 }
 
-// =============================================================================
 // WEIGHTED RECALIBRATION
-// =============================================================================
 
 impl CalibratedBenchmark {
     /// Recalibrate using decay-weighted samples
@@ -885,9 +873,7 @@ impl CalibratedBenchmark {
     }
 }
 
-// =============================================================================
 // BOOTSTRAP CONFIDENCE INTERVALS
-// =============================================================================
 
 /// Confidence interval from bootstrap sampling
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1001,9 +987,7 @@ impl CalibratedBenchmark {
     }
 }
 
-// =============================================================================
 // MULTI-CLASS EXTENSION
-// =============================================================================
 
 /// Multi-class calibrated benchmark
 /// For outcomes with more than 2 classes (e.g., grade A/B/C/D/F)
@@ -1015,7 +999,6 @@ pub struct MultiClassBenchmark {
     /// Number of classes
     pub n_classes: usize,
 
-    /// Class labels
     pub class_labels: Vec<String>,
 
     /// Historical predictions (probability vectors) and outcomes (class indices)
@@ -1037,9 +1020,7 @@ pub struct MultiClassPrediction {
     pub probabilities: Vec<f64>,
     /// Actual outcome class (0-indexed)
     pub outcome_class: usize,
-    /// Timestamp
     pub timestamp: i64,
-    /// Context
     pub context: String,
 }
 
@@ -1277,7 +1258,6 @@ impl MultiClassBenchmark {
             .collect()
     }
 
-    /// Get summary
     pub fn summary(&self) -> MultiClassSummary {
         MultiClassSummary {
             domain: self.domain.clone(),
@@ -1304,9 +1284,7 @@ pub struct MultiClassSummary {
     pub is_usable: bool,
 }
 
-// =============================================================================
 // TESTS
-// =============================================================================
 
 #[cfg(test)]
 mod tests {

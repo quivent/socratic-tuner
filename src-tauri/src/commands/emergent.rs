@@ -14,7 +14,6 @@ pub struct EmergentState {
     pub model: Mutex<TensorModel>,
     /// Turn log for history (JSONL format)
     pub turn_log: Mutex<TurnLog>,
-    /// Current session ID
     pub session_id: Mutex<String>,
     /// Path to the model binary file
     pub model_path: String,
@@ -453,12 +452,10 @@ pub struct DimensionInfo {
     pub direction_size: usize,
 }
 
-// ============================================================================
 // REMOVED COMMANDS (not supported by TensorModel):
 // - emergent_prune: TensorModel uses fixed-size tensors with masks
 // - emergent_orthogonalize: Not implemented in TensorModel
 // - emergent_set_exploration_rate: TensorModel uses temperature instead
-// ============================================================================
 
 /// Get model hyperparameters
 #[tauri::command]
@@ -513,9 +510,7 @@ pub fn emergent_forward_tokens(
     Ok(steering.into())
 }
 
-// =============================================================================
 // DETAILED EMBEDDING RETRIEVAL FOR VISUALIZATION
-// =============================================================================
 
 /// Concept embedding data for visualization
 #[derive(Clone, serde::Serialize)]

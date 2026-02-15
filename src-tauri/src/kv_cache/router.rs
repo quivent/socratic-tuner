@@ -166,7 +166,6 @@ impl RouterCache {
         &self.kv_cache
     }
 
-    /// Get current token count
     pub fn token_count(&self) -> usize {
         self.token_count
     }
@@ -194,7 +193,6 @@ impl RouterCache {
         self.access_count += 1;
     }
 
-    /// Get access count
     pub fn access_count(&self) -> u64 {
         self.access_count
     }

@@ -9,9 +9,7 @@ use crate::memory::{EmbeddingClient, EpisodicMemory, MemoryRetriever, MemoryStat
 use crate::python::ProcessState;
 use super::AppState;
 
-// =============================================================================
 // HELPER FUNCTIONS
-// =============================================================================
 
 /// Compute cosine similarity between two vectors
 fn cosine_similarity(a: &[f32], b: &[f32]) -> f64 {
@@ -31,9 +29,7 @@ fn cosine_similarity(a: &[f32], b: &[f32]) -> f64 {
     dot_product / (magnitude_a * magnitude_b)
 }
 
-// =============================================================================
 // DOCUMENT COMMANDS
-// =============================================================================
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DocumentInfo {
@@ -125,9 +121,7 @@ pub fn read_document(path: String) -> Result<String, String> {
     fs::read_to_string(&path).map_err(|e| e.to_string())
 }
 
-// =============================================================================
 // PYTHON PROCESS COMMANDS
-// =============================================================================
 
 #[tauri::command]
 pub fn get_python_status(state: State<AppState>) -> Result<String, String> {
@@ -165,9 +159,7 @@ pub fn stop_python_backend(state: State<AppState>) -> Result<(), String> {
     python.stop()
 }
 
-// =============================================================================
 // STEERING VECTOR COMMANDS
-// =============================================================================
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SteeringVectorResult {
@@ -245,9 +237,7 @@ pub async fn get_steering_status(_state: State<'_, AppState>) -> Result<crate::m
     crate::mlx::get_steering_status().await
 }
 
-// =============================================================================
 // EPISODIC MEMORY COMMANDS
-// =============================================================================
 
 #[tauri::command]
 pub async fn store_turn_memory(
@@ -369,9 +359,7 @@ pub async fn check_embedding_server() -> bool {
     client.check_availability().await
 }
 
-// =============================================================================
 // GENERIC DATABASE COMMANDS
-// =============================================================================
 //
 // These enable the experiment-runs.js API to interact with the database
 // for tracking runs, variants, and results.
@@ -409,9 +397,7 @@ pub fn db_query_one(
     Ok(results.into_iter().next())
 }
 
-// =============================================================================
 // MINDS COMMANDS
-// =============================================================================
 
 /// Mind info for frontend display
 #[derive(Debug, Clone, Serialize)]
@@ -439,9 +425,7 @@ pub fn list_available_minds(
     }).collect())
 }
 
-// =============================================================================
 // SHELL COMMANDS (for process introspection)
-// =============================================================================
 
 /// Run a shell command and return output (for process details)
 /// Limited to safe read-only commands for security

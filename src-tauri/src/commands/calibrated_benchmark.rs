@@ -13,9 +13,7 @@ use crate::calibrated_benchmark::{
 };
 use serde::{Deserialize, Serialize};
 
-// =============================================================================
 // STATE
-// =============================================================================
 
 /// State for calibrated benchmarks
 pub struct CalibratedBenchmarkState {
@@ -45,9 +43,7 @@ impl Default for CalibratedBenchmarkState {
     }
 }
 
-// =============================================================================
 // CONTRACT BENCHMARK COMMANDS (Mercenary)
-// =============================================================================
 
 /// Record a contract prediction and outcome
 #[tauri::command]
@@ -138,9 +134,7 @@ pub fn cal_contract_ece(
     Ok(bench.ece())
 }
 
-// =============================================================================
 // LEARNING BENCHMARK COMMANDS (Socratic)
-// =============================================================================
 
 /// Record a learning prediction and outcome
 #[tauri::command]
@@ -192,9 +186,7 @@ pub fn cal_learning_mae(
     Ok(bench.mae())
 }
 
-// =============================================================================
 // GENERIC DOMAIN COMMANDS
-// =============================================================================
 
 /// Create a new calibrated benchmark for a domain
 #[tauri::command]
@@ -297,9 +289,7 @@ pub struct AllBenchmarkSummaries {
     pub domains: HashMap<String, CalibrationSummary>,
 }
 
-// =============================================================================
 // EXPORT/IMPORT
-// =============================================================================
 
 /// Export all benchmark data
 #[tauri::command]
@@ -452,9 +442,7 @@ pub struct ReadinessReport {
     pub learning_mi: f64,
 }
 
-// =============================================================================
 // PERSISTENCE COMMANDS
-// =============================================================================
 
 use crate::calibrated_benchmark::PersistedBenchmarks;
 
@@ -491,9 +479,7 @@ pub fn cal_load(
     Ok(())
 }
 
-// =============================================================================
 // BOOTSTRAP CONFIDENCE INTERVAL COMMANDS
-// =============================================================================
 
 use crate::calibrated_benchmark::ConfidenceInterval;
 
@@ -547,9 +533,7 @@ pub fn cal_domain_ece_ci(
     Ok(bench.ece_confidence_interval(n_bootstrap, confidence))
 }
 
-// =============================================================================
 // MULTI-CLASS BENCHMARK COMMANDS
-// =============================================================================
 
 use crate::calibrated_benchmark::{MultiClassBenchmark, MultiClassPredictionResult, MultiClassSummary};
 

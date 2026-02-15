@@ -193,9 +193,7 @@ pub fn metacog_category_icon(category: String) -> String {
     }
 }
 
-// ============================================================================
 // Empirical Session Commands (for full empirical analysis flow)
-// ============================================================================
 
 use std::sync::Mutex;
 use once_cell::sync::Lazy;

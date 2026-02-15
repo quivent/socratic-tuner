@@ -173,7 +173,6 @@ impl MLXManager {
         }
     }
 
-    /// Get current backend
     pub fn get_backend(&self) -> MLXBackend {
         self.current_backend.lock().map(|g| *g).unwrap_or_default()
     }
@@ -185,12 +184,10 @@ impl MLXManager {
         }
     }
 
-    /// Get speculative settings
     pub fn get_speculative_settings(&self) -> SpeculativeSettings {
         self.speculative_settings.lock().map(|g| g.clone()).unwrap_or_default()
     }
 
-    /// Set speculative settings
     pub fn set_speculative_settings(&self, settings: SpeculativeSettings) {
         if let Ok(mut guard) = self.speculative_settings.lock() {
             *guard = settings;

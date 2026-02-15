@@ -23,9 +23,7 @@ use crate::signals::{
     compute_layer_signals, compute_multi_frame_from_layers, compute_architectural_signals,
 };
 
-// ============================================================================
 // PREDICTION TARGET
-// ============================================================================
 
 /// What we're trying to predict: Did learning happen on this turn?
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,7 +35,6 @@ pub struct LearningOutcome {
     /// Determined by: perplexity delta, capability gain, human label, or behavioral change
     pub is_learning_moment: bool,
 
-    /// Confidence in the label (0-1)
     pub label_confidence: f64,
 
     /// How the label was determined
@@ -61,9 +58,7 @@ pub enum LabelSource {
     Composite { sources: Vec<String> },
 }
 
-// ============================================================================
 // PREDICTOR TRAIT
-// ============================================================================
 
 /// A signal extractor that can predict learning outcomes
 pub trait LearningPredictor: Send + Sync {
@@ -94,9 +89,7 @@ pub struct LearningPrediction {
     pub features: Vec<f64>,
 }
 
-// ============================================================================
 // PREDICTOR IMPLEMENTATIONS
-// ============================================================================
 
 /// Linear parameterization predictor (biological frame)
 pub struct BiologicalPredictor {
@@ -466,9 +459,7 @@ impl LearningPredictor for ArchitecturalPredictor {
     }
 }
 
-// ============================================================================
 // COMPETITION FRAMEWORK
-// ============================================================================
 
 /// Results from evaluating a predictor
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -598,9 +589,7 @@ impl Default for SignalCompetition {
     }
 }
 
-// ============================================================================
 // METRICS
-// ============================================================================
 
 fn compute_metrics(predictions: &[(String, f64, bool)]) -> (f64, f64, f64, f64, f64, f64) {
     if predictions.is_empty() {
