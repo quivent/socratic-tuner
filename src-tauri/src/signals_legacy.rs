@@ -2083,7 +2083,7 @@ pub fn compute_architectural_signals(
                     let start = seq_idx * num_heads * head_dim + head * head_dim;
                     let end = start + head_dim;
                     if end <= kv.values[layer].len() {
-                        kv.values[layer][start..end].iter().copied().collect::<Vec<_>>()
+                        kv.values[layer][start..end].to_vec()
                     } else {
                         vec![]
                     }
@@ -2154,52 +2154,6 @@ pub fn compute_architectural_signals(
         heads: all_heads,
         global,
     }
-}
-
-/// Compute per-head signals (5120 signals: 80 layers × 64 heads)
-pub fn compute_per_head_signals(kv: &KVCache) -> Vec<Vec<PerHeadSignals>> {
-    kv.values
-        .iter()
-        .enumerate()
-        .map(|(layer_idx, values)| {
-            let mut head_signals = Vec::with_capacity(kv.num_heads);
-
-            for head_idx in 0..kv.num_heads {
-                // Extract this head's values
-                // Format: [seq_len, num_heads, head_dim] flattened
-                let head_values: Vec<f32> = (0..kv.seq_len)
-                    .flat_map(|seq_idx| {
-                        let start = seq_idx * kv.num_heads * kv.head_dim + head_idx * kv.head_dim;
-                        let end = start + kv.head_dim;
-                        values[start..end].iter().copied()
-                    })
-                    .collect();
-
-                // Compute statistics
-                let n = head_values.len() as f64;
-                let mean_abs = head_values.iter().map(|&x| x.abs() as f64).sum::<f64>() / n;
-                let max_abs = head_values
-                    .iter()
-                    .map(|&x| x.abs())
-                    .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
-                    .unwrap_or(0.0) as f64;
-
-                let threshold = 0.01;
-                let near_zero = head_values.iter().filter(|&&x| x.abs() < threshold).count();
-                let sparsity = near_zero as f64 / n;
-
-                head_signals.push(PerHeadSignals {
-                    layer_idx,
-                    head_idx,
-                    mean_abs,
-                    max_abs,
-                    sparsity,
-                });
-            }
-
-            head_signals
-        })
-        .collect()
 }
 
 /// Convert zone signals to legacy neurotransmitter format with real metrics

@@ -534,7 +534,7 @@ impl TrainingLoop {
             mind_specialties,
         );
 
-        crate::mlx::train_socratic(request).await
+        crate::mlx::socratic_post("/v1/train/socratic", &request, 300, "Training request").await
     }
 }
 

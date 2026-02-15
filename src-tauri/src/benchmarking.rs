@@ -456,10 +456,10 @@ impl SocraticBenchmark {
 
     fn normalize_learning(&self) -> f64 {
         // Negative loss trend = good, positive = bad
-        let trend_score = (-self.learning.loss_trend * 100.0 + 50.0)
+        
+        (-self.learning.loss_trend * 100.0 + 50.0)
             .max(0.0)
-            .min(100.0);
-        trend_score
+            .min(100.0)
     }
 
     fn normalize_steering(&self) -> f64 {

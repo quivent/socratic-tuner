@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-const EIGEN_SERVER_PORT: u16 = 8000;
-const SOCRATIC_SERVER_PORT: u16 = 8081;
-const MLX_SERVER_HOST: &str = "127.0.0.1";
+pub const EIGEN_SERVER_PORT: u16 = 8000;
+pub const SOCRATIC_SERVER_PORT: u16 = 8081;
+pub const MLX_SERVER_HOST: &str = "127.0.0.1";
 
 /// Backend type for MLX inference
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -463,92 +463,6 @@ impl MLXManager {
         Ok(())
     }
 
-    /// Send a completion request to MLX server
-    #[allow(dead_code)]
-    pub fn complete(&self, prompt: &str, max_tokens: u32) -> Result<String, String> {
-        let port = self.get_current_port();
-        let url = format!(
-            "http://{}:{}/v1/completions",
-            MLX_SERVER_HOST, port
-        );
-
-        let request_body = serde_json::json!({
-            "prompt": prompt,
-            "max_tokens": max_tokens,
-            "temperature": 0.7,
-        });
-
-        let response = self
-            .http_client
-            .post(&url)
-            .json(&request_body)
-            .send()
-            .map_err(|e| format!("Failed to send completion request: {}", e))?;
-
-        if !response.status().is_success() {
-            return Err(format!("Server returned error: {}", response.status()));
-        }
-
-        let response_json: Value = response
-            .json()
-            .map_err(|e| format!("Failed to parse response: {}", e))?;
-
-        let text = response_json["choices"][0]["text"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
-
-        Ok(text)
-    }
-
-    /// Send a chat completion request to MLX server
-    #[allow(dead_code)]
-    pub fn chat_complete(&self, messages: Vec<(String, String)>) -> Result<String, String> {
-        let port = self.get_current_port();
-        let url = format!(
-            "http://{}:{}/v1/chat/completions",
-            MLX_SERVER_HOST, port
-        );
-
-        let messages_json: Vec<Value> = messages
-            .into_iter()
-            .map(|(role, content)| {
-                serde_json::json!({
-                    "role": role,
-                    "content": content,
-                })
-            })
-            .collect();
-
-        let request_body = serde_json::json!({
-            "messages": messages_json,
-            "max_tokens": 1024,
-            "temperature": 0.7,
-        });
-
-        let response = self
-            .http_client
-            .post(&url)
-            .json(&request_body)
-            .send()
-            .map_err(|e| format!("Failed to send chat request: {}", e))?;
-
-        if !response.status().is_success() {
-            return Err(format!("Server returned error: {}", response.status()));
-        }
-
-        let response_json: Value = response
-            .json()
-            .map_err(|e| format!("Failed to parse response: {}", e))?;
-
-        let text = response_json["choices"][0]["message"]["content"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
-
-        Ok(text)
-    }
-
     /// Send a chat completion request with KV cache extraction
     pub fn chat_complete_with_kv_cache(
         &self,
@@ -659,7 +573,7 @@ impl MLXManager {
 
 /// Post JSON to a Socratic server endpoint and parse the response.
 /// All async Socratic API calls route through this helper.
-async fn socratic_post<B: Serialize, R: serde::de::DeserializeOwned>(
+pub async fn socratic_post<B: Serialize, R: serde::de::DeserializeOwned>(
     path: &str,
     body: &B,
     timeout_secs: u64,
@@ -691,7 +605,7 @@ async fn socratic_post<B: Serialize, R: serde::de::DeserializeOwned>(
 }
 
 /// Post to a Socratic server endpoint, checking status only (no response body).
-async fn socratic_post_ok<B: Serialize>(
+pub async fn socratic_post_ok<B: Serialize>(
     path: &str,
     body: &B,
     timeout_secs: u64,
@@ -719,53 +633,6 @@ async fn socratic_post_ok<B: Serialize>(
     Ok(())
 }
 
-/// Train via Socratic server (NOTE: only works with Socratic backend)
-pub async fn train_socratic(request: SocraticTrainingRequest) -> Result<TrainingResult, String> {
-    socratic_post("/v1/train/socratic", &request, 300, "Training request").await
-}
-
-/// Load a trained LoRA adapter on the Socratic server
-pub async fn load_adapter_on_server(adapter_path: String) -> Result<serde_json::Value, String> {
-    socratic_post(
-        "/v1/adapters/load",
-        &serde_json::json!({ "adapter_path": adapter_path }),
-        30,
-        "Adapter load",
-    ).await
-}
-
-/// Unload the current adapter from the Socratic server
-pub async fn unload_adapter_on_server() -> Result<serde_json::Value, String> {
-    socratic_post("/v1/adapters/unload", &serde_json::json!({}), 10, "Adapter unload").await
-}
-
-/// Extract steering vector from high-quality turns (Socratic backend only)
-pub async fn extract_steering(
-    turns: Vec<SteeringTurn>,
-    quality_threshold: f64,
-) -> Result<SteeringVectorResult, String> {
-    socratic_post(
-        "/v1/steering/extract",
-        &serde_json::json!({ "turns": turns, "quality_threshold": quality_threshold }),
-        60,
-        "Steering extraction",
-    ).await
-}
-
-/// Apply steering vector to current model (Socratic backend only)
-pub async fn apply_steering(vector_path: &str, scale: f64) -> Result<(), String> {
-    socratic_post_ok(
-        "/v1/steering/apply",
-        &serde_json::json!({ "vector_path": vector_path, "scale": scale }),
-        10,
-        "Apply steering",
-    ).await
-}
-
-/// Remove steering vector from current model (Socratic backend only)
-pub async fn remove_steering() -> Result<(), String> {
-    socratic_post_ok("/v1/steering/remove", &serde_json::json!({}), 10, "Remove steering").await
-}
 
 /// Status of currently applied steering vector
 #[derive(Debug, Clone, Serialize, Deserialize)]

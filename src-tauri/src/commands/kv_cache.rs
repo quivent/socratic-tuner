@@ -23,50 +23,17 @@ pub struct KVCacheState {
 }
 
 impl KVCacheState {
-    /// Create a new KVCacheState with default configuration
     pub fn new(data_dir: &str) -> Self {
-        let storage_dir = PathBuf::from(data_dir).join("kv_cache");
-        let router_path = PathBuf::from(data_dir).join("router.kv");
-
-        let manager = MemoryManager::new(
-            storage_dir,
-            Some(DEFAULT_BUDGET_BYTES),
-            Some(DEFAULT_MAX_HOT_MINDS),
-        );
-
-        let mut router = RouterCache::new(router_path, Some(8192));
-        // Try to load existing router cache
-        let _ = router.load_from_backup();
-
-        Self {
-            manager: Mutex::new(manager),
-            router: Mutex::new(router),
-        }
+        Self::with_config(data_dir, DEFAULT_BUDGET_BYTES, DEFAULT_MAX_HOT_MINDS, 8192)
     }
 
-    /// Create with custom configuration
-    pub fn with_config(
-        data_dir: &str,
-        budget_bytes: usize,
-        max_hot_minds: usize,
-        router_max_tokens: usize,
-    ) -> Self {
+    pub fn with_config(data_dir: &str, budget_bytes: usize, max_hot_minds: usize, router_max_tokens: usize) -> Self {
         let storage_dir = PathBuf::from(data_dir).join("kv_cache");
         let router_path = PathBuf::from(data_dir).join("router.kv");
-
-        let manager = MemoryManager::new(
-            storage_dir,
-            Some(budget_bytes),
-            Some(max_hot_minds),
-        );
-
+        let manager = MemoryManager::new(storage_dir, Some(budget_bytes), Some(max_hot_minds));
         let mut router = RouterCache::new(router_path, Some(router_max_tokens));
         let _ = router.load_from_backup();
-
-        Self {
-            manager: Mutex::new(manager),
-            router: Mutex::new(router),
-        }
+        Self { manager: Mutex::new(manager), router: Mutex::new(router) }
     }
 }
 
@@ -205,20 +172,19 @@ pub struct RouterInfo {
     pub is_dirty: bool,
 }
 
+impl From<crate::kv_cache::RouterCacheInfo> for RouterInfo {
+    fn from(i: crate::kv_cache::RouterCacheInfo) -> Self {
+        Self { token_count: i.token_count, byte_size: i.byte_size, access_count: i.access_count,
+            idle_time_secs: i.idle_time_secs, max_tokens: i.max_tokens,
+            utilization_percent: i.utilization_percent, is_dirty: i.is_dirty }
+    }
+}
+
 /// Get router cache info
 #[tauri::command]
 pub fn kv_router_info(state: State<KVCacheState>) -> Result<RouterInfo, String> {
     let router = state.router.lock().map_err(|e| format!("Lock error: {}", e))?;
-    let info = router.get_info();
-    Ok(RouterInfo {
-        token_count: info.token_count,
-        byte_size: info.byte_size,
-        access_count: info.access_count,
-        idle_time_secs: info.idle_time_secs,
-        max_tokens: info.max_tokens,
-        utilization_percent: info.utilization_percent,
-        is_dirty: info.is_dirty,
-    })
+    Ok(router.get_info().into())
 }
 
 /// Update router cache
@@ -269,15 +235,7 @@ pub fn kv_system_status(state: State<KVCacheState>) -> Result<KVCacheSystemStatu
 
     Ok(KVCacheSystemStatus {
         memory: manager.get_stats(),
-        router: RouterInfo {
-            token_count: router_info.token_count,
-            byte_size: router_info.byte_size,
-            access_count: router_info.access_count,
-            idle_time_secs: router_info.idle_time_secs,
-            max_tokens: router_info.max_tokens,
-            utilization_percent: router_info.utilization_percent,
-            is_dirty: router_info.is_dirty,
-        },
+        router: router_info.into(),
         hot_minds: manager.get_hot_minds(),
         warm_mind_count: manager.get_warm_minds().len(),
     })

@@ -2,6 +2,7 @@
 
 use crate::db::{CrossEvaluation, FrontierZone, MindCategory, MindSubSpecialty, MindSpecialtyScore, SpecialtyVariance, EmergentState};
 use crate::genius_matrix::{GeniusMatrix, NUM_DIMENSIONS};
+use crate::math::cosine_similarity;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -11,6 +12,12 @@ use super::AppState;
 /// State for the genius matrix
 pub struct GeniusState {
     pub matrix: Mutex<GeniusMatrix>,
+}
+
+impl Default for GeniusState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl GeniusState {
@@ -398,15 +405,3 @@ pub struct SeedResult {
     pub frontier_zones: usize,
 }
 
-/// Cosine similarity between two vectors
-fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
-    let dot: f32 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();
-    let norm_a: f32 = a.iter().map(|x| x * x).sum::<f32>().sqrt();
-    let norm_b: f32 = b.iter().map(|x| x * x).sum::<f32>().sqrt();
-
-    if norm_a < 1e-8 || norm_b < 1e-8 {
-        return 0.0;
-    }
-
-    (dot / (norm_a * norm_b)).clamp(-1.0, 1.0)
-}

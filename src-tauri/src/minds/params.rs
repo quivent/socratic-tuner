@@ -7,6 +7,7 @@
 //!
 //! All values are in range [-1, 1]
 
+pub use crate::math::cosine_similarity;
 use std::collections::HashMap;
 
 /// Type alias for mind identifiers
@@ -905,22 +906,7 @@ pub fn get_domain_embedding(mind_id: &str) -> Option<HashMap<&'static str, f32>>
     })
 }
 
-/// Compute cosine similarity between two vectors
-#[inline]
-pub fn cosine_similarity(a: &[f32; 32], b: &[f32; 32]) -> f32 {
-    let mut dot = 0.0f32;
-    let mut norm_a = 0.0f32;
-    let mut norm_b = 0.0f32;
-
-    for i in 0..32 {
-        dot += a[i] * b[i];
-        norm_a += a[i] * a[i];
-        norm_b += b[i] * b[i];
-    }
-
-    let denom = norm_a.sqrt() * norm_b.sqrt();
-    if denom == 0.0 { 0.0 } else { dot / denom }
-}
+// cosine_similarity imported from crate::math
 
 /// Compute dot product between two vectors
 #[inline]

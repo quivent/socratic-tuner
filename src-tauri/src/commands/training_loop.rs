@@ -16,6 +16,22 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::State;
 
+/// Generate a Tauri command that locks TrainingLoopState, calls a setter, and logs.
+macro_rules! training_loop_setter {
+    ($fn_name:ident, $param:ident: $ty:ty, $method:ident, $label:expr) => {
+        #[tauri::command]
+        pub fn $fn_name(state: State<TrainingLoopState>, $param: $ty) -> Result<(), String> {
+            let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
+            loop_.$method($param);
+            eprintln!("[Training Loop] {}: {}", $label, $param);
+            Ok(())
+        }
+    };
+}
+
+training_loop_setter!(training_loop_set_threshold, threshold: f32, set_da_threshold, "DA threshold");
+training_loop_setter!(training_loop_set_batch_size, size: usize, set_batch_size, "Batch size");
+
 /// Get training loop statistics
 #[tauri::command]
 pub fn training_loop_stats(
@@ -23,28 +39,6 @@ pub fn training_loop_stats(
 ) -> Result<TrainingLoopStats, String> {
     let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
     Ok(loop_.stats())
-}
-
-/// Set DA threshold for training inclusion
-#[tauri::command]
-pub fn training_loop_set_threshold(
-    state: State<TrainingLoopState>,
-    threshold: f32,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_da_threshold(threshold);
-    Ok(())
-}
-
-/// Set training batch size
-#[tauri::command]
-pub fn training_loop_set_batch_size(
-    state: State<TrainingLoopState>,
-    size: usize,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_batch_size(size);
-    Ok(())
 }
 
 /// Check if training batch is ready
@@ -156,7 +150,7 @@ pub async fn training_loop_train_lora(
     };
 
     // Execute training (async, outside lock)
-    let result = crate::mlx::train_socratic(training_request).await?;
+    let result: crate::mlx::TrainingResult = crate::mlx::socratic_post("/v1/train/socratic", &training_request, 300, "Training request").await?;
 
     // Record to calibrated learning benchmark
     // DA signal (0-1) → predicted improvement
@@ -271,7 +265,12 @@ pub async fn training_loop_apply_steering(
 
     // Apply to MLX server
     let scale = scale.unwrap_or(steering.confidence as f64);
-    crate::mlx::apply_steering(steering_path, scale).await?;
+    crate::mlx::socratic_post_ok(
+        "/v1/steering/apply",
+        &serde_json::json!({ "vector_path": steering_path, "scale": scale }),
+        10,
+        "Apply steering",
+    ).await?;
 
     Ok(SteeringApplyResult {
         applied: true,
@@ -299,7 +298,7 @@ pub struct SteeringApplyResult {
 /// Remove steering from MLX server
 #[tauri::command]
 pub async fn training_loop_remove_steering() -> Result<(), String> {
-    crate::mlx::remove_steering().await
+    crate::mlx::socratic_post_ok("/v1/steering/remove", &serde_json::json!({}), 10, "Remove steering").await
 }
 
 /// Get complete closed-loop status
@@ -367,24 +366,12 @@ pub fn training_loop_set_projection_config(
     Ok(())
 }
 
-/// Generate a Tauri command that locks TrainingLoopState, calls a setter, and logs.
-macro_rules! training_loop_setter {
-    ($fn_name:ident, $param:ident: $ty:ty, $method:ident, $label:expr) => {
-        #[tauri::command]
-        pub fn $fn_name(state: State<TrainingLoopState>, $param: $ty) -> Result<(), String> {
-            let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-            loop_.$method($param);
-            eprintln!("[Training Loop] {}: {}", $label, $param);
-            Ok(())
-        }
-    };
-}
-
 training_loop_setter!(training_loop_set_clip_updates, clip: f64, set_clip_updates, "Clip updates");
 training_loop_setter!(training_loop_set_normalize, normalize: bool, set_normalize_updates, "Normalize updates");
 training_loop_setter!(training_loop_set_learning_rate, learning_rate: f64, set_learning_rate, "Learning rate");
 training_loop_setter!(training_loop_set_zone_scaling, use_zones: bool, set_use_zone_scaling, "Zone scaling");
 training_loop_setter!(training_loop_set_lora_rank, rank: i32, set_lora_rank, "LoRA rank");
+training_loop_setter!(training_loop_set_variance_factor, factor: f64, set_variance_factor, "Variance factor");
 
 // Training Metrics Commands (new for TensorModel integration)
 
@@ -498,21 +485,6 @@ pub fn get_training_weights(
     }
 
     Ok(loop_.get_training_weights_from_variances(&variances))
-}
-
-/// Set the variance factor for frontier-zone training weighting.
-/// Higher values give more training attention to high-variance specialties.
-/// Range: 0.0 (uniform) to 5.0 (very aggressive frontier focus).
-/// Default: 0.5
-#[tauri::command]
-pub fn training_loop_set_variance_factor(
-    state: State<TrainingLoopState>,
-    factor: f64,
-) -> Result<(), String> {
-    let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
-    loop_.set_variance_factor(factor);
-    info!("[Training Loop] Variance factor set to: {}", factor);
-    Ok(())
 }
 
 /// Get the current variance factor

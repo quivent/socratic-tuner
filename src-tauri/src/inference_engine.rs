@@ -132,7 +132,7 @@ impl InferenceEngine {
         // Parse the GGUF file
         let mut file = std::fs::File::open(model_path)?;
         let content = gguf_file::Content::read(&mut file)
-            .map_err(|e| InferenceError::Candle(e))?;
+            .map_err(InferenceError::Candle)?;
 
         // Extract model metadata
         let num_layers = content
@@ -204,13 +204,13 @@ impl InferenceEngine {
 
         // Load weights + metadata using existing adapter infrastructure
         let (weights, metadata) = crate::adapter::load_adapter(path)
-            .map_err(|e| InferenceError::GenerationFailed(e))?;
+            .map_err(InferenceError::GenerationFailed)?;
 
         // Load metadata from sidecar if available
         let meta_path = path.with_extension("meta.json");
         let alpha = if meta_path.exists() {
             let meta_json = std::fs::read_to_string(&meta_path)
-                .map_err(|e| InferenceError::Io(e))?;
+                .map_err(InferenceError::Io)?;
             serde_json::from_str::<crate::adapter::AdapterMetadata>(&meta_json)
                 .map(|m| m.alpha)
                 .unwrap_or(metadata.alpha)
@@ -456,7 +456,7 @@ impl InferenceEngine {
             // Extract full internals using both logits and layer activations
             let internals = extractor
                 .extract_full(i, next_token, &token_text, &logits, &activations)
-                .map_err(|e| InferenceError::Candle(e))?;
+                .map_err(InferenceError::Candle)?;
             token_internals.push(internals);
 
             logits = next_logits;
@@ -550,7 +550,7 @@ impl InferenceEngine {
             // Extract full signals
             let internals = extractor
                 .extract_full(i, next_token, &token_text, &logits, &activations)
-                .map_err(|e| InferenceError::Candle(e))?;
+                .map_err(InferenceError::Candle)?;
 
             on_token(next_token, &token_text, &internals);
             token_internals.push(internals);

@@ -17,6 +17,7 @@ pub mod inference_engine;
 pub mod instrumented_llama;
 pub mod kv_cache;
 pub mod kv_extraction;
+pub mod math;
 pub mod memory;
 pub mod minds;
 pub mod mlx;

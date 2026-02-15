@@ -4,6 +4,7 @@ use serde::Serialize;
 use tauri::State;
 
 use macos_memory_monitor::{MemoryMonitor, MLProcess};
+use crate::mlx::{EIGEN_SERVER_PORT, SOCRATIC_SERVER_PORT};
 use crate::speculative::{SpeculativeConfig, SpeculativeSignals, SpeculativeStats};
 use super::AppState;
 
@@ -221,7 +222,7 @@ pub fn get_available_backends() -> Vec<BackendInfo> {
             id: "eigen".to_string(),
             name: "Eigen".to_string(),
             description: "Fast inference with speculative decoding".to_string(),
-            port: 8000,
+            port: EIGEN_SERVER_PORT,
             features: vec![
                 "Speculative decoding".to_string(),
                 "1.5x faster".to_string(),
@@ -235,7 +236,7 @@ pub fn get_available_backends() -> Vec<BackendInfo> {
             id: "socratic".to_string(),
             name: "Socratic".to_string(),
             description: "Research features with training and analysis".to_string(),
-            port: 8081,
+            port: SOCRATIC_SERVER_PORT,
             features: vec![
                 "Fine-tuning".to_string(),
                 "Steering vectors".to_string(),

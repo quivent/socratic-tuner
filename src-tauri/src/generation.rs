@@ -3,9 +3,9 @@
 use serde::{Deserialize, Serialize};
 
 pub use mlx_server::Message as ChatMessage;
+use crate::mlx::{SOCRATIC_SERVER_PORT, MLX_SERVER_HOST};
 
-const MLX_SERVER_PORT: u16 = 8081;
-const MLX_SERVER_HOST: &str = "127.0.0.1";
+const MLX_SERVER_PORT: u16 = SOCRATIC_SERVER_PORT;
 
 #[derive(Debug, Deserialize)]
 pub struct KVCache {

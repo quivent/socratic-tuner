@@ -3,6 +3,7 @@
 //! Stores high-quality turns with their embeddings for cross-session recall.
 
 use crate::db::{Database, Turn, TurnSignals};
+use crate::math::cosine_similarity;
 use rusqlite::Result as SqlResult;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -106,7 +107,7 @@ impl EpisodicMemory {
         let mut similarities: Vec<(Turn, f64, f64)> = turns_with_embeddings
             .into_iter()
             .map(|(turn, embedding)| {
-                let similarity = cosine_similarity(query_embedding, &embedding);
+                let similarity = cosine_similarity(query_embedding, &embedding) as f64;
                 // Get quality score from database
                 let quality = self.get_turn_quality(&turn.id).unwrap_or(0.0);
                 (turn, similarity, quality)
@@ -174,45 +175,9 @@ impl EpisodicMemory {
     }
 }
 
-/// Compute cosine similarity between two vectors
-pub fn cosine_similarity(a: &[f32], b: &[f32]) -> f64 {
-    if a.len() != b.len() {
-        return 0.0;
-    }
-
-    let dot_product: f64 = a.iter().zip(b.iter()).map(|(x, y)| (*x as f64) * (*y as f64)).sum();
-
-    let magnitude_a: f64 = a.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
-    let magnitude_b: f64 = b.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
-
-    if magnitude_a == 0.0 || magnitude_b == 0.0 {
-        return 0.0;
-    }
-
-    dot_product / (magnitude_a * magnitude_b)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_cosine_similarity() {
-        // Identical vectors
-        let a = vec![1.0, 2.0, 3.0];
-        let b = vec![1.0, 2.0, 3.0];
-        assert!((cosine_similarity(&a, &b) - 1.0).abs() < 1e-6);
-
-        // Orthogonal vectors
-        let a = vec![1.0, 0.0];
-        let b = vec![0.0, 1.0];
-        assert!(cosine_similarity(&a, &b).abs() < 1e-6);
-
-        // Opposite vectors
-        let a = vec![1.0, 2.0, 3.0];
-        let b = vec![-1.0, -2.0, -3.0];
-        assert!((cosine_similarity(&a, &b) + 1.0).abs() < 1e-6);
-    }
 
     #[test]
     fn test_quality_computation() {

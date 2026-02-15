@@ -2,7 +2,6 @@
 
 use serde::Serialize;
 use std::fs;
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::State;
@@ -209,13 +208,7 @@ pub async fn trigger_consolidation(
         })
         .collect();
 
-    let adapters_dir = std::env::var("ADAPTERS_PATH")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            std::env::var("HOME")
-                .map(|h| PathBuf::from(h).join(".socratic-tuner/adapters"))
-                .unwrap_or_else(|_| PathBuf::from(".socratic-tuner/adapters"))
-        });
+    let adapters_dir = crate::adapter::adapters_dir();
     fs::create_dir_all(&adapters_dir).map_err(|e| e.to_string())?;
 
     let filename = format!(
@@ -248,7 +241,7 @@ pub async fn trigger_consolidation(
         },
     };
 
-    let training_result = crate::mlx::train_socratic(training_request).await?;
+    let training_result: crate::mlx::TrainingResult = crate::mlx::socratic_post("/v1/train/socratic", &training_request, 300, "Training request").await?;
 
     let adapter_id = {
         let db = state.db.lock().map_err(|e| e.to_string())?;

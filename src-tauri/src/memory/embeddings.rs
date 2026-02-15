@@ -2,11 +2,11 @@
 //!
 //! Fetches embeddings from the MLX server's /v1/embeddings endpoint.
 
+use crate::mlx::{SOCRATIC_SERVER_PORT, MLX_SERVER_HOST};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-const MLX_SERVER_HOST: &str = "127.0.0.1";
-const MLX_SERVER_PORT: u16 = 8081;
+const MLX_SERVER_PORT: u16 = SOCRATIC_SERVER_PORT;
 
 /// Request to get embeddings
 #[derive(Debug, Clone, Serialize)]

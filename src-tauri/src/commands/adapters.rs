@@ -35,13 +35,7 @@ pub fn save_adapter(
     state: State<AppState>,
     config: SaveAdapterConfig,
 ) -> Result<Adapter, String> {
-    let adapters_dir = std::env::var("ADAPTERS_PATH")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            std::env::var("HOME")
-                .map(|h| PathBuf::from(h).join(".socratic-tuner/adapters"))
-                .unwrap_or_else(|_| PathBuf::from(".socratic-tuner/adapters"))
-        });
+    let adapters_dir = adapter::adapters_dir();
     fs::create_dir_all(&adapters_dir).map_err(|e| e.to_string())?;
 
     let filename = format!("{}.safetensors", config.name.replace(" ", "_").to_lowercase());
@@ -114,7 +108,12 @@ pub async fn load_adapter(state: State<'_, AppState>, path: String) -> Result<Ad
         .to_string_lossy()
         .to_string();
 
-    if let Err(e) = crate::mlx::load_adapter_on_server(adapter_dir).await {
+    if let Err(e) = crate::mlx::socratic_post::<_, serde_json::Value>(
+        "/v1/adapters/load",
+        &serde_json::json!({ "adapter_path": adapter_dir }),
+        30,
+        "Adapter load",
+    ).await {
         log::warn!("[Adapter] Failed to load on MLX server (may not be running): {}", e);
         // Don't fail — adapter is still stored locally for when server starts
     }
@@ -131,7 +130,7 @@ pub async fn unload_adapter(state: State<'_, AppState>) -> Result<(), String> {
     }
 
     // Tell MLX server to unload
-    if let Err(e) = crate::mlx::unload_adapter_on_server().await {
+    if let Err(e) = crate::mlx::socratic_post::<_, serde_json::Value>("/v1/adapters/unload", &serde_json::json!({}), 10, "Adapter unload").await {
         log::warn!("[Adapter] Failed to unload on MLX server: {}", e);
     }
 
@@ -191,15 +190,7 @@ pub fn migrate_adapter_to_safetensors(
 
 #[tauri::command]
 pub fn batch_migrate_adapters(adapters_dir: Option<String>) -> Result<Vec<String>, String> {
-    let dir = adapters_dir.map(PathBuf::from).unwrap_or_else(|| {
-        std::env::var("ADAPTERS_PATH")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| {
-                std::env::var("HOME")
-                    .map(|h| PathBuf::from(h).join(".socratic-tuner/adapters"))
-                    .unwrap_or_else(|_| PathBuf::from(".socratic-tuner/adapters"))
-            })
-    });
+    let dir = adapters_dir.map(PathBuf::from).unwrap_or_else(adapter::adapters_dir);
 
     if !dir.exists() {
         return Err(format!(

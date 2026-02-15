@@ -118,7 +118,7 @@ impl LearningPredictor for BiologicalPredictor {
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         let bio = &multi.biological;
@@ -151,7 +151,7 @@ impl LearningPredictor for BiologicalPredictor {
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         vec![
@@ -190,7 +190,7 @@ impl LearningPredictor for InformationPredictor {
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         let info = &multi.information;
@@ -199,7 +199,7 @@ impl LearningPredictor for InformationPredictor {
         let raw_score = info.novelty * self.novelty_weight
             + info.compression * self.compression_weight;
 
-        let score = raw_score.min(1.0).max(0.0);
+        let score = raw_score.clamp(0.0, 1.0);
         let confidence = info.channel_utilization;
 
         let features = self.extract_features(kv, prev_kv);
@@ -217,7 +217,7 @@ impl LearningPredictor for InformationPredictor {
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         vec![
@@ -257,7 +257,7 @@ impl LearningPredictor for ThermodynamicPredictor {
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         let thermo = &multi.thermodynamic;
@@ -285,7 +285,7 @@ impl LearningPredictor for ThermodynamicPredictor {
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         vec![
@@ -325,7 +325,7 @@ impl LearningPredictor for TopologicalPredictor {
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         let topo = &multi.topological;
@@ -335,7 +335,7 @@ impl LearningPredictor for TopologicalPredictor {
         let raw_score = shift_normalized * self.attractor_shift_weight
             + topo.basin_stability * self.stability_weight;
 
-        let score = raw_score.min(1.0).max(0.0);
+        let score = raw_score.clamp(0.0, 1.0);
         let confidence = topo.basin_stability;
 
         let features = self.extract_features(kv, prev_kv);
@@ -353,7 +353,7 @@ impl LearningPredictor for TopologicalPredictor {
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
         let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(|pk| compute_layer_signals(pk));
+        let prev_signals = prev_kv.map(compute_layer_signals);
         let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
 
         vec![
@@ -412,7 +412,7 @@ impl LearningPredictor for ArchitecturalPredictor {
             + mlp_balance * self.mlp_balance_weight
             + phase_signal * self.phase_transition_weight;
 
-        let score = raw_score.min(1.0).max(0.0);
+        let score = raw_score.clamp(0.0, 1.0);
 
         // Confidence based on how clear the archetype classification is
         let classified_clearly = (arch.global.total_archetype_counts.induction

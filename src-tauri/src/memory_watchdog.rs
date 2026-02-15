@@ -107,7 +107,7 @@ impl MemoryWatchdog {
                 check_count += 1;
 
                 // Log periodic status every 60 checks (~5 minutes)
-                if check_count % 60 == 0 {
+                if check_count.is_multiple_of(60) {
                     if let Ok(stats) = Self::get_memory_stats() {
                         log::info!("Watchdog status: {:.1}% memory used", stats.used_percent());
                     }
@@ -296,7 +296,7 @@ impl MemoryWatchdog {
             // Extract short name
             let name = command
                 .split('/')
-                .last()
+                .next_back()
                 .unwrap_or(&command)
                 .split_whitespace()
                 .next()

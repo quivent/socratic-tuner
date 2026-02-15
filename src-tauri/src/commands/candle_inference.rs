@@ -334,9 +334,7 @@ fn resolve_model_paths(model_id: &str) -> Result<(String, String), String> {
             find_tokenizer_in_repo(&base_dir)
         })
         .ok_or_else(|| {
-            format!(
-                "tokenizer.json not found. Download the base model repo or provide tokenizer path.\n  huggingface-cli download meta-llama/Llama-3.2-1B-Instruct tokenizer.json"
-            )
+            "tokenizer.json not found. Download the base model repo or provide tokenizer path.\n  huggingface-cli download meta-llama/Llama-3.2-1B-Instruct tokenizer.json".to_string()
         })?;
 
     Ok((

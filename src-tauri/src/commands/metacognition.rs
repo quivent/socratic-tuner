@@ -14,53 +14,43 @@ use crate::metacognition::{
     MetacognitionMetrics, MetacogProbe, TurnComparison,
 };
 
-/// Evaluate metacognition in a response
-#[tauri::command]
-pub fn metacog_evaluate(response: String) -> Result<MetacognitionMetrics, String> {
-    // Call Python bridge
+fn metacog_bridge(action: &str, arg: &str) -> Result<serde_json::Value, String> {
     let output = Command::new("python3")
-        .args([
-            "experiments/metacognition_bridge.py",
-            "evaluate",
-            &response,
-        ])
+        .args(["experiments/metacognition_bridge.py", action, arg])
         .current_dir(std::env::current_dir().unwrap_or_default())
         .output()
         .map_err(|e| format!("Failed to run Python: {}", e))?;
-
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("Python error: {}", stderr));
+        return Err(format!("Python error: {}", String::from_utf8_lossy(&output.stderr)));
     }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let result: serde_json::Value =
-        serde_json::from_str(&stdout).map_err(|e| format!("JSON parse error: {}", e))?;
-
-    // Check for error
+    let result: serde_json::Value = serde_json::from_str(&String::from_utf8_lossy(&output.stdout))
+        .map_err(|e| format!("JSON parse error: {}", e))?;
     if let Some(err) = result.get("error") {
         return Err(err.as_str().unwrap_or("Unknown error").to_string());
     }
+    Ok(result)
+}
 
-    // Parse into MetacognitionMetrics
-    let metrics = MetacognitionMetrics {
-        self_modeling: result["self_modeling"].as_f64().unwrap_or(0.0) as f32,
-        epistemic: result["epistemic"].as_f64().unwrap_or(0.0) as f32,
-        learning: result["learning"].as_f64().unwrap_or(0.0) as f32,
-        uncertainty: result["uncertainty"].as_f64().unwrap_or(0.0) as f32,
-        recursive: result["recursive"].as_f64().unwrap_or(0.0) as f32,
-        aggregate: result["aggregate"].as_f64().unwrap_or(0.0) as f32,
-        level: result["level"]
-            .as_str()
-            .unwrap_or("ABSENT")
-            .to_string(),
-        coherent: result["coherent"].as_bool().unwrap_or(true),
-        specific: result["specific"].as_bool().unwrap_or(false),
-        deflection: result["deflection"].as_bool().unwrap_or(false),
-        generic_response: result["generic_response"].as_bool().unwrap_or(false),
-    };
+fn parse_metrics(r: &serde_json::Value) -> MetacognitionMetrics {
+    MetacognitionMetrics {
+        self_modeling: r["self_modeling"].as_f64().unwrap_or(0.0) as f32,
+        epistemic: r["epistemic"].as_f64().unwrap_or(0.0) as f32,
+        learning: r["learning"].as_f64().unwrap_or(0.0) as f32,
+        uncertainty: r["uncertainty"].as_f64().unwrap_or(0.0) as f32,
+        recursive: r["recursive"].as_f64().unwrap_or(0.0) as f32,
+        aggregate: r["aggregate"].as_f64().unwrap_or(0.0) as f32,
+        level: r["level"].as_str().unwrap_or("ABSENT").to_string(),
+        coherent: r["coherent"].as_bool().unwrap_or(true),
+        specific: r["specific"].as_bool().unwrap_or(false),
+        deflection: r["deflection"].as_bool().unwrap_or(false),
+        generic_response: r["generic_response"].as_bool().unwrap_or(false),
+    }
+}
 
-    Ok(metrics)
+/// Evaluate metacognition in a response
+#[tauri::command]
+pub fn metacog_evaluate(response: String) -> Result<MetacognitionMetrics, String> {
+    Ok(parse_metrics(&metacog_bridge("evaluate", &response)?))
 }
 
 /// Evaluate multiple responses in batch
@@ -68,44 +58,10 @@ pub fn metacog_evaluate(response: String) -> Result<MetacognitionMetrics, String
 pub fn metacog_evaluate_batch(responses: Vec<String>) -> Result<Vec<MetacognitionMetrics>, String> {
     let json_array = serde_json::to_string(&responses)
         .map_err(|e| format!("JSON encode error: {}", e))?;
-
-    let output = Command::new("python3")
-        .args([
-            "experiments/metacognition_bridge.py",
-            "batch",
-            &json_array,
-        ])
-        .current_dir(std::env::current_dir().unwrap_or_default())
-        .output()
-        .map_err(|e| format!("Failed to run Python: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("Python error: {}", stderr));
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let results: Vec<serde_json::Value> =
-        serde_json::from_str(&stdout).map_err(|e| format!("JSON parse error: {}", e))?;
-
-    let metrics: Vec<MetacognitionMetrics> = results
-        .iter()
-        .map(|r| MetacognitionMetrics {
-            self_modeling: r["self_modeling"].as_f64().unwrap_or(0.0) as f32,
-            epistemic: r["epistemic"].as_f64().unwrap_or(0.0) as f32,
-            learning: r["learning"].as_f64().unwrap_or(0.0) as f32,
-            uncertainty: r["uncertainty"].as_f64().unwrap_or(0.0) as f32,
-            recursive: r["recursive"].as_f64().unwrap_or(0.0) as f32,
-            aggregate: r["aggregate"].as_f64().unwrap_or(0.0) as f32,
-            level: r["level"].as_str().unwrap_or("ABSENT").to_string(),
-            coherent: r["coherent"].as_bool().unwrap_or(true),
-            specific: r["specific"].as_bool().unwrap_or(false),
-            deflection: r["deflection"].as_bool().unwrap_or(false),
-            generic_response: r["generic_response"].as_bool().unwrap_or(false),
-        })
-        .collect();
-
-    Ok(metrics)
+    let result = metacog_bridge("batch", &json_array)?;
+    let results: Vec<serde_json::Value> = serde_json::from_value(result)
+        .map_err(|e| format!("JSON parse error: {}", e))?;
+    Ok(results.iter().map(parse_metrics).collect())
 }
 
 /// Get metacognition probes by category
@@ -137,31 +93,7 @@ pub fn metacog_get_all_probes() -> Vec<MetacogProbe> {
 pub fn metacog_run_probes(responses: HashMap<String, String>) -> Result<serde_json::Value, String> {
     let json_responses = serde_json::to_string(&responses)
         .map_err(|e| format!("JSON encode error: {}", e))?;
-
-    let output = Command::new("python3")
-        .args([
-            "experiments/metacognition_bridge.py",
-            "run_probes",
-            &json_responses,
-        ])
-        .current_dir(std::env::current_dir().unwrap_or_default())
-        .output()
-        .map_err(|e| format!("Failed to run Python: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("Python error: {}", stderr));
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let result: serde_json::Value =
-        serde_json::from_str(&stdout).map_err(|e| format!("JSON parse error: {}", e))?;
-
-    if let Some(err) = result.get("error") {
-        return Err(err.as_str().unwrap_or("Unknown error").to_string());
-    }
-
-    Ok(result)
+    metacog_bridge("run_probes", &json_responses)
 }
 
 /// Get metacognition level color

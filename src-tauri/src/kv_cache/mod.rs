@@ -19,7 +19,7 @@ pub mod router;
 
 pub use manager::{MemoryManager, MemoryStats, KVCacheError};
 pub use pool::{MindPool, MindPoolInfo};
-pub use router::RouterCache;
+pub use router::{RouterCache, RouterCacheInfo};
 
 /// Default memory budget: 60 GB
 pub const DEFAULT_BUDGET_BYTES: usize = 60 * 1024 * 1024 * 1024;

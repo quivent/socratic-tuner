@@ -5,11 +5,6 @@
 use chrono::Utc;
 use rusqlite::{params, Connection, Result};
 
-/// Current schema version
-/// Used for external version queries and documentation; migrations check versions individually
-#[allow(dead_code)]
-pub const SCHEMA_VERSION: i32 = 10;
-
 /// Initialize schema with version tracking and run migrations
 pub fn init_schema(conn: &Connection) -> Result<()> {
     // Create schema_version table first

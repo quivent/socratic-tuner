@@ -7,7 +7,18 @@ use safetensors::tensor::{SafeTensors, TensorView};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// Resolve the adapters directory from env vars or default location
+pub fn adapters_dir() -> PathBuf {
+    std::env::var("ADAPTERS_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|h| PathBuf::from(h).join(".socratic-tuner/adapters"))
+                .unwrap_or_else(|_| PathBuf::from(".socratic-tuner/adapters"))
+        })
+}
 
 /// Metadata stored with adapter
 #[derive(Debug, Clone, Serialize, Deserialize)]

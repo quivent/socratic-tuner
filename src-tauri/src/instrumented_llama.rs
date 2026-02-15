@@ -753,7 +753,7 @@ impl ModelWeights {
 fn find_lora_rank(a_total: usize, b_total: usize) -> usize {
     const CANDIDATE_RANKS: &[usize] = &[4, 8, 16, 32, 64, 128, 256];
     for &rank in CANDIDATE_RANKS {
-        if a_total % rank == 0 && b_total % rank == 0 {
+        if a_total.is_multiple_of(rank) && b_total.is_multiple_of(rank) {
             return rank;
         }
     }

@@ -5,29 +5,10 @@ use std::fs;
 use std::path::PathBuf;
 use tauri::State;
 
+use crate::math::cosine_similarity;
 use crate::memory::{EmbeddingClient, EpisodicMemory, MemoryRetriever, MemoryStats, RetrievedTurn};
 use crate::python::ProcessState;
 use super::AppState;
-
-// HELPER FUNCTIONS
-
-/// Compute cosine similarity between two vectors
-fn cosine_similarity(a: &[f32], b: &[f32]) -> f64 {
-    if a.len() != b.len() {
-        return 0.0;
-    }
-
-    let dot_product: f64 = a.iter().zip(b.iter()).map(|(x, y)| (*x as f64) * (*y as f64)).sum();
-
-    let magnitude_a: f64 = a.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
-    let magnitude_b: f64 = b.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
-
-    if magnitude_a == 0.0 || magnitude_b == 0.0 {
-        return 0.0;
-    }
-
-    dot_product / (magnitude_a * magnitude_b)
-}
 
 // DOCUMENT COMMANDS
 
@@ -39,6 +20,27 @@ pub struct DocumentInfo {
     pub size: u64,
 }
 
+fn scan_md_docs(dir: &std::path::Path, categorize: impl Fn(&str) -> &str, docs: &mut Vec<DocumentInfo>) -> Result<(), String> {
+    if !dir.exists() { return Ok(()); }
+    for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.extension().map(|e| e == "md").unwrap_or(false) {
+            let name = match path.file_name().and_then(|n| n.to_str()) {
+                Some(n) => n.to_string(),
+                None => continue,
+            };
+            let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+            let category = categorize(&name).to_string();
+            let path_str = match path.to_str() {
+                Some(s) => s.to_string(),
+                None => continue,
+            };
+            docs.push(DocumentInfo { path: path_str, name, category, size });
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn list_research_docs(_state: State<AppState>) -> Result<Vec<DocumentInfo>, String> {
     let research_dir = match std::env::var("RESEARCH_PATH") {
@@ -46,73 +48,14 @@ pub fn list_research_docs(_state: State<AppState>) -> Result<Vec<DocumentInfo>, 
         Err(_) => return Ok(Vec::new()),
     };
 
-    if !research_dir.exists() {
-        return Ok(Vec::new());
-    }
-
     let mut docs = Vec::new();
-
-    for entry in fs::read_dir(&research_dir).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-
-        if path.extension().map(|e| e == "md").unwrap_or(false) {
-            let name = match path.file_name().and_then(|n| n.to_str()) {
-                Some(n) => n.to_string(),
-                None => continue,
-            };
-            let metadata = fs::metadata(&path).map_err(|e| e.to_string())?;
-
-            let category = if name.starts_with("V7_") {
-                "V7 Experiments"
-            } else if name.contains("NEUROTRANSMITTER") || name.contains("THERMAL") {
-                "Neuroscience"
-            } else if name.contains("IDENTITY") {
-                "Identity"
-            } else {
-                "Research"
-            };
-
-            let path_str = match path.to_str() {
-                Some(s) => s.to_string(),
-                None => continue,
-            };
-            docs.push(DocumentInfo {
-                path: path_str,
-                name,
-                category: category.to_string(),
-                size: metadata.len(),
-            });
-        }
-    }
-
-    let identity_dir = research_dir.join("identity");
-    if identity_dir.exists() {
-        for entry in fs::read_dir(&identity_dir).map_err(|e| e.to_string())? {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let path = entry.path();
-
-            if path.extension().map(|e| e == "md").unwrap_or(false) {
-                let name = match path.file_name().and_then(|n| n.to_str()) {
-                    Some(n) => n.to_string(),
-                    None => continue,
-                };
-                let metadata = fs::metadata(&path).map_err(|e| e.to_string())?;
-
-                let path_str = match path.to_str() {
-                    Some(s) => s.to_string(),
-                    None => continue,
-                };
-                docs.push(DocumentInfo {
-                    path: path_str,
-                    name,
-                    category: "Identity Research".to_string(),
-                    size: metadata.len(),
-                });
-            }
-        }
-    }
-
+    scan_md_docs(&research_dir, |name| {
+        if name.starts_with("V7_") { "V7 Experiments" }
+        else if name.contains("NEUROTRANSMITTER") || name.contains("THERMAL") { "Neuroscience" }
+        else if name.contains("IDENTITY") { "Identity" }
+        else { "Research" }
+    }, &mut docs)?;
+    scan_md_docs(&research_dir.join("identity"), |_| "Identity Research", &mut docs)?;
     Ok(docs)
 }
 
@@ -209,7 +152,12 @@ pub async fn extract_steering_vector(
         ));
     }
 
-    let result = crate::mlx::extract_steering(steering_turns, quality_threshold).await?;
+    let result: crate::mlx::SteeringVectorResult = crate::mlx::socratic_post(
+        "/v1/steering/extract",
+        &serde_json::json!({ "turns": steering_turns, "quality_threshold": quality_threshold }),
+        60,
+        "Steering extraction",
+    ).await?;
 
     Ok(SteeringVectorResult {
         vector_path: result.vector_path,
@@ -224,12 +172,17 @@ pub async fn apply_steering_vector(
     vector_path: String,
     scale: f64,
 ) -> Result<(), String> {
-    crate::mlx::apply_steering(&vector_path, scale).await
+    crate::mlx::socratic_post_ok(
+        "/v1/steering/apply",
+        &serde_json::json!({ "vector_path": vector_path, "scale": scale }),
+        10,
+        "Apply steering",
+    ).await
 }
 
 #[tauri::command]
 pub async fn remove_steering_vector(_state: State<'_, AppState>) -> Result<(), String> {
-    crate::mlx::remove_steering().await
+    crate::mlx::socratic_post_ok("/v1/steering/remove", &serde_json::json!({}), 10, "Remove steering").await
 }
 
 #[tauri::command]
@@ -299,7 +252,7 @@ pub async fn retrieve_memories(
     let mut similarities: Vec<(crate::db::Turn, f64)> = turns_with_embeddings
         .into_iter()
         .map(|(turn, turn_embedding)| {
-            let similarity = cosine_similarity(&embedding, &turn_embedding);
+            let similarity = cosine_similarity(&embedding, &turn_embedding) as f64;
             (turn, similarity)
         })
         .collect();

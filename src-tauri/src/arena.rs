@@ -118,10 +118,6 @@ impl TurnArena {
     }
 }
 
-// Legacy type alias for backward compatibility
-#[deprecated(since = "0.2.0", note = "Use TurnArena instead")]
-pub type TurnContext = TurnArena;
-
 #[cfg(test)]
 mod tests {
     use super::*;
