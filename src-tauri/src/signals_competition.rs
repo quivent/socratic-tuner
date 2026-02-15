@@ -19,9 +19,16 @@
 
 use serde::{Deserialize, Serialize};
 use crate::signals::{
-    KVCache,
+    KVCache, MultiFrameSignals,
     compute_layer_signals, compute_multi_frame_from_layers, compute_architectural_signals,
 };
+
+/// Compute multi-frame signals from KV cache (shared by all linear-parameterization predictors)
+fn multi_frame(kv: &KVCache, prev_kv: Option<&KVCache>) -> MultiFrameSignals {
+    let layer_signals = compute_layer_signals(kv);
+    let prev_signals = prev_kv.map(compute_layer_signals);
+    compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref())
+}
 
 // PREDICTION TARGET
 
@@ -117,10 +124,7 @@ impl LearningPredictor for BiologicalPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         let bio = &multi.biological;
 
         // Weighted combination
@@ -150,10 +154,7 @@ impl LearningPredictor for BiologicalPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         vec![
             multi.biological.glu,
             multi.biological.gaba,
@@ -189,10 +190,7 @@ impl LearningPredictor for InformationPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         let info = &multi.information;
 
         // Learning = novelty + efficient compression
@@ -216,10 +214,7 @@ impl LearningPredictor for InformationPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         vec![
             multi.information.bandwidth,
             multi.information.compression,
@@ -256,10 +251,7 @@ impl LearningPredictor for ThermodynamicPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         let thermo = &multi.thermodynamic;
 
         // Learning = work output + cooling (consolidation)
@@ -284,10 +276,7 @@ impl LearningPredictor for ThermodynamicPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         vec![
             multi.thermodynamic.heat_input,
             multi.thermodynamic.cooling_rate,
@@ -324,10 +313,7 @@ impl LearningPredictor for TopologicalPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         let topo = &multi.topological;
 
         // Learning = attractor shift (change) + basin stability (consolidation)
@@ -352,10 +338,7 @@ impl LearningPredictor for TopologicalPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let layer_signals = compute_layer_signals(kv);
-        let prev_signals = prev_kv.map(compute_layer_signals);
-        let multi = compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref());
-
+        let multi = multi_frame(kv, prev_kv);
         vec![
             multi.topological.expansion,
             multi.topological.contraction,

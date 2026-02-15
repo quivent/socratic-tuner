@@ -708,40 +708,6 @@ pub fn detect_outliers(values: &[f64]) -> OutlierData {
     }
 }
 
-/// Calculate skewness of distribution
-pub fn calculate_skewness(values: &[f64]) -> f64 {
-    if values.len() < 3 {
-        return 0.0;
-    }
-
-    let (mean, std_dev) = calculate_mean_std(values);
-    if std_dev == 0.0 {
-        return 0.0;
-    }
-
-    let n = values.len() as f64;
-    let m3: f64 = values.iter().map(|x| ((x - mean) / std_dev).powi(3)).sum::<f64>() / n;
-
-    m3
-}
-
-/// Calculate kurtosis of distribution
-pub fn calculate_kurtosis(values: &[f64]) -> f64 {
-    if values.len() < 4 {
-        return 0.0;
-    }
-
-    let (mean, std_dev) = calculate_mean_std(values);
-    if std_dev == 0.0 {
-        return 0.0;
-    }
-
-    let n = values.len() as f64;
-    let m4: f64 = values.iter().map(|x| ((x - mean) / std_dev).powi(4)).sum::<f64>() / n;
-
-    m4 - 3.0 // Excess kurtosis (normal = 0)
-}
-
 // TESTS
 
 #[cfg(test)]

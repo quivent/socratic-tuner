@@ -36,7 +36,6 @@ pub struct NeurotransmitterSignals {
 
 pub struct GenerationClient {
     mlx_client: mlx_server::MlxClient,
-    model_id: String,
 }
 
 impl Default for GenerationClient {
@@ -58,19 +57,7 @@ impl GenerationClient {
     pub fn new() -> Self {
         Self {
             mlx_client: mlx_server::MlxClient::new(mlx_config()),
-            model_id: "3B".to_string(),
         }
-    }
-
-    pub fn with_model(model_id: &str) -> Self {
-        Self {
-            mlx_client: mlx_server::MlxClient::new(mlx_config()),
-            model_id: model_id.to_string(),
-        }
-    }
-
-    pub fn set_model(&mut self, model_id: &str) {
-        self.model_id = model_id.to_string();
     }
 
     /// Stream tokens from MLX, computing per-token neurotransmitter signals.
@@ -263,9 +250,9 @@ impl ActivationStats {
 mod tests {
     use super::*;
 
-    #[tokio::test]
-    async fn test_generation_client_creation() {
-        assert_eq!(GenerationClient::new().model_id, "3B");
+    #[test]
+    fn test_generation_client_creation() {
+        let _client = GenerationClient::new();
     }
 
     #[test]

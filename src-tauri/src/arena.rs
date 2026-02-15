@@ -77,12 +77,6 @@ impl TurnArena {
         self.bump.alloc_slice_fill_copy(len, value)
     }
 
-    /// Allocate a slice initialized with zeros
-    #[inline]
-    pub fn alloc_slice_zeroed<T: Copy + Default>(&self, len: usize) -> &mut [T] {
-        self.bump.alloc_slice_fill_default(len)
-    }
-
     /// Get current memory usage in bytes
     pub fn allocated_bytes(&self) -> usize {
         self.bump.allocated_bytes()

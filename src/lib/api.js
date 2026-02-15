@@ -170,13 +170,6 @@ export async function getAdapterStats(path) {
   return await invoke('get_adapter_stats', { path });
 }
 
-/**
- * Unload the current adapter from the MLX server
- */
-export async function unloadAdapter() {
-  return await invoke('unload_adapter');
-}
-
 export async function exportAdapter(inputPath, outputPath, format) {
   return await invoke('export_adapter', {
     inputPath,
@@ -225,16 +218,8 @@ export async function startInferenceServer(modelId) {
   return await invoke('start_inference_server', { modelId });
 }
 
-export async function stopInferenceServer() {
-  return await invoke('stop_inference_server');
-}
-
 export async function loadModel(modelId) {
   return await invoke('load_model', { modelId });
-}
-
-export async function unloadModel() {
-  return await invoke('unload_model');
 }
 
 // =============================================================================
@@ -261,10 +246,6 @@ export async function startInferenceServerWithOptions(modelId, backend, speculat
   });
 }
 
-export async function getAvailableBackends() {
-  return await invoke('get_available_backends');
-}
-
 // =============================================================================
 // SPECULATIVE DECODING
 // =============================================================================
@@ -275,22 +256,6 @@ export async function enableSpeculativeDecoding(draftModel, targetModel, specula
     targetModel,
     speculationLength
   });
-}
-
-export async function disableSpeculativeDecoding() {
-  return await invoke('disable_speculative_decoding');
-}
-
-export async function getSpeculativeConfig() {
-  return await invoke('get_speculative_config');
-}
-
-export async function getSpeculativeStats() {
-  return await invoke('get_speculative_stats');
-}
-
-export async function getSpeculativeSignals() {
-  return await invoke('get_speculative_signals');
 }
 
 export async function setSpeculationLength(length) {

@@ -1630,30 +1630,6 @@ pub fn compute_topo_signals(
 // MULTI-FRAME COMPUTATION
 // ============================================================================
 
-/// Compute all signal framings from a single KV cache
-#[allow(deprecated)]
-pub fn compute_multi_frame_signals(
-    kv: &KVCache,
-    prev_layer_signals: Option<&[LayerSignals]>,
-) -> MultiFrameSignals {
-    // First compute raw layer statistics
-    let layer_stats = compute_layer_signals(kv);
-
-    // Then compute each framing from the same raw data
-    let biological = compute_zone_signals(&layer_stats, prev_layer_signals);
-    let information = compute_info_signals(&layer_stats, prev_layer_signals);
-    let thermodynamic = compute_thermo_signals(&layer_stats, prev_layer_signals);
-    let topological = compute_topo_signals(&layer_stats, prev_layer_signals);
-
-    MultiFrameSignals {
-        biological,
-        information,
-        thermodynamic,
-        topological,
-        layer_stats,
-    }
-}
-
 /// Compute all signal framings from pre-computed layer statistics
 #[allow(deprecated)]
 pub fn compute_multi_frame_from_layers(
@@ -1826,71 +1802,6 @@ pub fn compute_residual_signal(
         attn_alignment,
         mlp_alignment,
         attn_fraction,
-    }
-}
-
-/// Compute MLP signals for a layer
-pub fn compute_mlp_signal(
-    gate_activations: &[f32],
-    up_activations: &[f32],
-    down_output: &[f32],
-    layer: usize,
-) -> MLPSignal {
-    // Gate sparsity (SwiGLU: how many gates are "off")
-    let gate_sparsity = if !gate_activations.is_empty() {
-        let near_zero = gate_activations.iter().filter(|&&x| x.abs() < 0.01).count();
-        near_zero as f64 / gate_activations.len() as f64
-    } else {
-        0.0
-    };
-
-    // Gate magnitude
-    let gate_magnitude = if !gate_activations.is_empty() {
-        gate_activations.iter().map(|&x| x.abs() as f64).sum::<f64>() / gate_activations.len() as f64
-    } else {
-        0.0
-    };
-
-    // Up projection norm
-    let up_norm = if !up_activations.is_empty() {
-        let sum_sq: f64 = up_activations.iter().map(|&x| (x as f64).powi(2)).sum();
-        (sum_sq / up_activations.len() as f64).sqrt()
-    } else {
-        0.0
-    };
-
-    // Down projection norm
-    let down_norm = if !down_output.is_empty() {
-        let sum_sq: f64 = down_output.iter().map(|&x| (x as f64).powi(2)).sum();
-        (sum_sq / down_output.len() as f64).sqrt()
-    } else {
-        0.0
-    };
-
-    // Activation entropy
-    let activation_entropy = if !gate_activations.is_empty() {
-        let sum: f64 = gate_activations.iter().map(|&x| x.abs() as f64).sum();
-        if sum > 0.0 {
-            -gate_activations.iter()
-                .map(|&x| {
-                    let p = x.abs() as f64 / sum;
-                    if p > 1e-10 { p * p.ln() } else { 0.0 }
-                })
-                .sum::<f64>()
-        } else {
-            0.0
-        }
-    } else {
-        0.0
-    };
-
-    MLPSignal {
-        layer,
-        gate_sparsity,
-        gate_magnitude,
-        up_norm,
-        down_norm,
-        activation_entropy,
     }
 }
 
