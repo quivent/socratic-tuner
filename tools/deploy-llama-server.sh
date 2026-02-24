@@ -114,6 +114,7 @@ start_server() {
         sleep 2
         if $SSH_CMD "curl -s http://localhost:${SERVER_PORT}/health 2>/dev/null | grep -q ok" 2>/dev/null; then
             ok "Server healthy on port ${SERVER_PORT}"
+            write_manifest
             return 0
         fi
         # Check if process died
@@ -127,6 +128,44 @@ start_server() {
     echo
     err "Server did not become healthy after 120s"
     exit 1
+}
+
+write_manifest() {
+    local manifest_dir="$HOME/.conduct/deployments"
+    mkdir -p "$manifest_dir"
+    local manifest="$manifest_dir/active.json"
+    local endpoint="http://${REMOTE_HOST}:${SERVER_PORT}"
+    local timestamp
+    timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+    cat > "$manifest" <<MANIFEST_EOF
+{
+  "version": "1",
+  "backend": "llama.cpp",
+  "model": "Llama 3.3 70B Instruct",
+  "model_id": "llama-3.3-70b",
+  "hf_path": "bartowski/Llama-3.3-70B-Instruct-GGUF",
+  "gguf_file": "Llama-3.3-70B-Instruct-Q4_K_M.gguf",
+  "precision": "Q4_K_M",
+  "port": ${SERVER_PORT},
+  "host": "${REMOTE_HOST}",
+  "endpoint": "${endpoint}",
+  "context_length": ${CTX_SIZE},
+  "gpus": [0],
+  "log_path": "${REMOTE_LOG}",
+  "started_at": "${timestamp}",
+  "signals": {
+    "enabled": true,
+    "fork": "socratic-kv-signals",
+    "types": ["kv_cache", "attention", "residual", "gate", "rmsnorm", "q_proj", "logit_lens", "entropy_lens", "spectral"],
+    "request_flags": ["return_kv_cache", "return_attention", "return_residual", "return_gate", "return_rmsnorm", "return_q_proj", "return_logit_lens", "return_entropy_lens", "return_spectral"]
+  }
+}
+MANIFEST_EOF
+
+    ok "Manifest written: ${manifest}"
+    info "  Endpoint: ${endpoint}"
+    info "  Signals:  9 types (socratic-kv-signals fork)"
 }
 
 deploy() {
