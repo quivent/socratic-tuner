@@ -267,6 +267,8 @@ pub async fn tt_ask(
     if sig.rmsnorm { body["return_rmsnorm"] = serde_json::json!(true); }
     if sig.q_proj { body["return_q_proj"] = serde_json::json!(true); }
     if sig.logit_lens { body["return_logit_lens"] = serde_json::json!(true); }
+    if sig.entropy_lens { body["return_entropy_lens"] = serde_json::json!(true); }
+    if sig.spectral { body["return_spectral"] = serde_json::json!(true); }
 
     let url = format!("{}/v1/chat/completions", server_url);
     let client = reqwest::Client::builder()

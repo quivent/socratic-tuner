@@ -74,6 +74,28 @@ pub struct TtLayerStat {
     pub gate_sparsity: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rms_scale: Option<f64>,
+    // Q projection signals
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub q_proj_norm: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub q_k_cosine: Option<f64>,
+    // Logit lens signals
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logit_confidence: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logit_top_token: Option<i32>,
+    // Entropy lens signals
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entropy_lens: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entropy_lens_deriv: Option<f64>,
+    // Spectral analysis signals (FFT-based)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectral_centroid: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectral_bandwidth: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectral_rolloff: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -95,6 +117,10 @@ pub struct TtTurnSignals {
     pub gate_sparsity: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub decision_depth: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entropy_profile_slope: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectral_complexity: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -177,6 +203,8 @@ pub struct RawInternals {
     pub rmsnorm_stats: Option<Vec<RawRmsnormStat>>,
     pub q_proj_stats: Option<Vec<RawQprojStat>>,
     pub logit_lens_stats: Option<Vec<RawLogitLensStat>>,
+    pub entropy_lens_stats: Option<Vec<RawEntropyLensStat>>,
+    pub spectral_stats: Option<Vec<RawSpectralStat>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -247,6 +275,21 @@ pub struct RawLogitLensStat {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct RawEntropyLensStat {
+    pub layer_idx: Option<usize>,
+    pub entropy: Option<f64>,        // Shannon entropy of softmax(h @ W_u)
+    pub entropy_derivative: Option<f64>, // H(l) - H(l-1), negative = narrowing
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RawSpectralStat {
+    pub layer_idx: Option<usize>,
+    pub centroid: Option<f64>,    // spectral centroid (center of mass of frequency spectrum)
+    pub bandwidth: Option<f64>,   // spectral bandwidth (spread around centroid)
+    pub rolloff: Option<f64>,     // frequency below which 85% of energy concentrated
+}
+
+#[derive(Debug, Deserialize)]
 pub struct RawUsage {
     pub completion_tokens: Option<u32>,
 }
@@ -304,6 +347,12 @@ pub fn aggregate_head_signals(tokens: &[RawToken]) -> HashMap<usize, TtLayerStat
                 residual_cosine: None,
                 gate_sparsity: None,
                 rms_scale: None,
+                q_proj_norm: None,
+                q_k_cosine: None,
+                logit_confidence: None,
+                logit_top_token: None,
+                entropy_lens: None,
+                entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             },
         );
     }
@@ -345,6 +394,12 @@ pub fn build_layer_stats_from_raw(raw: &[RawLayerStat]) -> HashMap<usize, TtLaye
             residual_cosine: None,
             gate_sparsity: None,
             rms_scale: None,
+            q_proj_norm: None,
+            q_k_cosine: None,
+            logit_confidence: None,
+            logit_top_token: None,
+            entropy_lens: None,
+            entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
         });
     }
     result
@@ -435,6 +490,12 @@ pub fn merge_layer_and_head_signals(
                     residual_cosine: None,
                     gate_sparsity: None,
                     rms_scale: None,
+                    q_proj_norm: None,
+                    q_k_cosine: None,
+                    logit_confidence: None,
+                    logit_top_token: None,
+                    entropy_lens: None,
+                    entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
                 },
             );
         }
@@ -479,6 +540,26 @@ impl Default for DaWeights {
     fn default() -> Self {
         Self { da_raw: 0.3, attn_entropy: 0.2, residual_drift: 0.2, gate_sparsity: 0.15, novelty: 0.15 }
     }
+}
+
+// ── Transfer entropy types ────────────────────────────────────────────
+
+/// Transfer entropy between neurotransmitter zones.
+/// Measures directed information flow: how much knowing zone X at turn t
+/// reduces uncertainty about zone Y at turn t+1.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ZoneTransferEntropy {
+    pub source: String,
+    pub target: String,
+    pub te: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TransferEntropyResult {
+    pub matrix: Vec<ZoneTransferEntropy>,
+    pub turn_count: usize,
+    pub dominant_flow: Option<String>,  // e.g. "DA->GLU"
+    pub flow_asymmetry: f64,            // max(TE) - min(TE), 0 = uniform
 }
 
 /// DA detection config: train when DA zone z-score exceeds k_factor.
@@ -580,6 +661,8 @@ pub fn merge_forward_pass_signals(
                 std_dev: None, sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
             ls.attn_entropy = s.mean_entropy;
         }
@@ -594,6 +677,8 @@ pub fn merge_forward_pass_signals(
                 std_dev: None, sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
             ls.residual_norm = s.activation_norm;
             ls.residual_cosine = s.cosine_sim;
@@ -609,6 +694,8 @@ pub fn merge_forward_pass_signals(
                 std_dev: None, sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
             ls.gate_sparsity = s.sparsity;
         }
@@ -623,17 +710,88 @@ pub fn merge_forward_pass_signals(
                 std_dev: None, sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
             let pre_attn = s.rms_pre_attn.unwrap_or(0.0);
             let pre_ffn = s.rms_pre_ffn.unwrap_or(0.0);
             ls.rms_scale = Some((pre_attn + pre_ffn) / 2.0);
         }
     }
+    // Q projection stats
+    if let Some(ref qp) = internals.q_proj_stats {
+        for s in qp {
+            let li = match s.layer_idx { Some(i) => i, None => continue };
+            let ls = layer_stats.entry(li).or_insert_with(|| TtLayerStat {
+                mean: 0.0, max: 0.0, zone: zone_for_layer(li).to_string(),
+                head_count: 0, mean_abs_k: None, mean_abs_v: None,
+                std_dev: None, sparsity: None,
+                attn_entropy: None, residual_norm: None, residual_cosine: None,
+                gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
+            });
+            ls.q_proj_norm = s.q_norm;
+            ls.q_k_cosine = s.q_k_cosine;
+        }
+    }
+    // Logit lens stats
+    if let Some(ref ll) = internals.logit_lens_stats {
+        for s in ll {
+            let li = match s.layer_idx { Some(i) => i, None => continue };
+            let ls = layer_stats.entry(li).or_insert_with(|| TtLayerStat {
+                mean: 0.0, max: 0.0, zone: zone_for_layer(li).to_string(),
+                head_count: 0, mean_abs_k: None, mean_abs_v: None,
+                std_dev: None, sparsity: None,
+                attn_entropy: None, residual_norm: None, residual_cosine: None,
+                gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
+            });
+            ls.logit_confidence = s.top_confidence;
+            ls.logit_top_token = s.top_token;
+        }
+    }
+    // Entropy lens stats
+    if let Some(ref el) = internals.entropy_lens_stats {
+        for s in el {
+            let li = match s.layer_idx { Some(i) => i, None => continue };
+            let ls = layer_stats.entry(li).or_insert_with(|| TtLayerStat {
+                mean: 0.0, max: 0.0, zone: zone_for_layer(li).to_string(),
+                head_count: 0, mean_abs_k: None, mean_abs_v: None,
+                std_dev: None, sparsity: None,
+                attn_entropy: None, residual_norm: None, residual_cosine: None,
+                gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
+            });
+            ls.entropy_lens = s.entropy;
+            ls.entropy_lens_deriv = s.entropy_derivative;
+        }
+    }
+    // Spectral stats
+    if let Some(ref sp) = internals.spectral_stats {
+        for s in sp {
+            let li = match s.layer_idx { Some(i) => i, None => continue };
+            let ls = layer_stats.entry(li).or_insert_with(|| TtLayerStat {
+                mean: 0.0, max: 0.0, zone: zone_for_layer(li).to_string(),
+                head_count: 0, mean_abs_k: None, mean_abs_v: None,
+                std_dev: None, sparsity: None,
+                attn_entropy: None, residual_norm: None, residual_cosine: None,
+                gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
+            });
+            ls.spectral_centroid = s.centroid;
+            ls.spectral_bandwidth = s.bandwidth;
+            ls.spectral_rolloff = s.rolloff;
+        }
+    }
 }
 
 /// Compute per-turn forward-pass signal aggregates from layer_stats.
-/// Returns (attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth).
-pub fn aggregate_forward_pass(layer_stats: &HashMap<usize, TtLayerStat>) -> (Option<f64>, Option<f64>, Option<f64>, Option<f64>, Option<f64>) {
+/// Returns (attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth, entropy_profile_slope).
+pub fn aggregate_forward_pass(layer_stats: &HashMap<usize, TtLayerStat>) -> (Option<f64>, Option<f64>, Option<f64>, Option<f64>, Option<f64>, Option<f64>, Option<f64>) {
     // Attention entropy: mean across layers that have it
     let attn_vals: Vec<f64> = layer_stats.values().filter_map(|s| s.attn_entropy).collect();
     let attn_entropy = if attn_vals.is_empty() { None } else {
@@ -655,10 +813,61 @@ pub fn aggregate_forward_pass(layer_stats: &HashMap<usize, TtLayerStat>) -> (Opt
     // Attn recency: placeholder (not yet computed)
     let attn_recency = None;
 
-    // Decision depth: placeholder (requires logit_lens data)
-    let decision_depth = None;
+    // Decision depth: earliest layer where logit confidence exceeds 0.5
+    // Normalized to [0, 1] where 0 = decided early (recall), 1 = decided late (reasoning)
+    let decision_depth = {
+        let mut ll_layers: Vec<(usize, f64)> = layer_stats.iter()
+            .filter_map(|(&li, s)| s.logit_confidence.map(|c| (li, c)))
+            .collect();
+        if ll_layers.is_empty() {
+            None
+        } else {
+            ll_layers.sort_by_key(|(li, _)| *li);
+            let max_layer = ll_layers.last().map(|(li, _)| *li).unwrap_or(80) as f64;
+            let first_confident = ll_layers.iter().find(|(_, c)| *c > 0.5);
+            match first_confident {
+                Some((li, _)) => Some(*li as f64 / max_layer),
+                None => Some(1.0), // never confident = maximum depth
+            }
+        }
+    };
 
-    (attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth)
+    // Entropy profile slope: linear regression of entropy_lens across layers
+    // Steep negative = retrieval (model narrows early), near-zero = reasoning (deliberates throughout)
+    let entropy_profile_slope = {
+        let mut el_layers: Vec<(f64, f64)> = layer_stats.iter()
+            .filter_map(|(&li, s)| s.entropy_lens.map(|e| (li as f64, e)))
+            .collect();
+        if el_layers.len() < 2 {
+            None
+        } else {
+            el_layers.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            let n = el_layers.len() as f64;
+            let sx: f64 = el_layers.iter().map(|(x, _)| x).sum();
+            let sy: f64 = el_layers.iter().map(|(_, y)| y).sum();
+            let sxy: f64 = el_layers.iter().map(|(x, y)| x * y).sum();
+            let sx2: f64 = el_layers.iter().map(|(x, _)| x * x).sum();
+            let denom = n * sx2 - sx * sx;
+            if denom.abs() < 1e-12 {
+                None
+            } else {
+                Some((n * sxy - sx * sy) / denom)
+            }
+        }
+    };
+
+    // Spectral complexity: mean(centroid * bandwidth) across layers
+    let spectral_vals: Vec<f64> = layer_stats.values()
+        .filter_map(|s| match (s.spectral_centroid, s.spectral_bandwidth) {
+            (Some(c), Some(b)) => Some(c * b),
+            _ => None,
+        })
+        .collect();
+    let spectral_complexity = if spectral_vals.is_empty() { None } else {
+        Some(spectral_vals.iter().sum::<f64>() / spectral_vals.len() as f64)
+    };
+
+    (attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth, entropy_profile_slope, spectral_complexity)
 }
 
 /// Compute enhanced DA using forward pass signals.
@@ -817,7 +1026,7 @@ pub fn build_turn_data(
     let novelty = compute_novelty(tokens_slice);
 
     // Forward pass signal aggregates
-    let (attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth) =
+    let (attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth, entropy_profile_slope, spectral_complexity) =
         aggregate_forward_pass(&layer_stats);
 
     // Raw zone signals — no sigmoid, no weighted sum
@@ -869,6 +1078,8 @@ pub fn build_turn_data(
             residual_drift,
             gate_sparsity,
             decision_depth,
+            entropy_profile_slope,
+            spectral_complexity,
         },
         layer_stats,
         da,
@@ -982,6 +1193,10 @@ pub struct SignalConfig {
     pub q_proj: bool,
     #[serde(default)]
     pub logit_lens: bool,
+    #[serde(default)]
+    pub entropy_lens: bool,
+    #[serde(default)]
+    pub spectral: bool,
 }
 
 impl Default for SignalConfig {
@@ -1009,7 +1224,7 @@ impl Default for SignalLevel {
 }
 
 impl SignalConfig {
-    const NO_FWD: (bool, bool, bool, bool, bool, bool) = (false, false, false, false, false, false);
+    const NO_FWD: (bool, bool, bool, bool, bool, bool, bool, bool) = (false, false, false, false, false, false, false, false);
 
     pub fn minimal() -> Self {
         Self {
@@ -1021,6 +1236,7 @@ impl SignalConfig {
             tensor_cap: 0,
             attention: false, residual: false, gate: false,
             rmsnorm: false, q_proj: false, logit_lens: false,
+            entropy_lens: false, spectral: false,
         }
     }
 
@@ -1034,6 +1250,7 @@ impl SignalConfig {
             tensor_cap: 0,
             attention: false, residual: false, gate: false,
             rmsnorm: false, q_proj: false, logit_lens: false,
+            entropy_lens: false, spectral: false,
         }
     }
 
@@ -1047,6 +1264,7 @@ impl SignalConfig {
             tensor_cap: 0,
             attention: true, residual: true, gate: false,
             rmsnorm: false, q_proj: false, logit_lens: false,
+            entropy_lens: true, spectral: false,
         }
     }
 
@@ -1060,6 +1278,7 @@ impl SignalConfig {
             tensor_cap: 0,
             attention: true, residual: true, gate: true,
             rmsnorm: true, q_proj: true, logit_lens: false,
+            entropy_lens: true, spectral: true,
         }
     }
 
@@ -1073,6 +1292,7 @@ impl SignalConfig {
             tensor_cap: 0,
             attention: true, residual: true, gate: true,
             rmsnorm: true, q_proj: true, logit_lens: true,
+            entropy_lens: true, spectral: true,
         }
     }
 
@@ -1087,8 +1307,8 @@ impl SignalConfig {
         }
     }
 
-    fn fwd_tuple(&self) -> (bool, bool, bool, bool, bool, bool) {
-        (self.attention, self.residual, self.gate, self.rmsnorm, self.q_proj, self.logit_lens)
+    fn fwd_tuple(&self) -> (bool, bool, bool, bool, bool, bool, bool, bool) {
+        (self.attention, self.residual, self.gate, self.rmsnorm, self.q_proj, self.logit_lens, self.entropy_lens, self.spectral)
     }
 
     /// Which preset does this config match, if any?
@@ -1107,7 +1327,7 @@ impl SignalConfig {
             && self.signal_mode == "zones"
             && self.layer_step == 1
             && self.tensor_cap == 0
-            && self.fwd_tuple() == (true, true, false, false, false, false)
+            && self.fwd_tuple() == (true, true, false, false, false, false, true, false)
         {
             return SignalLevel::Standard;
         }
@@ -1117,7 +1337,7 @@ impl SignalConfig {
             && self.signal_mode == "heads"
             && self.layer_step == 1
             && self.tensor_cap == 0
-            && self.fwd_tuple() == (true, true, true, true, true, false)
+            && self.fwd_tuple() == (true, true, true, true, true, false, true, true)
         {
             return SignalLevel::Full;
         }
@@ -1127,7 +1347,7 @@ impl SignalConfig {
             && self.signal_mode == "heads"
             && self.layer_step == 1
             && self.tensor_cap == 0
-            && self.fwd_tuple() == (true, true, true, true, true, true)
+            && self.fwd_tuple() == (true, true, true, true, true, true, true, true)
         {
             return SignalLevel::Research;
         }
@@ -1233,6 +1453,8 @@ mod tests {
                 sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
         }
         let da = compute_da_raw(&layer_stats);
@@ -1254,6 +1476,8 @@ mod tests {
                 sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
         }
         let ach = zone_mean_from_layers(&layer_stats, 20, 50);
@@ -1415,6 +1639,8 @@ mod tests {
                 sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
         }
         let summary = zone_summary_from_layers(&layer_stats);
@@ -1500,6 +1726,8 @@ mod tests {
                 rmsnorm_stats: None,
                 q_proj_stats: None,
                 logit_lens_stats: None,
+                entropy_lens_stats: None,
+                spectral_stats: None,
             }),
             usage: Some(RawUsage { completion_tokens: Some(2) }),
             speculative: None,
@@ -1527,6 +1755,8 @@ mod tests {
                 mean_abs_k: None, mean_abs_v: None, std_dev: None, sparsity: None,
                 attn_entropy: None, residual_norm: None, residual_cosine: None,
                 gate_sparsity: None, rms_scale: None,
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
         }
         let internals = RawInternals {
@@ -1547,6 +1777,8 @@ mod tests {
             ]),
             q_proj_stats: None,
             logit_lens_stats: None,
+            entropy_lens_stats: None,
+            spectral_stats: None,
         };
 
         merge_forward_pass_signals(&mut layer_stats, &internals);
@@ -1583,9 +1815,11 @@ mod tests {
                 residual_cosine: Some(0.9),          // drift = 1 - 0.9 = 0.1
                 gate_sparsity: Some(0.7),
                 rms_scale: Some(11.0),
+                q_proj_norm: None, q_k_cosine: None, logit_confidence: None, logit_top_token: None,
+                entropy_lens: None, entropy_lens_deriv: None, spectral_centroid: None, spectral_bandwidth: None, spectral_rolloff: None,
             });
         }
-        let (ae, _ar, rd, gs, _dd) = aggregate_forward_pass(&layer_stats);
+        let (ae, _ar, rd, gs, _dd, _eps, _sc) = aggregate_forward_pass(&layer_stats);
         assert!((ae.unwrap() - 3.0).abs() < 1e-10); // mean(2,3,4) = 3
         assert!((rd.unwrap() - 0.1).abs() < 1e-10); // 1 - 0.9
         assert!((gs.unwrap() - 0.7).abs() < 1e-10);
@@ -1602,6 +1836,8 @@ mod tests {
             residual_drift: Some(0.1),   // already 0-1
             gate_sparsity: Some(0.7),    // normalized: (0.7-0.5)/0.4 = 0.5
             decision_depth: None,
+            entropy_profile_slope: None,
+            spectral_complexity: None,
         };
         let weights = DaWeights::default();
         let da_raw = 0.05;
@@ -1621,6 +1857,8 @@ mod tests {
             attn_entropy: None, attn_recency: None,
             residual_drift: None, gate_sparsity: None,
             decision_depth: None,
+            entropy_profile_slope: None,
+            spectral_complexity: None,
         };
         let weights = DaWeights::default();
         let da_raw = 0.05;
@@ -1707,6 +1945,8 @@ mod tests {
                 rmsnorm_stats: None,
                 q_proj_stats: None,
                 logit_lens_stats: None,
+                entropy_lens_stats: None,
+                spectral_stats: None,
             }),
             usage: None,
             speculative: None,
