@@ -608,7 +608,7 @@ pub fn tt_get_status(
 pub async fn tt_train(
     state: State<'_, TorchTunerState>,
 ) -> Result<TtTrainResult, String> {
-    let (high_turns_payload, output_path, config) = {
+    let (high_turns_payload, output_path, config, server_url) = {
         let session = state.session.lock().map_err(|e| e.to_string())?;
         let k = session.da_config.k_factor;
         let min_turns = session.da_config.min_turns;
@@ -667,7 +667,8 @@ pub async fn tt_train(
         let timestamp = Local::now().format("%Y%m%d_%H%M%S");
         let output = format!("adapters/socratic_{}", timestamp);
         let cfg = session.training_config.clone();
-        (turns_payload, output, cfg)
+        let url = session.server_url.clone();
+        (turns_payload, output, cfg, url)
     };
 
     let mut config_json = serde_json::json!({
@@ -700,7 +701,8 @@ pub async fn tt_train(
 
     info!("[Torch Tuner] Training LoRA from {} turns...", high_turns_payload.len());
 
-    let result: serde_json::Value = crate::mlx::socratic_post(
+    let result: serde_json::Value = crate::mlx::server_post(
+        &server_url,
         "/v1/train/socratic",
         &body,
         600,
@@ -740,7 +742,7 @@ pub async fn tt_steer(
     apply: bool,
     scale: Option<f64>,
 ) -> Result<TtSteerResult, String> {
-    let steer_turns = {
+    let (steer_turns, server_url) = {
         let session = state.session.lock().map_err(|e| e.to_string())?;
         let k = session.da_config.k_factor;
         let high_turns: Vec<&TtTurnData> = session
@@ -778,15 +780,16 @@ pub async fn tt_steer(
             })
             .collect();
 
-        serde_json::json!({
+        (serde_json::json!({
             "turns": turns,
             "quality_threshold": session.threshold,
-        })
+        }), session.server_url.clone())
     };
 
     info!("[Torch Tuner] Extracting steering vector...");
 
-    let extract_result: serde_json::Value = crate::mlx::socratic_post(
+    let extract_result: serde_json::Value = crate::mlx::server_post(
+        &server_url,
         "/v1/steering/extract",
         &steer_turns,
         120,
@@ -816,7 +819,8 @@ pub async fn tt_steer(
                 "vector_path": vp,
                 "scale": actual_scale,
             });
-            let apply_result: serde_json::Value = crate::mlx::socratic_post(
+            let apply_result: serde_json::Value = crate::mlx::server_post(
+                &server_url,
                 "/v1/steering/apply",
                 &apply_body,
                 30,
@@ -844,13 +848,19 @@ pub async fn tt_steer(
 /// Load a LoRA adapter by path.
 #[tauri::command]
 pub async fn tt_load_adapter(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
     adapter_path: String,
 ) -> Result<TtLoadResult, String> {
     info!("[Torch Tuner] Loading adapter: {}", adapter_path);
 
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+
     let body = serde_json::json!({ "adapter_path": adapter_path });
-    let result: serde_json::Value = crate::mlx::socratic_post(
+    let result: serde_json::Value = crate::mlx::server_post(
+        &server_url,
         "/v1/adapters/load",
         &body,
         60,
@@ -1192,9 +1202,14 @@ pub async fn tt_get_adapter(
 /// Unload the current adapter.
 #[tauri::command]
 pub async fn tt_unload_adapter(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
 ) -> Result<serde_json::Value, String> {
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/adapters/unload",
         &serde_json::json!({}),
         30,
@@ -1204,11 +1219,17 @@ pub async fn tt_unload_adapter(
 }
 
 /// Merge the current adapter into base weights permanently.
+/// Note: merge is only supported by the MLX server, not llama.cpp.
 #[tauri::command]
 pub async fn tt_merge_adapter(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
 ) -> Result<serde_json::Value, String> {
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/adapters/merge",
         &serde_json::json!({}),
         120,
@@ -1243,9 +1264,14 @@ pub async fn tt_steering_status(
 /// Remove active steering vector.
 #[tauri::command]
 pub async fn tt_remove_steering(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
 ) -> Result<serde_json::Value, String> {
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/steering/remove",
         &serde_json::json!({}),
         30,
@@ -1259,9 +1285,14 @@ pub async fn tt_remove_steering(
 /// List active KV cache sessions on the server.
 #[tauri::command]
 pub async fn tt_list_sessions(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
 ) -> Result<serde_json::Value, String> {
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/sessions/list",
         &serde_json::json!({}),
         10,
@@ -1276,10 +1307,13 @@ pub async fn tt_clear_session(
     state: State<'_, TorchTunerState>,
     session_id: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let sid = session_id.unwrap_or_else(|| {
-        state.session.lock().map(|s| s.session_id.clone()).unwrap_or_default()
-    });
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let (sid, server_url) = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        let id = session_id.clone().unwrap_or_else(|| session.session_id.clone());
+        (id, session.server_url.clone())
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/sessions/clear",
         &serde_json::json!({"session_id": sid}),
         10,
@@ -1293,11 +1327,16 @@ pub async fn tt_clear_session(
 /// Extract embeddings from a specific layer.
 #[tauri::command]
 pub async fn tt_embeddings(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
     text: String,
     layer: Option<usize>,
 ) -> Result<serde_json::Value, String> {
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/embeddings",
         &serde_json::json!({"text": text, "layer": layer.unwrap_or(40)}),
         60,
@@ -1327,9 +1366,14 @@ pub fn tt_reset(
 /// Get raw generation internals from the last completion.
 #[tauri::command]
 pub async fn tt_generation_internals(
-    _state: State<'_, TorchTunerState>,
+    state: State<'_, TorchTunerState>,
 ) -> Result<serde_json::Value, String> {
-    crate::mlx::socratic_post::<serde_json::Value, serde_json::Value>(
+    let server_url = {
+        let session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url.clone()
+    };
+    crate::mlx::server_post::<serde_json::Value, serde_json::Value>(
+        &server_url,
         "/v1/generation_internals",
         &serde_json::json!({}),
         30,

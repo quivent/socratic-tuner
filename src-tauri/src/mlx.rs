@@ -589,13 +589,39 @@ impl MLXManager {
 
 /// Post JSON to a Socratic server endpoint and parse the response.
 /// All async Socratic API calls route through this helper.
+/// Uses the default local Socratic server (127.0.0.1:8741).
 pub async fn socratic_post<B: Serialize, R: serde::de::DeserializeOwned>(
     path: &str,
     body: &B,
     timeout_secs: u64,
     context: &str,
 ) -> Result<R, String> {
-    let url = format!("http://{}:{}{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT, path);
+    let base_url = format!("http://{}:{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT);
+    server_post(&base_url, path, body, timeout_secs, context).await
+}
+
+/// Post to a Socratic server endpoint, checking status only (no response body).
+/// Uses the default local Socratic server (127.0.0.1:8741).
+pub async fn socratic_post_ok<B: Serialize>(
+    path: &str,
+    body: &B,
+    timeout_secs: u64,
+    context: &str,
+) -> Result<(), String> {
+    let base_url = format!("http://{}:{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT);
+    server_post_ok(&base_url, path, body, timeout_secs, context).await
+}
+
+/// Post JSON to any server endpoint and parse the response.
+/// Server-aware routing: accepts an explicit base URL (e.g. from session.server_url).
+pub async fn server_post<B: Serialize, R: serde::de::DeserializeOwned>(
+    base_url: &str,
+    path: &str,
+    body: &B,
+    timeout_secs: u64,
+    context: &str,
+) -> Result<R, String> {
+    let url = format!("{}{}", base_url, path);
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs))
@@ -620,14 +646,16 @@ pub async fn socratic_post<B: Serialize, R: serde::de::DeserializeOwned>(
         .map_err(|e| format!("Failed to parse {} response: {}", context, e))
 }
 
-/// Post to a Socratic server endpoint, checking status only (no response body).
-pub async fn socratic_post_ok<B: Serialize>(
+/// Post to any server endpoint, checking status only (no response body).
+/// Server-aware routing: accepts an explicit base URL.
+pub async fn server_post_ok<B: Serialize>(
+    base_url: &str,
     path: &str,
     body: &B,
     timeout_secs: u64,
     context: &str,
 ) -> Result<(), String> {
-    let url = format!("http://{}:{}{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT, path);
+    let url = format!("{}{}", base_url, path);
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs))

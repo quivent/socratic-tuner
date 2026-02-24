@@ -197,6 +197,7 @@ pub struct RawInternals {
     /// Top-level head signals (llama.cpp format — not nested in per-token data).
     pub head_signals: Option<Vec<RawHeadSignal>>,
     // Forward pass signal sections (from instrumented server)
+    #[serde(alias = "attn_stats")]
     pub attention_stats: Option<Vec<RawAttnStat>>,
     pub residual_stats: Option<Vec<RawResidualStat>>,
     pub gate_stats: Option<Vec<RawGateStat>>,
@@ -235,13 +236,16 @@ pub struct RawAttnStat {
     pub layer_idx: Option<usize>,
     pub mean_entropy: Option<f64>,
     pub max_entropy: Option<f64>,
+    #[serde(alias = "mean_recency")]
     pub recency_ratio: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct RawResidualStat {
     pub layer_idx: Option<usize>,
+    #[serde(alias = "residual_norm")]
     pub activation_norm: Option<f64>,
+    #[serde(alias = "cosine_similarity")]
     pub cosine_sim: Option<f64>,
 }
 

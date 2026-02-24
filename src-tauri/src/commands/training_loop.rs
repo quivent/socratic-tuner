@@ -149,8 +149,13 @@ pub async fn training_loop_train_lora(
         (request, avg_da)
     };
 
+    // Get the server URL for routing (use the default Socratic server for training_loop)
+    // Note: training_loop doesn't have access to TorchTunerState, so we use the default.
+    // If the user has configured a different server via TorchTuner, those commands use session.server_url.
+    let default_server_url = format!("http://{}:{}", crate::mlx::MLX_SERVER_HOST, crate::mlx::SOCRATIC_SERVER_PORT);
+
     // Execute training (async, outside lock)
-    let result: crate::mlx::TrainingResult = crate::mlx::socratic_post("/v1/train/socratic", &training_request, 300, "Training request").await?;
+    let result: crate::mlx::TrainingResult = crate::mlx::server_post(&default_server_url, "/v1/train/socratic", &training_request, 300, "Training request").await?;
 
     // Auto-load the trained adapter for next-turn inference (fire-and-forget)
     if result.success {
@@ -159,8 +164,10 @@ pub async fn training_loop_train_lora(
             let mlx = app_state.mlx.lock().map_err(|e| e.to_string())?;
             mlx.current_adapter_arc()
         };
+        let load_url = default_server_url.clone();
         tokio::spawn(async move {
-            match crate::mlx::socratic_post::<_, serde_json::Value>(
+            match crate::mlx::server_post::<_, serde_json::Value>(
+                &load_url,
                 "/v1/adapters/load",
                 &serde_json::json!({ "adapter_path": &adapter_path }),
                 30,
