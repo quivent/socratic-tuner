@@ -191,7 +191,7 @@ deploy() {
 }
 
 test_signals() {
-    info "Sending test request with signal extraction..."
+    info "Sending test request with ALL signal types..."
     $SSH_CMD "
         curl -s http://localhost:${SERVER_PORT}/v1/chat/completions \
             -H 'Content-Type: application/json' \
@@ -200,7 +200,15 @@ test_signals() {
                 \"messages\": [{\"role\": \"user\", \"content\": \"Explain the concept of entropy in information theory.\"}],
                 \"max_tokens\": 64,
                 \"return_kv_cache\": true,
-                \"kv_layer_step\": 10
+                \"kv_layer_step\": 4,
+                \"return_residual\": true,
+                \"return_gate\": true,
+                \"return_rmsnorm\": true,
+                \"return_q_proj\": true,
+                \"return_logit_lens\": true,
+                \"return_entropy_lens\": true,
+                \"return_attention\": true,
+                \"return_spectral\": true
             }' | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
@@ -212,18 +220,67 @@ print(\"Response:\", msg[:200])
 
 # Signal extraction
 internals = d.get(\"internals\", {})
-stats = internals.get(\"layer_stats\", [])
 print()
-print(\"Signal extraction: %d layers\" % len(stats))
+
+# Report each signal array
+signal_types = [
+    \"layer_stats\", \"attn_stats\", \"residual_stats\", \"gate_stats\",
+    \"rmsnorm_stats\", \"q_proj_stats\", \"logit_lens_stats\",
+    \"entropy_lens_stats\", \"spectral_stats\"
+]
+for st in signal_types:
+    arr = internals.get(st, [])
+    status = \"%d entries\" % len(arr) if arr else \"EMPTY\"
+    print(\"  %-22s %s\" % (st + \":\", status))
+
+# KV cache layer stats
+stats = internals.get(\"layer_stats\", [])
 if stats:
+    print()
     print(\"%-6s %-12s %-12s %-10s %-12s %-8s\" % (\"Layer\", \"mean_abs_k\", \"mean_abs_v\", \"max_abs\", \"std_dev\", \"sparsity\"))
     print(\"-\" * 66)
-    for s in stats:
+    for s in stats[:5]:
         li = s[\"layer_idx\"]
         print(\"L%-5d %-12.5f %-12.5f %-10.2f %-12.5f %-8.3f\" % (
             li, s[\"mean_abs_k\"], s[\"mean_abs_v\"], s[\"max_abs\"], s[\"std_dev\"], s[\"sparsity\"]))
+    if len(stats) > 5:
+        print(\"  ... (%d more layers)\" % (len(stats) - 5))
 
-    # Zone summary
+# Q-K cosine
+qp = internals.get(\"q_proj_stats\", [])
+if qp:
+    print()
+    print(\"Q-K cosine (first 5):\" )
+    for s in qp[:5]:
+        print(\"  L%-3d  q_norm=%.4f  q_k_cosine=%.4f\" % (s.get(\"layer_idx\",0), s.get(\"q_norm\",0), s.get(\"q_k_cosine\",0)))
+
+# Logit lens
+ll = internals.get(\"logit_lens_stats\", [])
+if ll:
+    print()
+    print(\"Logit lens (first 5):\")
+    for s in ll[:5]:
+        print(\"  L%-3d  top_token=%d  confidence=%.4f\" % (s.get(\"layer_idx\",0), s.get(\"top_token\",0), s.get(\"top_confidence\",0)))
+
+# Entropy lens
+el = internals.get(\"entropy_lens_stats\", [])
+if el:
+    print()
+    print(\"Entropy lens (first 5):\")
+    for s in el[:5]:
+        print(\"  L%-3d  entropy=%.4f  deriv=%.4f\" % (s.get(\"layer_idx\",0), s.get(\"entropy\",0), s.get(\"entropy_derivative\",0)))
+
+# Spectral
+sp = internals.get(\"spectral_stats\", [])
+if sp:
+    print()
+    print(\"Spectral (first 5):\")
+    for s in sp[:5]:
+        print(\"  L%-3d  centroid=%.4f  bandwidth=%.4f  rolloff=%.4f\" % (
+            s.get(\"layer_idx\",0), s.get(\"centroid\",0), s.get(\"bandwidth\",0), s.get(\"rolloff\",0)))
+
+# Zone summary
+if stats:
     zones = {\"GLU(0-10)\": [], \"GABA(10-20)\": [], \"ACh(20-50)\": [], \"NE(50-70)\": [], \"DA(70-80)\": []}
     for s in stats:
         li = s[\"layer_idx\"]
@@ -239,10 +296,6 @@ if stats:
         if vals:
             avg = sum(vals) / len(vals)
             print(\"  %s: %.5f\" % (name, avg))
-
-heads = internals.get(\"head_signals\", [])
-if heads:
-    print(\"Head signals: %d entries\" % len(heads))
 '
     "
 }
