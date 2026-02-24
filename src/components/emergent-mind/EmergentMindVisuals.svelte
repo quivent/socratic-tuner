@@ -22,7 +22,7 @@
     geniusGetDimensions,
     geniusGetMinds,
     geniusGetCategories
-  } from '../lib/api.js';
+  } from '../../lib/api.js';
 
   // ============================================
   // STATE

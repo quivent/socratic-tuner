@@ -10,7 +10,7 @@
    * - zone_scaling: Different scales per NT zone
    */
 
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from '../../lib/invoke.js';
   import { onMount, createEventDispatcher } from 'svelte';
 
   const dispatch = createEventDispatcher();

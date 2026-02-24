@@ -122,14 +122,6 @@ export const MINDS = [
     color: '#26C6DA'
   },
   {
-    id: 'andrew_ng',
-    name: 'Andrew Ng',
-    shortName: 'Ng',
-    domain: 'Machine Learning',
-    description: 'Co-founder of Google Brain, Coursera, Landing AI',
-    color: '#26A69A'
-  },
-  {
     id: 'jeff_dean',
     name: 'Jeff Dean',
     shortName: 'Dean',
@@ -196,14 +188,6 @@ export const MINDS = [
     domain: 'Programming Languages',
     description: 'Creator of Python',
     color: '#FFD54F'
-  },
-  {
-    id: 'james_gosling',
-    name: 'James Gosling',
-    shortName: 'Gosling',
-    domain: 'Programming Languages',
-    description: 'Creator of Java',
-    color: '#FF8A65'
   },
   {
     id: 'grace_hopper',

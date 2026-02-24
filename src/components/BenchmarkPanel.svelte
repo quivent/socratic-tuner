@@ -19,6 +19,7 @@
     calReadinessReport,
     calExport
   } from '../lib/api.js';
+  import { getBenchmarkStatusColor } from '../lib/statusColors.js';
 
   // State
   let contractStatus = null;
@@ -111,12 +112,7 @@
     }
   }
 
-  function getStatusColor(status) {
-    if (!status) return '#666';
-    if (status.is_usable) return '#4a9';
-    if (status.status?.WeakSignal) return '#fa0';
-    return '#f44';
-  }
+  // getBenchmarkStatusColor imported from lib/statusColors.js
 
   function getStatusLabel(status) {
     if (!status) return 'Loading...';
@@ -159,7 +155,7 @@
   <section class="benchmark-card">
     <div class="card-header">
       <h3>Contracts</h3>
-      <span class="status-badge" style="background: {getStatusColor(contractStatus)}">
+      <span class="status-badge" style="background: {getBenchmarkStatusColor(contractStatus)}">
         {getStatusLabel(contractStatus)}
       </span>
     </div>
@@ -254,7 +250,7 @@
   <section class="benchmark-card">
     <div class="card-header">
       <h3>Learning</h3>
-      <span class="status-badge" style="background: {getStatusColor(learningStatus)}">
+      <span class="status-badge" style="background: {getBenchmarkStatusColor(learningStatus)}">
         {getStatusLabel(learningStatus)}
       </span>
     </div>

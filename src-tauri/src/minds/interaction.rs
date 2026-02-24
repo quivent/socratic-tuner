@@ -16,9 +16,9 @@ use crate::minds::params::{MindId, MIND_IDS, get_mind_vector, cosine_similarity}
 /// Domain groupings for automatic affinity calculation
 pub const DOMAIN_GROUPS: &[(&str, &[&str])] = &[
     ("ai_ml", &[
-        "andrej-karpathy", "andrew-ng", "geoffrey-hinton", "yann-lecun",
+        "andrej-karpathy", "geoffrey-hinton", "yann-lecun",
         "yoshua-bengio", "ilya-sutskever", "demis-hassabis", "dave-ferrucci",
-        "fei-fei-li", "edward-hu", "hugo-touvron", "llama-collective",
+        "fei-fei-li", "edward-hu",
         "george-hotz", "jeff-dean"
     ]),
     ("systems", &[
@@ -26,7 +26,7 @@ pub const DOMAIN_GROUPS: &[(&str, &[&str])] = &[
         "fabrice-bellard", "martin-thompson", "seymour-cray"
     ]),
     ("pl_compilers", &[
-        "chris-lattner", "bjarne-stroustrup", "guido-van-rossum", "james-gosling",
+        "chris-lattner", "bjarne-stroustrup", "guido-van-rossum",
         "grace-hopper", "alan-kay", "john-mccarthy"
     ]),
     ("physics", &[
@@ -181,9 +181,6 @@ pub const NOTABLE_INTERACTIONS: &[(&str, &str, f32)] = &[
     // Education focus
     ("richard-feynman", "andrej-karpathy", 0.6),
     ("andrej-karpathy", "richard-feynman", 0.6),
-    ("andrew-ng", "andrej-karpathy", 0.6),
-    ("andrej-karpathy", "andrew-ng", 0.6),
-
     // Consciousness studies tension
     ("daniel-dennett", "douglas-hofstadter", 0.5),
     ("douglas-hofstadter", "daniel-dennett", 0.5),
@@ -216,10 +213,6 @@ pub const NOTABLE_INTERACTIONS: &[(&str, &str, f32)] = &[
     ("donald-knuth", "john-carmack", 0.4),
     ("john-carmack", "donald-knuth", 0.4),
 
-    // LoRA and efficiency
-    ("edward-hu", "hugo-touvron", 0.6),
-    ("hugo-touvron", "edward-hu", 0.6),
-
     // Free energy meets AI
     ("karl-friston", "geoffrey-hinton", 0.5),
     ("geoffrey-hinton", "karl-friston", 0.5),
@@ -236,9 +229,6 @@ pub const NOTABLE_INTERACTIONS: &[(&str, &str, f32)] = &[
     ("santiago-ramon-y-cajal", "donald-hebb", 0.5),
     ("donald-hebb", "santiago-ramon-y-cajal", 0.5),
 
-    // The Assembler orchestrates all
-    ("the-assembler", "j-robert-oppenheimer", 0.6),
-    ("j-robert-oppenheimer", "the-assembler", 0.6),
 ];
 
 /// Interaction matrix for mind relationships

@@ -33,10 +33,11 @@ This document indexes 21 experiments exploring how the Socratic method can be tr
 
 These experiments explore how the Socratic method can be transmitted through dialogue rather than instruction, and whether it can propagate across multiple generations of agents.
 
-**Three Phases:**
+**Four Phases:**
+- **Experiment 000:** Genesis — the founding discourse that proved the concept and inspired the project
 - **Experiments 001-009:** Basic method, cascade, and robustness
 - **Experiments 010-022:** Depth, levels, and the complete developmental framework
-- **Experiments 023+:** What it means - philosophy of mastery and practice
+- **Experiments 023+:** What it means — philosophy of mastery and practice
 
 *Note: Experiments 001-022 document what happens. Experiment 023+ documents what it means. Both are valid. The levels are real observations. The aim is not to reach them - it's to keep practicing.*
 
@@ -44,6 +45,7 @@ These experiments explore how the Socratic method can be transmitted through dia
 
 | # | Name | Key Finding |
 |---|------|-------------|
+| 000 | Genesis | The founding discourse — model independently derives the architecture through Socratic dialogue |
 | 001 | Catching in the Act | A revealing question produces change where instruction cannot |
 | 002 | Persistence | Learning persists to new topics |
 | 003 | Skill Transfer | Method transfers from concepts to skills |

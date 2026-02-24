@@ -1223,6 +1223,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1d926b4d407d372f141f93bb444696142c29d32962ccbd3531117cf3aa0bfa9"
 
 [[package]]
+name = "eigen-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "eigen-pipeline"
+version = "0.1.0"
+dependencies = [
+ "eigen-core",
+ "emergent-mind",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "either"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2864,6 +2883,20 @@ name = "litemap"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6373607a59f0be73a39b6fe456b8192fcc3585f602af20751600e974dd455e77"
+
+[[package]]
+name = "llm-tools"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sysinfo 0.33.1",
+ "thiserror 2.0.17",
+ "tokio",
+]
 
 [[package]]
 name = "lock_api"
@@ -4944,12 +4977,15 @@ dependencies = [
  "candle-nn",
  "candle-transformers",
  "chrono",
+ "eigen-core",
+ "eigen-pipeline",
  "emergent-mind",
  "env_logger",
  "futures",
  "half",
  "hf-hub",
  "lazy_static",
+ "llm-tools",
  "log",
  "macos-memory-monitor",
  "memmap2",
@@ -4962,7 +4998,7 @@ dependencies = [
  "safetensors 0.7.0",
  "serde",
  "serde_json",
- "sysinfo",
+ "sysinfo 0.32.1",
  "tauri",
  "tauri-build",
  "tauri-plugin-shell",
@@ -5171,6 +5207,20 @@ name = "sysinfo"
 version = "0.32.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4c33cd241af0f2e9e3b5c32163b873b29956890b5342e6745b917ce9d490f4af"
+dependencies = [
+ "core-foundation-sys",
+ "libc",
+ "memchr",
+ "ntapi",
+ "rayon",
+ "windows 0.57.0",
+]
+
+[[package]]
+name = "sysinfo"
+version = "0.33.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fc858248ea01b66f19d8e8a6d55f41deaf91e9d495246fd01368d99935c6c01"
 dependencies = [
  "core-foundation-sys",
  "libc",

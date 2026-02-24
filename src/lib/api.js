@@ -2,8 +2,7 @@
  * API wrapper for Tauri commands
  */
 
-import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { invoke, listen } from './invoke.js';
 
 // =============================================================================
 // STREAMING GENERATION
@@ -793,6 +792,20 @@ export async function calExport() {
 }
 
 // =============================================================================
+// GENOTYPE DATA (65th Mind feature matrix)
+// =============================================================================
+
+/**
+ * Read a genotype JSON file from docs/65th-mind/
+ * @param {string} filename - One of the whitelisted filenames
+ * @returns {Promise<any>} Parsed JSON
+ */
+export async function readGenotypeJson(filename) {
+  const raw = await invoke('read_genotype_json', { filename });
+  return JSON.parse(raw);
+}
+
+// =============================================================================
 // EMERGENT MIND VISUALIZATION DATA
 // =============================================================================
 
@@ -990,6 +1003,58 @@ export async function candleGenerateStreamWithSignals(messages, onTokenSignal, m
   }
 }
 
+// =============================================================================
+// KV CACHE
+// =============================================================================
+
+export async function kvSystemStatus() {
+  return await invoke('kv_system_status');
+}
+
+export async function kvLoadMind(mindId) {
+  return await invoke('kv_load_mind', { mindId });
+}
+
+export async function kvEvictMind(mindId) {
+  return await invoke('kv_evict_mind', { mindId });
+}
+
+export async function kvListHot() {
+  return await invoke('kv_list_hot');
+}
+
+export async function kvListWarm() {
+  return await invoke('kv_list_warm');
+}
+
+export async function kvGetMindInfo(mindId) {
+  return await invoke('kv_get_mind_info', { mindId });
+}
+
+export async function kvSetBudget(budgetGb) {
+  return await invoke('kv_set_budget', { budgetGb });
+}
+
+export async function kvSetMaxHot(maxHot) {
+  return await invoke('kv_set_max_hot', { maxHot });
+}
+
+export async function kvRouterInfo() {
+  return await invoke('kv_router_info');
+}
+
+export async function kvRouterSave() {
+  return await invoke('kv_router_save');
+}
+
+export async function kvRouterClear() {
+  return await invoke('kv_router_clear');
+}
+
+export async function kvClearAll() {
+  return await invoke('kv_clear_all');
+}
+
 /**
  * Get the neurotransmitter zone configuration for the loaded model
  * @returns {Promise<Array<{name: string, start_layer: number, end_layer: number, neurotransmitter: string, description: string}>>}
@@ -1012,4 +1077,316 @@ export async function candleLoadAdapter(adapterPath) {
  */
 export async function candleUnloadAdapter() {
   return await invoke('candle_unload_adapter');
+}
+
+// =============================================================================
+// COMPETITION (Signal Predictor Competition)
+// =============================================================================
+
+export async function competitionCreate() {
+  return await invoke('competition_create');
+}
+
+export async function competitionRecord(signalName, predicted, actual, context) {
+  return await invoke('competition_record', { signalName, predicted, actual, context });
+}
+
+export async function competitionEvaluate() {
+  return await invoke('competition_evaluate');
+}
+
+export async function competitionReport() {
+  return await invoke('competition_report');
+}
+
+export async function competitionBest() {
+  return await invoke('competition_best');
+}
+
+export async function competitionClear() {
+  return await invoke('competition_clear');
+}
+
+export async function competitionStatus() {
+  return await invoke('competition_status');
+}
+
+// =============================================================================
+// BENCHMARKING (Statistical Benchmarks)
+// =============================================================================
+
+export async function benchmarkCreate(name, description = null) {
+  return await invoke('benchmark_create', { name, description });
+}
+
+export async function benchmarkUpdateInference(id, tokensPerSecond, latencyMs, memoryMb) {
+  return await invoke('benchmark_update_inference', { id, tokensPerSecond, latencyMs, memoryMb });
+}
+
+export async function benchmarkUpdateLearning(id, daScore, candidateRate, adaptationSpeed) {
+  return await invoke('benchmark_update_learning', { id, daScore, candidateRate, adaptationSpeed });
+}
+
+export async function benchmarkUpdateSteering(id, coherence, identityStrength) {
+  return await invoke('benchmark_update_steering', { id, coherence, identityStrength });
+}
+
+export async function benchmarkUpdateMemory(id, kvHitRate, contextRetention, retrievalAccuracy) {
+  return await invoke('benchmark_update_memory', { id, kvHitRate, contextRetention, retrievalAccuracy });
+}
+
+export async function benchmarkSetWeights(id, weights) {
+  return await invoke('benchmark_set_weights', { id, weights });
+}
+
+export async function benchmarkFinalize(id) {
+  return await invoke('benchmark_finalize', { id });
+}
+
+export async function benchmarkGet(id) {
+  return await invoke('benchmark_get', { id });
+}
+
+export async function benchmarkList(limit = null) {
+  return await invoke('benchmark_list', { limit });
+}
+
+export async function benchmarkSetBaseline(id) {
+  return await invoke('benchmark_set_baseline', { id });
+}
+
+export async function benchmarkCompare(currentId, baselineId) {
+  return await invoke('benchmark_compare', { currentId, baselineId });
+}
+
+export async function benchmarkStats(category = null) {
+  return await invoke('benchmark_stats', { category });
+}
+
+export async function benchmarkCalculatePercentiles(values) {
+  return await invoke('benchmark_calculate_percentiles', { values });
+}
+
+export async function benchmarkDetectOutliers(values) {
+  return await invoke('benchmark_detect_outliers', { values });
+}
+
+export async function benchmarkDelete(id) {
+  return await invoke('benchmark_delete', { id });
+}
+
+export async function benchmarkClear(beforeDate = null) {
+  return await invoke('benchmark_clear', { beforeDate });
+}
+
+export async function benchmarkExport() {
+  return await invoke('benchmark_export');
+}
+
+export async function benchmarkImport(data) {
+  return await invoke('benchmark_import', { data });
+}
+
+// =============================================================================
+// METACOGNITION (Self-Modeling & Epistemic Awareness)
+// =============================================================================
+
+export async function metacogEvaluate(response) {
+  return await invoke('metacog_evaluate', { response });
+}
+
+export async function metacogEvaluateBatch(responses) {
+  return await invoke('metacog_evaluate_batch', { responses });
+}
+
+export async function metacogGetProbes(category = null) {
+  return await invoke('metacog_get_probes', { category });
+}
+
+export async function metacogGetAllProbes() {
+  return await invoke('metacog_get_all_probes');
+}
+
+export async function metacogRunProbes(responses) {
+  return await invoke('metacog_run_probes', { responses });
+}
+
+export async function metacogLevelColor(level) {
+  return await invoke('metacog_level_color', { level });
+}
+
+export async function metacogCategoryIcon(category) {
+  return await invoke('metacog_category_icon', { category });
+}
+
+export async function empiricalInitSession() {
+  return await invoke('empirical_init_session');
+}
+
+export async function empiricalGetStatus() {
+  return await invoke('empirical_get_status');
+}
+
+export async function empiricalAddTurn(turnData) {
+  return await invoke('empirical_add_turn', { turnData });
+}
+
+export async function empiricalCompareTurns() {
+  return await invoke('empirical_compare_turns');
+}
+
+export async function empiricalGetTurn(turn) {
+  return await invoke('empirical_get_turn', { turn });
+}
+
+export async function empiricalClearSession() {
+  return await invoke('empirical_clear_session');
+}
+
+export async function empiricalExportSession() {
+  return await invoke('empirical_export_session');
+}
+
+// =============================================================================
+// CALIBRATED BENCHMARK — Advanced (Contract, Domain, Multiclass, Learning)
+// =============================================================================
+
+export async function calContractPrecision(threshold = 0.5) {
+  return await invoke('cal_contract_precision', { threshold });
+}
+
+export async function calContractRecall(threshold = 0.5) {
+  return await invoke('cal_contract_recall', { threshold });
+}
+
+export async function calContractF1(threshold = 0.5) {
+  return await invoke('cal_contract_f1', { threshold });
+}
+
+export async function calContractOptimalThreshold() {
+  return await invoke('cal_contract_optimal_threshold');
+}
+
+export async function calContractBrierCi() {
+  return await invoke('cal_contract_brier_ci');
+}
+
+export async function calContractEceCi() {
+  return await invoke('cal_contract_ece_ci');
+}
+
+export async function calLearningPredict(rawScore) {
+  return await invoke('cal_learning_predict', { rawScore });
+}
+
+export async function calLearningMae() {
+  return await invoke('cal_learning_mae');
+}
+
+export async function calDomainCreate(name, classes) {
+  return await invoke('cal_domain_create', { name, classes });
+}
+
+export async function calDomainList() {
+  return await invoke('cal_domain_list');
+}
+
+export async function calDomainRecord(name, prediction, won, context) {
+  return await invoke('cal_domain_record', { name, prediction, won, context });
+}
+
+export async function calDomainPredict(name, rawScore) {
+  return await invoke('cal_domain_predict', { name, rawScore });
+}
+
+export async function calDomainStatus(name) {
+  return await invoke('cal_domain_status', { name });
+}
+
+export async function calDomainSetDecay(name, decay) {
+  return await invoke('cal_domain_set_decay', { name, decay });
+}
+
+export async function calDomainSetMaxHistory(name, maxHistory) {
+  return await invoke('cal_domain_set_max_history', { name, maxHistory });
+}
+
+export async function calDomainBrierCi(name) {
+  return await invoke('cal_domain_brier_ci', { name });
+}
+
+export async function calDomainEceCi(name) {
+  return await invoke('cal_domain_ece_ci', { name });
+}
+
+export async function calMulticlassCreate(name, classes) {
+  return await invoke('cal_multiclass_create', { name, classes });
+}
+
+export async function calMulticlassList() {
+  return await invoke('cal_multiclass_list');
+}
+
+export async function calMulticlassRecord(name, probabilities, actual) {
+  return await invoke('cal_multiclass_record', { name, probabilities, actual });
+}
+
+export async function calMulticlassPredict(name, probabilities) {
+  return await invoke('cal_multiclass_predict', { name, probabilities });
+}
+
+export async function calMulticlassStatus(name) {
+  return await invoke('cal_multiclass_status', { name });
+}
+
+export async function calMulticlassLogLoss(name) {
+  return await invoke('cal_multiclass_log_loss', { name });
+}
+
+export async function calMulticlassAccuracy(name) {
+  return await invoke('cal_multiclass_accuracy', { name });
+}
+
+// =============================================================================
+// TRAINING LOOP — Advanced
+// =============================================================================
+
+export async function trainingLoopMetrics() {
+  return await invoke('training_loop_metrics');
+}
+
+export async function trainingLoopGetProjectionConfig() {
+  return await invoke('training_loop_get_projection_config');
+}
+
+export async function trainingLoopSetProjectionConfig(config) {
+  return await invoke('training_loop_set_projection_config', { config });
+}
+
+export async function trainingLoopGetSteering() {
+  return await invoke('training_loop_get_steering');
+}
+
+export async function trainingLoopGetVarianceFactor() {
+  return await invoke('training_loop_get_variance_factor');
+}
+
+export async function trainingLoopSetVarianceFactor(factor) {
+  return await invoke('training_loop_set_variance_factor', { factor });
+}
+
+export async function trainingLoopNewSession(sessionName = null) {
+  return await invoke('training_loop_new_session', { sessionName });
+}
+
+export async function trainingLoopSessionId() {
+  return await invoke('training_loop_session_id');
+}
+
+export async function trainingLoopSaveModel() {
+  return await invoke('training_loop_save_model');
+}
+
+export async function getTrainingWeights() {
+  return await invoke('get_training_weights');
 }

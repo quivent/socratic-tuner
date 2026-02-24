@@ -359,128 +359,67 @@ impl<'de> Deserialize<'de> for KVCacheFlat {
     }
 }
 
+/// Core single-layer statistics. Shared by all compute_layer_signals variants.
+fn compute_single_layer_stats(keys: &[f32], values: &[f32], layer_idx: usize) -> LayerSignals {
+    const THRESHOLD: f32 = 0.01;
+    let n = keys.len() as f64;
+    let mut sum_abs_k = 0.0f64;
+    let mut sum_abs_v = 0.0f64;
+    let mut max_abs = 0.0f32;
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut near_zero_count = 0usize;
+
+    for &k in keys {
+        let abs_k = k.abs();
+        sum_abs_k += abs_k as f64;
+        if abs_k > max_abs { max_abs = abs_k; }
+        if abs_k < THRESHOLD { near_zero_count += 1; }
+        sum += k as f64;
+        sum_sq += (k as f64) * (k as f64);
+    }
+
+    for &v in values {
+        let abs_v = v.abs();
+        sum_abs_v += abs_v as f64;
+        if abs_v > max_abs { max_abs = abs_v; }
+        if abs_v < THRESHOLD { near_zero_count += 1; }
+        sum += v as f64;
+        sum_sq += (v as f64) * (v as f64);
+    }
+
+    let total_n = (keys.len() + values.len()) as f64;
+    let mean = sum / total_n;
+    let variance = (sum_sq / total_n) - (mean * mean);
+
+    LayerSignals {
+        layer_idx,
+        mean_abs_k: sum_abs_k / n,
+        mean_abs_v: sum_abs_v / n,
+        max_abs: max_abs as f64,
+        sparsity: near_zero_count as f64 / total_n,
+        std_dev: variance.max(0.0).sqrt(),
+    }
+}
+
 /// Compute layer signals from flattened KV cache (more cache-friendly)
-///
-/// This is the optimized version of `compute_layer_signals` that works
-/// with contiguous memory layout.
 pub fn compute_layer_signals_flat(kv: &KVCacheFlat) -> Vec<LayerSignals> {
     (0..kv.num_layers)
-        .map(|layer_idx| {
-            let keys = kv.layer_keys(layer_idx);
-            let values = kv.layer_values(layer_idx);
-
-            // Compute statistics with single-pass where possible
-            let n = keys.len() as f64;
-            let mut sum_abs_k = 0.0f64;
-            let mut sum_abs_v = 0.0f64;
-            let mut max_abs = 0.0f32;
-            let mut sum = 0.0f64;
-            let mut sum_sq = 0.0f64;
-            let mut near_zero_count = 0usize;
-
-            const THRESHOLD: f32 = 0.01;
-
-            // Process keys
-            for &k in keys {
-                let abs_k = k.abs();
-                sum_abs_k += abs_k as f64;
-                if abs_k > max_abs {
-                    max_abs = abs_k;
-                }
-                if abs_k < THRESHOLD {
-                    near_zero_count += 1;
-                }
-                sum += k as f64;
-                sum_sq += (k as f64) * (k as f64);
-            }
-
-            // Process values
-            for &v in values {
-                let abs_v = v.abs();
-                sum_abs_v += abs_v as f64;
-                if abs_v > max_abs {
-                    max_abs = abs_v;
-                }
-                if abs_v < THRESHOLD {
-                    near_zero_count += 1;
-                }
-                sum += v as f64;
-                sum_sq += (v as f64) * (v as f64);
-            }
-
-            let total_n = (keys.len() + values.len()) as f64;
-            let mean = sum / total_n;
-            let variance = (sum_sq / total_n) - (mean * mean);
-            let std_dev = variance.max(0.0).sqrt();
-
-            LayerSignals {
-                layer_idx,
-                mean_abs_k: sum_abs_k / n,
-                mean_abs_v: sum_abs_v / n,
-                max_abs: max_abs as f64,
-                sparsity: near_zero_count as f64 / total_n,
-                std_dev,
-            }
-        })
+        .map(|i| compute_single_layer_stats(kv.layer_keys(i), kv.layer_values(i), i))
         .collect()
 }
 
 /// Compute layer signals into SoA layout directly (most cache-friendly)
-///
-/// Combines flattened KV cache input with SoA output for maximum efficiency.
 pub fn compute_layer_signals_soa(kv: &KVCacheFlat) -> LayerSignalsSoA {
     let mut soa = LayerSignalsSoA::with_capacity(kv.num_layers);
-    const THRESHOLD: f32 = 0.01;
-
-    for layer_idx in 0..kv.num_layers {
-        let keys = kv.layer_keys(layer_idx);
-        let values = kv.layer_values(layer_idx);
-
-        let n = keys.len() as f64;
-        let mut sum_abs_k = 0.0f64;
-        let mut sum_abs_v = 0.0f64;
-        let mut max_abs = 0.0f32;
-        let mut sum = 0.0f64;
-        let mut sum_sq = 0.0f64;
-        let mut near_zero_count = 0usize;
-
-        for &k in keys {
-            let abs_k = k.abs();
-            sum_abs_k += abs_k as f64;
-            if abs_k > max_abs {
-                max_abs = abs_k;
-            }
-            if abs_k < THRESHOLD {
-                near_zero_count += 1;
-            }
-            sum += k as f64;
-            sum_sq += (k as f64) * (k as f64);
-        }
-
-        for &v in values {
-            let abs_v = v.abs();
-            sum_abs_v += abs_v as f64;
-            if abs_v > max_abs {
-                max_abs = abs_v;
-            }
-            if abs_v < THRESHOLD {
-                near_zero_count += 1;
-            }
-            sum += v as f64;
-            sum_sq += (v as f64) * (v as f64);
-        }
-
-        let total_n = (keys.len() + values.len()) as f64;
-        let mean = sum / total_n;
-        let variance = (sum_sq / total_n) - (mean * mean);
-
-        soa.mean_abs_k[layer_idx] = sum_abs_k / n;
-        soa.mean_abs_v[layer_idx] = sum_abs_v / n;
-        soa.max_abs[layer_idx] = max_abs as f64;
-        soa.sparsity[layer_idx] = near_zero_count as f64 / total_n;
-        soa.std_dev[layer_idx] = variance.max(0.0).sqrt();
+    for i in 0..kv.num_layers {
+        let s = compute_single_layer_stats(kv.layer_keys(i), kv.layer_values(i), i);
+        soa.mean_abs_k[i] = s.mean_abs_k;
+        soa.mean_abs_v[i] = s.mean_abs_v;
+        soa.max_abs[i] = s.max_abs;
+        soa.sparsity[i] = s.sparsity;
+        soa.std_dev[i] = s.std_dev;
     }
-
     soa
 }
 
@@ -1091,6 +1030,25 @@ pub struct ArchetypeCounts {
     pub unknown: usize,
 }
 
+#[allow(deprecated)]
+impl ArchetypeCounts {
+    fn from_heads<'a>(archetypes: impl Iterator<Item = &'a HeadArchetype>) -> Self {
+        let mut counts = Self::default();
+        for arch in archetypes {
+            match arch {
+                HeadArchetype::PreviousToken => counts.previous_token += 1,
+                HeadArchetype::Induction => counts.induction += 1,
+                HeadArchetype::BOSAttender => counts.bos_attender += 1,
+                HeadArchetype::Broadcast => counts.broadcast += 1,
+                HeadArchetype::Focused => counts.focused += 1,
+                HeadArchetype::DuplicateToken => counts.duplicate_token += 1,
+                HeadArchetype::Unknown => counts.unknown += 1,
+            }
+        }
+        counts
+    }
+}
+
 /// Full architectural signal extraction
 #[deprecated(since = "0.2.0", note = "Per-head signals computed on-demand only; use ZoneSignals for primary signals")]
 #[allow(deprecated)]
@@ -1174,106 +1132,79 @@ pub fn extract_kv_cache_from_mlx(
 
 /// Compute per-layer signal statistics
 pub fn compute_layer_signals(kv: &KVCache) -> Vec<LayerSignals> {
-    kv.keys
-        .iter()
-        .enumerate()
-        .map(|(layer_idx, keys)| {
-            let values = &kv.values[layer_idx];
-
-            // Compute statistics
-            let n = keys.len() as f64;
-            let mean_abs_k = keys.iter().map(|&x| x.abs() as f64).sum::<f64>() / n;
-            let mean_abs_v = values.iter().map(|&x| x.abs() as f64).sum::<f64>() / n;
-
-            let max_abs = keys
-                .iter()
-                .chain(values.iter())
-                .map(|&x| x.abs())
-                .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
-                .unwrap_or(0.0) as f64;
-
-            // Sparsity: fraction near zero
-            let threshold = 0.01;
-            let near_zero = keys
-                .iter()
-                .chain(values.iter())
-                .filter(|&&x| x.abs() < threshold)
-                .count();
-            let sparsity = near_zero as f64 / (keys.len() + values.len()) as f64;
-
-            // Standard deviation
-            let combined: Vec<f64> = keys
-                .iter()
-                .chain(values.iter())
-                .map(|&x| x as f64)
-                .collect();
-            let mean = combined.iter().sum::<f64>() / combined.len() as f64;
-            let variance =
-                combined.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / combined.len() as f64;
-            let std_dev = variance.sqrt();
-
-            LayerSignals {
-                layer_idx,
-                mean_abs_k,
-                mean_abs_v,
-                max_abs,
-                sparsity,
-                std_dev,
-            }
-        })
+    kv.keys.iter().enumerate()
+        .map(|(i, keys)| compute_single_layer_stats(keys, &kv.values[i], i))
         .collect()
 }
 
 /// Compute neurotransmitter zone signals (V8 mapping)
+///
+/// Uses `LayerMapping::from_layer_count` to derive zone boundaries proportionally,
+/// so this works correctly for any model size (not just 80-layer models).
+/// Zone percentages: GLU 12.5%, GABA 12.5%, ACh 37.5%, NE 25%, DA 12.5%
 pub fn compute_zone_signals(
     layer_signals: &[LayerSignals],
     prev_signals: Option<&[LayerSignals]>,
 ) -> ZoneSignals {
-    // GLU (0-10): Sum of mean_abs (encoding strength)
-    let glu = layer_signals[0..10.min(layer_signals.len())]
+    let n = layer_signals.len();
+    if n == 0 {
+        return ZoneSignals { glu: 0.0, gaba: 0.0, ach: 0.5, ne: 0.0, da: 0.0 };
+    }
+
+    let m = LayerMapping::from_layer_count(n);
+
+    // GLU: Sum of mean_abs_v (encoding strength)
+    let glu = layer_signals[m.glu_start..m.glu_end.min(n)]
         .iter()
         .map(|s| s.mean_abs_v)
         .sum::<f64>();
 
-    // GABA (10-20): Delta from previous (negative = consolidation)
-    let gaba = if let Some(prev) = prev_signals {
-        if prev.len() >= 20 && layer_signals.len() >= 20 {
-            let curr_mean = layer_signals[10..20]
+    // GABA: Delta from previous (negative = consolidation)
+    let gaba_len = m.gaba_end - m.gaba_start;
+    let gaba = if gaba_len == 0 {
+        0.0
+    } else if let Some(prev) = prev_signals {
+        if prev.len() >= m.gaba_end && n >= m.gaba_end {
+            let curr_mean = layer_signals[m.gaba_start..m.gaba_end]
                 .iter()
                 .map(|s| s.mean_abs_v)
                 .sum::<f64>()
-                / 10.0;
-            let prev_mean = prev[10..20].iter().map(|s| s.mean_abs_v).sum::<f64>() / 10.0;
+                / gaba_len as f64;
+            let prev_mean = prev[m.gaba_start..m.gaba_end]
+                .iter()
+                .map(|s| s.mean_abs_v)
+                .sum::<f64>()
+                / gaba_len as f64;
             curr_mean - prev_mean
         } else {
             0.0
         }
     } else {
-        // First turn: use inverse of variance (low variance = stable)
-        let mean = layer_signals[10..20.min(layer_signals.len())]
+        // First turn: use inverse of mean (negative to indicate initial state)
+        let mean = layer_signals[m.gaba_start..m.gaba_end.min(n)]
             .iter()
             .map(|s| s.mean_abs_v)
             .sum::<f64>()
-            / 10.0;
-        -mean.abs() // Negative to indicate initial state
+            / gaba_len as f64;
+        -mean.abs()
     };
 
-    // ACh (20-50): Attention entropy (higher = more focused)
-    let ach = if layer_signals.len() >= 50 {
-        // Use sparsity as proxy: higher sparsity = more focused attention
-        let avg_sparsity = layer_signals[20..50]
+    // ACh: Attention focus (inverse sparsity)
+    let ach_len = m.ach_end - m.ach_start;
+    let ach = if ach_len == 0 || n < m.ach_end {
+        0.5
+    } else {
+        let avg_sparsity = layer_signals[m.ach_start..m.ach_end]
             .iter()
             .map(|s| s.sparsity)
             .sum::<f64>()
-            / 30.0;
-        1.0 - avg_sparsity // Invert: low sparsity = high activation = high ACh
-    } else {
-        0.5
+            / ach_len as f64;
+        1.0 - avg_sparsity // Low sparsity = high activation = high ACh
     };
 
-    // NE (50-70): Peak activation (amplification)
-    let ne = if layer_signals.len() >= 70 {
-        layer_signals[50..70]
+    // NE: Peak activation (amplification)
+    let ne = if n >= m.ne_end {
+        layer_signals[m.ne_start..m.ne_end]
             .iter()
             .map(|s| s.max_abs)
             .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
@@ -1282,39 +1213,40 @@ pub fn compute_zone_signals(
         0.0
     };
 
-    // DA (70-80): Delta from previous (positive = improvement)
-    let da = if let Some(prev) = prev_signals {
-        if prev.len() >= 80 && layer_signals.len() >= 80 {
-            let curr_mean = layer_signals[70..80]
+    // DA: Delta from previous (positive = improvement)
+    let da_len = m.da_end - m.da_start;
+    let da = if da_len == 0 {
+        0.0
+    } else if let Some(prev) = prev_signals {
+        if prev.len() >= m.da_end && n >= m.da_end {
+            let curr_mean = layer_signals[m.da_start..m.da_end]
                 .iter()
                 .map(|s| s.mean_abs_v)
                 .sum::<f64>()
-                / 10.0;
-            let prev_mean = prev[70..80].iter().map(|s| s.mean_abs_v).sum::<f64>() / 10.0;
+                / da_len as f64;
+            let prev_mean = prev[m.da_start..m.da_end]
+                .iter()
+                .map(|s| s.mean_abs_v)
+                .sum::<f64>()
+                / da_len as f64;
             curr_mean - prev_mean
         } else {
             0.0
         }
     } else {
         // First turn: use activation level
-        if layer_signals.len() >= 80 {
-            layer_signals[70..80]
+        if n >= m.da_end {
+            layer_signals[m.da_start..m.da_end]
                 .iter()
                 .map(|s| s.mean_abs_v)
                 .sum::<f64>()
-                / 10.0
+                / da_len as f64
         } else {
             0.0
         }
     };
 
-    ZoneSignals {
-        glu,
-        gaba,
-        ach,
-        ne,
-        da,
-    }
+    ZoneSignals { glu, gaba, ach, ne, da }
 }
 
 // ============================================================================
@@ -1820,19 +1752,7 @@ pub fn aggregate_layer_attention(heads: &[ClassifiedHead], layer: usize) -> Laye
         };
     }
 
-    // Count archetypes
-    let mut counts = ArchetypeCounts::default();
-    for head in &layer_heads {
-        match head.archetype {
-            HeadArchetype::PreviousToken => counts.previous_token += 1,
-            HeadArchetype::Induction => counts.induction += 1,
-            HeadArchetype::BOSAttender => counts.bos_attender += 1,
-            HeadArchetype::Broadcast => counts.broadcast += 1,
-            HeadArchetype::Focused => counts.focused += 1,
-            HeadArchetype::DuplicateToken => counts.duplicate_token += 1,
-            HeadArchetype::Unknown => counts.unknown += 1,
-        }
-    }
+    let counts = ArchetypeCounts::from_heads(layer_heads.iter().map(|h| &h.archetype));
 
     // Entropy statistics
     let entropies: Vec<f64> = layer_heads.iter().map(|h| h.signal.entropy).collect();
@@ -1863,19 +1783,7 @@ pub fn aggregate_layer_attention(heads: &[ClassifiedHead], layer: usize) -> Laye
 
 /// Compute global architectural statistics
 pub fn compute_global_arch_signals(layers: &[LayerArchSignal], heads: &[ClassifiedHead]) -> GlobalArchSignals {
-    // Count total archetypes
-    let mut total_counts = ArchetypeCounts::default();
-    for head in heads {
-        match head.archetype {
-            HeadArchetype::PreviousToken => total_counts.previous_token += 1,
-            HeadArchetype::Induction => total_counts.induction += 1,
-            HeadArchetype::BOSAttender => total_counts.bos_attender += 1,
-            HeadArchetype::Broadcast => total_counts.broadcast += 1,
-            HeadArchetype::Focused => total_counts.focused += 1,
-            HeadArchetype::DuplicateToken => total_counts.duplicate_token += 1,
-            HeadArchetype::Unknown => total_counts.unknown += 1,
-        }
-    }
+    let total_counts = ArchetypeCounts::from_heads(heads.iter().map(|h| &h.archetype));
 
     // Find peak attention and MLP layers
     let (peak_attention_layer, _) = layers.iter()
@@ -2105,9 +2013,9 @@ pub fn normalize_signal(value: f64, min: f64, max: f64) -> f64 {
 /// Compute serotonin as stability metric
 /// Low variance in GABA zone = high stability = high serotonin
 fn compute_serotonin(zone: &ZoneSignals) -> f64 {
-    // Use inverse of GABA variance as stability
-    // If GABA is near zero (stable), serotonin is high
-    1.0 / (1.0 + zone.gaba.abs())
+    // Squared GABA gives sharper sensitivity near zero (stable)
+    // and smoother decay for large deltas — matches eigen-pipeline
+    1.0 / (1.0 + zone.gaba.powi(2))
 }
 
 /// Compute entropy from attention weights

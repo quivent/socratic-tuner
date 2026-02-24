@@ -1,0 +1,5122 @@
+[
+  {
+    "idx": 0,
+    "code": "TRAD.ALGEBRAIC",
+    "desc": "Algebraic/symbolic tradition (Boole, Galois, Noether)"
+  },
+  {
+    "idx": 1,
+    "code": "TRAD.GEOMETRIC",
+    "desc": "Geometric/visual tradition (Euclid, Riemann, Thurston)"
+  },
+  {
+    "idx": 2,
+    "code": "TRAD.EMPIRICAL",
+    "desc": "Empirical/experimental tradition (Bacon, Galileo, Curie)"
+  },
+  {
+    "idx": 3,
+    "code": "SEP.THEORETICAL_ML_FRAMEWORK",
+    "desc": "Developed foundational theoretical frameworks for machine learning (vs applied/empirical)"
+  },
+  {
+    "idx": 4,
+    "code": "TRAD.MECHANICAL",
+    "desc": "Mechanical/engineering tradition (Archimedes, Watt, Tesla)"
+  },
+  {
+    "idx": 5,
+    "code": "TRAD.STATISTICAL",
+    "desc": "Statistical/probabilistic tradition (Gauss, Fisher, Bayes)"
+  },
+  {
+    "idx": 6,
+    "code": "TRAD.COMPUTATIONAL",
+    "desc": "Computational tradition (Turing, Church, von Neumann)"
+  },
+  {
+    "idx": 7,
+    "code": "TRAD.BIOLOGICAL",
+    "desc": "Biological/naturalist tradition (Darwin, Cajal, Hebb)"
+  },
+  {
+    "idx": 8,
+    "code": "TRAD.PHILOSOPHICAL",
+    "desc": "Philosophical tradition (Socrates, Kant, Wittgenstein)"
+  },
+  {
+    "idx": 9,
+    "code": "TRAD.PRAGMATIC",
+    "desc": "Pragmatic/engineering tradition (build first, theorize later)"
+  },
+  {
+    "idx": 10,
+    "code": "TRAD.AESTHETIC",
+    "desc": "Aesthetic tradition (beauty as guide to truth)"
+  },
+  {
+    "idx": 11,
+    "code": "TRAD.DIALECTICAL",
+    "desc": "Dialectical tradition (thesis-antithesis-synthesis)"
+  },
+  {
+    "idx": 12,
+    "code": "TRAD.REDUCTIONIST",
+    "desc": "Reductionist tradition (understand parts to understand whole)"
+  },
+  {
+    "idx": 13,
+    "code": "TRAD.SYSTEMS",
+    "desc": "Systems/holistic tradition (cybernetics, feedback, emergence)"
+  },
+  {
+    "idx": 14,
+    "code": "TRAD.INFORMATION",
+    "desc": "Information-theoretic tradition (Shannon, Kolmogorov)"
+  },
+  {
+    "idx": 15,
+    "code": "TRAD.CONSTRUCTIVIST",
+    "desc": "Constructivist tradition (knowledge is built, not found)"
+  },
+  {
+    "idx": 16,
+    "code": "SRC.MENTOR_DIRECT",
+    "desc": "Learned from a direct personal mentor"
+  },
+  {
+    "idx": 17,
+    "code": "SRC.RIVAL",
+    "desc": "Shaped by an intellectual rival/opponent"
+  },
+  {
+    "idx": 18,
+    "code": "SRC.READING",
+    "desc": "Self-taught from reading primary sources"
+  },
+  {
+    "idx": 19,
+    "code": "SRC.CRISIS",
+    "desc": "Learned by facing a crisis that demanded new tools"
+  },
+  {
+    "idx": 20,
+    "code": "SRC.CROSS_FIELD",
+    "desc": "Imported frameworks from a different field"
+  },
+  {
+    "idx": 21,
+    "code": "SRC.REJECTION",
+    "desc": "Defined by rejecting a predecessor's approach"
+  },
+  {
+    "idx": 22,
+    "code": "SRC.SYNTHESIS",
+    "desc": "Combined multiple incompatible traditions"
+  },
+  {
+    "idx": 23,
+    "code": "SRC.INDEPENDENT",
+    "desc": "Arrived independently at known results"
+  },
+  {
+    "idx": 24,
+    "code": "DEPTH.FOUNDER",
+    "desc": "Founded a field or subfield"
+  },
+  {
+    "idx": 25,
+    "code": "DEPTH.EXTENDING",
+    "desc": "Extended a founder's work significantly"
+  },
+  {
+    "idx": 26,
+    "code": "DEPTH.APPLYING",
+    "desc": "Applied existing theory to new domains"
+  },
+  {
+    "idx": 27,
+    "code": "DEPTH.BRIDGING",
+    "desc": "Bridged two or more separate fields"
+  },
+  {
+    "idx": 28,
+    "code": "SEP.ENERGY_BASED_MODELS",
+    "desc": "Contributed to energy-based and Boltzmann machine approaches"
+  },
+  {
+    "idx": 29,
+    "code": "DEPTH.QUESTIONING",
+    "desc": "Questioned foundations others took for granted"
+  },
+  {
+    "idx": 30,
+    "code": "SEP.GENERATIVE_MODEL_PIONEER",
+    "desc": "Pioneered generative modeling approaches (VAEs, GANs, flow models)"
+  },
+  {
+    "idx": 31,
+    "code": "DEPTH.MATERIALIZING",
+    "desc": "Made abstract ideas physically real"
+  },
+  {
+    "idx": 32,
+    "code": "XMIT.WRITTEN",
+    "desc": "Primary transmission through written works"
+  },
+  {
+    "idx": 33,
+    "code": "XMIT.ORAL",
+    "desc": "Primary transmission through teaching/dialogue"
+  },
+  {
+    "idx": 34,
+    "code": "XMIT.ARTIFACT",
+    "desc": "Primary transmission through built artifacts"
+  },
+  {
+    "idx": 35,
+    "code": "SEP.BACKPROP_INVENTOR",
+    "desc": "Directly involved in discovery/popularization of backpropagation"
+  },
+  {
+    "idx": 36,
+    "code": "XMIT.NOTATION",
+    "desc": "Invented notation that outlived the inventor"
+  },
+  {
+    "idx": 37,
+    "code": "XMIT.INSTITUTION",
+    "desc": "Built institutions that carry the ideas"
+  },
+  {
+    "idx": 38,
+    "code": "XMIT.COUNTER_EXAMPLE",
+    "desc": "Transmitted mainly through counterexamples"
+  },
+  {
+    "idx": 39,
+    "code": "XMIT.PROOF",
+    "desc": "Transmitted mainly through formal proofs"
+  },
+  {
+    "idx": 40,
+    "code": "ANC.PLATO",
+    "desc": "Intellectual debt to Plato"
+  },
+  {
+    "idx": 41,
+    "code": "ANC.ARISTOTLE",
+    "desc": "Intellectual debt to Aristotle"
+  },
+  {
+    "idx": 42,
+    "code": "ANC.EUCLID",
+    "desc": "Intellectual debt to Euclid"
+  },
+  {
+    "idx": 43,
+    "code": "ANC.ARCHIMEDES",
+    "desc": "Intellectual debt to Archimedes"
+  },
+  {
+    "idx": 44,
+    "code": "ANC.DESCARTES",
+    "desc": "Intellectual debt to Descartes"
+  },
+  {
+    "idx": 45,
+    "code": "SEP.REPRESENTATION_LEARNING",
+    "desc": "Focused on learning representations vs learning algorithms"
+  },
+  {
+    "idx": 46,
+    "code": "ANC.LEIBNIZ",
+    "desc": "Intellectual debt to Leibniz"
+  },
+  {
+    "idx": 47,
+    "code": "ANC.EULER",
+    "desc": "Intellectual debt to Euler"
+  },
+  {
+    "idx": 48,
+    "code": "ANC.GAUSS",
+    "desc": "Intellectual debt to Gauss"
+  },
+  {
+    "idx": 49,
+    "code": "ANC.BOOLE",
+    "desc": "Intellectual debt to Boole"
+  },
+  {
+    "idx": 50,
+    "code": "ANC.DARWIN",
+    "desc": "Intellectual debt to Darwin"
+  },
+  {
+    "idx": 51,
+    "code": "ANC.MAXWELL",
+    "desc": "Intellectual debt to Maxwell"
+  },
+  {
+    "idx": 52,
+    "code": "SEP.NEURAL_NET_SKEPTIC_PERIOD",
+    "desc": "Maintained neural net research during the AI winter"
+  },
+  {
+    "idx": 53,
+    "code": "SEP.AI_SAFETY_ADVOCATE",
+    "desc": "Active advocate for AI safety and existential risk"
+  },
+  {
+    "idx": 54,
+    "code": "ANC.HILBERT",
+    "desc": "Intellectual debt to Hilbert"
+  },
+  {
+    "idx": 55,
+    "code": "ANC.POINCARE",
+    "desc": "Intellectual debt to Poincare"
+  },
+  {
+    "idx": 56,
+    "code": "ANC.RUSSELL",
+    "desc": "Intellectual debt to Russell"
+  },
+  {
+    "idx": 57,
+    "code": "ANC.GODEL_INFLUENCE",
+    "desc": "Intellectual debt to Godel_influence"
+  },
+  {
+    "idx": 58,
+    "code": "ANC.TURING_INFLUENCE",
+    "desc": "Intellectual debt to Turing_influence"
+  },
+  {
+    "idx": 59,
+    "code": "ANC.SHANNON_INFLUENCE",
+    "desc": "Intellectual debt to Shannon_influence"
+  },
+  {
+    "idx": 60,
+    "code": "ANC.VON_NEUMANN_INFLUENCE",
+    "desc": "Intellectual debt to von_Neumann_influence"
+  },
+  {
+    "idx": 61,
+    "code": "ANC.WIENER_INFLUENCE",
+    "desc": "Intellectual debt to Wiener_influence"
+  },
+  {
+    "idx": 62,
+    "code": "ANC.CHOMSKY_INFLUENCE",
+    "desc": "Intellectual debt to Chomsky_influence"
+  },
+  {
+    "idx": 63,
+    "code": "ANC.KOLMOGOROV",
+    "desc": "Intellectual debt to Kolmogorov"
+  },
+  {
+    "idx": 64,
+    "code": "ANC.CHURCH",
+    "desc": "Intellectual debt to Church"
+  },
+  {
+    "idx": 65,
+    "code": "ANC.BROUWER",
+    "desc": "Intellectual debt to Brouwer"
+  },
+  {
+    "idx": 66,
+    "code": "ANC.WITTGENSTEIN",
+    "desc": "Intellectual debt to Wittgenstein"
+  },
+  {
+    "idx": 67,
+    "code": "SEP.CANADIAN_AI_ECOSYSTEM",
+    "desc": "Built institutional AI research ecosystem in Canada"
+  },
+  {
+    "idx": 68,
+    "code": "SEP.THOUGHT_EXPERIMENT_PRIMARY",
+    "desc": "Uses thought experiments as primary discovery method"
+  },
+  {
+    "idx": 69,
+    "code": "SEP.MATHEMATICAL_BEAUTY_GUIDE",
+    "desc": "Uses mathematical beauty as primary guide to truth"
+  },
+  {
+    "idx": 70,
+    "code": "SEP.COMPLEMENTARITY",
+    "desc": "Embraces complementarity/duality as fundamental principle"
+  },
+  {
+    "idx": 71,
+    "code": "SEP.RENORMALIZATION",
+    "desc": "Contributed to renormalization techniques"
+  },
+  {
+    "idx": 72,
+    "code": "ANC.HELMHOLTZ",
+    "desc": "Intellectual debt to Helmholtz"
+  },
+  {
+    "idx": 73,
+    "code": "ANC.SHERRINGTON",
+    "desc": "Intellectual debt to Sherrington"
+  },
+  {
+    "idx": 74,
+    "code": "ANC.PAVLOV_INFLUENCE",
+    "desc": "Intellectual debt to Pavlov_influence"
+  },
+  {
+    "idx": 75,
+    "code": "ANC.SKINNER_INFLUENCE",
+    "desc": "Intellectual debt to Skinner_influence"
+  },
+  {
+    "idx": 76,
+    "code": "ANC.BABBAGE",
+    "desc": "Intellectual debt to Babbage"
+  },
+  {
+    "idx": 77,
+    "code": "ANC.LOVELACE_INFLUENCE",
+    "desc": "Intellectual debt to Lovelace_influence"
+  },
+  {
+    "idx": 78,
+    "code": "ANC.ALONZO_CHURCH",
+    "desc": "Intellectual debt to Alonzo_Church"
+  },
+  {
+    "idx": 79,
+    "code": "SEP.SCIENCE_ADMINISTRATION",
+    "desc": "Led large scientific organizations/projects"
+  },
+  {
+    "idx": 80,
+    "code": "ANC.GOEDEL_COMPLETENESS",
+    "desc": "Intellectual debt to Goedel_completeness"
+  },
+  {
+    "idx": 81,
+    "code": "SEP.RELATIVITY_TRADITION",
+    "desc": "Works in relativistic/geometric physics tradition"
+  },
+  {
+    "idx": 82,
+    "code": "ANC.HARDY",
+    "desc": "Intellectual debt to Hardy"
+  },
+  {
+    "idx": 83,
+    "code": "SEP.QUANTUM_FOUNDATIONS",
+    "desc": "Works on quantum foundations/interpretation"
+  },
+  {
+    "idx": 84,
+    "code": "SEP.PARTICLE_COLLIDER_ERA",
+    "desc": "Active during/influenced by particle collider era"
+  },
+  {
+    "idx": 85,
+    "code": "SEP.KERNEL_DEVELOPMENT",
+    "desc": "Directly involved in OS kernel development"
+  },
+  {
+    "idx": 86,
+    "code": "ANC.BOHR_INFLUENCE",
+    "desc": "Intellectual debt to Bohr_influence"
+  },
+  {
+    "idx": 87,
+    "code": "SEP.LANGUAGE_DESIGN",
+    "desc": "Designed a widely-used programming language"
+  },
+  {
+    "idx": 88,
+    "code": "ANC.FEYNMAN_INFLUENCE",
+    "desc": "Intellectual debt to Feynman_influence"
+  },
+  {
+    "idx": 89,
+    "code": "SEP.GAME_ENGINE",
+    "desc": "Built real-time graphics/game engines"
+  },
+  {
+    "idx": 90,
+    "code": "SEP.UNIX_TRADITION",
+    "desc": "Works directly in the Unix tradition"
+  },
+  {
+    "idx": 91,
+    "code": "SEP.OPEN_SOURCE_LEADER",
+    "desc": "Led major open source projects"
+  },
+  {
+    "idx": 92,
+    "code": "SEP.COMPILER_INFRASTRUCTURE",
+    "desc": "Built compiler infrastructure (LLVM, GCC, etc.)"
+  },
+  {
+    "idx": 93,
+    "code": "SEP.SYSTEMS_MINIMALISM",
+    "desc": "Extreme minimalism in systems design"
+  },
+  {
+    "idx": 94,
+    "code": "SEP.PERFORMANCE_OBSESSED",
+    "desc": "Performance optimization as primary design driver"
+  },
+  {
+    "idx": 95,
+    "code": "SEP.NEUROANATOMY_PRIMARY",
+    "desc": "Primary contribution through neuroanatomy"
+  },
+  {
+    "idx": 96,
+    "code": "SEP.SYNAPTIC_PLASTICITY",
+    "desc": "Primary contribution through synaptic plasticity research"
+  },
+  {
+    "idx": 97,
+    "code": "SEP.COMPUTATIONAL_NEURO",
+    "desc": "Primary contribution through computational neuroscience"
+  },
+  {
+    "idx": 98,
+    "code": "SEP.CONSCIOUSNESS_RESEARCH",
+    "desc": "Primary contribution to consciousness research"
+  },
+  {
+    "idx": 99,
+    "code": "SEP.MEMORY_SYSTEMS",
+    "desc": "Primary contribution to memory systems research"
+  },
+  {
+    "idx": 100,
+    "code": "SEP.NEURAL_CODING",
+    "desc": "Focused on neural coding and information in neurons"
+  },
+  {
+    "idx": 101,
+    "code": "ANC.DEDEKIND",
+    "desc": "Intellectual debt to Dedekind"
+  },
+  {
+    "idx": 102,
+    "code": "SEP.BRAIN_IMAGING_ERA",
+    "desc": "Active during/shaped by brain imaging revolution"
+  },
+  {
+    "idx": 103,
+    "code": "ANC.FREGE",
+    "desc": "Intellectual debt to Frege"
+  },
+  {
+    "idx": 104,
+    "code": "ANC.TARSKI",
+    "desc": "Intellectual debt to Tarski"
+  },
+  {
+    "idx": 105,
+    "code": "SEP.NEURON_DOCTRINE",
+    "desc": "Contributed to or built upon neuron doctrine"
+  },
+  {
+    "idx": 106,
+    "code": "ANC.QUINE",
+    "desc": "Intellectual debt to Quine"
+  },
+  {
+    "idx": 107,
+    "code": "ANC.POPPER",
+    "desc": "Intellectual debt to Popper"
+  },
+  {
+    "idx": 108,
+    "code": "ANC.KUHN_INFLUENCE",
+    "desc": "Intellectual debt to Kuhn_influence"
+  },
+  {
+    "idx": 109,
+    "code": "ANC.LAKATOS",
+    "desc": "Intellectual debt to Lakatos"
+  },
+  {
+    "idx": 110,
+    "code": "SEP.DIALOGUE_AS_METHOD",
+    "desc": "Uses dialogue/conversation as primary philosophical method"
+  },
+  {
+    "idx": 111,
+    "code": "ANC.HEMPEL",
+    "desc": "Intellectual debt to Hempel"
+  },
+  {
+    "idx": 112,
+    "code": "SEP.CONSCIOUSNESS_PHILOSOPHY",
+    "desc": "Works primarily on philosophy of consciousness"
+  },
+  {
+    "idx": 113,
+    "code": "ANC.PEIRCE",
+    "desc": "Intellectual debt to Peirce"
+  },
+  {
+    "idx": 114,
+    "code": "SEP.SELF_REFERENCE",
+    "desc": "Self-reference and recursion as central theme"
+  },
+  {
+    "idx": 115,
+    "code": "SEP.PARADIGM_THEORY",
+    "desc": "Contributed to theory of scientific paradigms/revolutions"
+  },
+  {
+    "idx": 116,
+    "code": "ANC.HEIDEGGER",
+    "desc": "Intellectual debt to Heidegger"
+  },
+  {
+    "idx": 117,
+    "code": "SEP.LIBERATION_PEDAGOGY",
+    "desc": "Education as tool for liberation/empowerment"
+  },
+  {
+    "idx": 118,
+    "code": "SEP.GENERATIVE_GRAMMAR",
+    "desc": "Contributed to formal/generative grammar theory"
+  },
+  {
+    "idx": 119,
+    "code": "SEP.ANALYTIC_PHILOSOPHY",
+    "desc": "Works in analytic philosophy tradition"
+  },
+  {
+    "idx": 120,
+    "code": "SEP.POLITICAL_ACTIVISM",
+    "desc": "Intellectual work is inseparable from political activism"
+  },
+  {
+    "idx": 121,
+    "code": "SEP.INCOMPLETENESS",
+    "desc": "Contributed to incompleteness/undecidability results"
+  },
+  {
+    "idx": 122,
+    "code": "ANC.LURIA",
+    "desc": "Intellectual debt to Luria"
+  },
+  {
+    "idx": 123,
+    "code": "ANC.VYGOTSKY_INFLUENCE",
+    "desc": "Intellectual debt to Vygotsky_influence"
+  },
+  {
+    "idx": 124,
+    "code": "ANC.PIAGET_INFLUENCE",
+    "desc": "Intellectual debt to Piaget_influence"
+  },
+  {
+    "idx": 125,
+    "code": "ANC.MONTESSORI",
+    "desc": "Intellectual debt to Montessori"
+  },
+  {
+    "idx": 126,
+    "code": "ANC.DEWEY_INFLUENCE",
+    "desc": "Intellectual debt to Dewey_influence"
+  },
+  {
+    "idx": 127,
+    "code": "ANC.FREIRE_INFLUENCE",
+    "desc": "Intellectual debt to Freire_influence"
+  },
+  {
+    "idx": 128,
+    "code": "CRISIS.FRAMEWORK_FAIL",
+    "desc": "Core framework produced wrong/impossible results"
+  },
+  {
+    "idx": 129,
+    "code": "CRISIS.TOOL_INADEQUACY",
+    "desc": "Existing tools couldn't handle the problem"
+  },
+  {
+    "idx": 130,
+    "code": "CRISIS.PARADIGM_COLLAPSE",
+    "desc": "The field's paradigm was overthrown"
+  },
+  {
+    "idx": 131,
+    "code": "CRISIS.SCALE_BREAK",
+    "desc": "Approach worked at one scale, failed at another"
+  },
+  {
+    "idx": 132,
+    "code": "CRISIS.COMPLEXITY_WALL",
+    "desc": "Problem was provably intractable with current methods"
+  },
+  {
+    "idx": 133,
+    "code": "CRISIS.CONTRADICTION",
+    "desc": "Two trusted results contradicted each other"
+  },
+  {
+    "idx": 134,
+    "code": "SEP.COMBINATORIAL_MATH",
+    "desc": "Works primarily in combinatorial mathematics"
+  },
+  {
+    "idx": 135,
+    "code": "CRISIS.PERSECUTION",
+    "desc": "Persecution for intellectual position"
+  },
+  {
+    "idx": 136,
+    "code": "CRISIS.ISOLATION",
+    "desc": "Intellectual isolation from peers/community"
+  },
+  {
+    "idx": 137,
+    "code": "SEP.APPLIED_MATH_PIONEER",
+    "desc": "Pioneered application of math to new domains"
+  },
+  {
+    "idx": 138,
+    "code": "CRISIS.MORAL",
+    "desc": "Moral crisis about applications of own work"
+  },
+  {
+    "idx": 139,
+    "code": "CRISIS.FUNDING",
+    "desc": "Loss of resources/funding/institutional support"
+  },
+  {
+    "idx": 140,
+    "code": "CRISIS.PERSONAL",
+    "desc": "Personal tragedy that reshaped intellectual priorities"
+  },
+  {
+    "idx": 141,
+    "code": "CRISIS.RECOGNITION",
+    "desc": "Lack of recognition for valid contributions"
+  },
+  {
+    "idx": 142,
+    "code": "CRISIS.OVERREACH",
+    "desc": "Extended framework beyond its valid domain"
+  },
+  {
+    "idx": 143,
+    "code": "SEP.GEOMETRY_AND_PHYSICS",
+    "desc": "Connects geometry to fundamental physics"
+  },
+  {
+    "idx": 144,
+    "code": "RESP.INVENT_TOOL",
+    "desc": "Invented a new tool/method to handle the crisis"
+  },
+  {
+    "idx": 145,
+    "code": "SEP.EQUILIBRIUM_THEORY",
+    "desc": "Contributed to equilibrium/game theory"
+  },
+  {
+    "idx": 146,
+    "code": "SPLIT.INDIVIDUAL_LEANING",
+    "desc": "Leans toward individual agency over collective/systemic forces"
+  },
+  {
+    "idx": 147,
+    "code": "RESP.BRIDGE",
+    "desc": "Bridged to another field for solutions"
+  },
+  {
+    "idx": 148,
+    "code": "RESP.FORMALIZE",
+    "desc": "Formalized the crisis itself as a mathematical object"
+  },
+  {
+    "idx": 149,
+    "code": "RESP.BUILD",
+    "desc": "Built a physical thing to resolve the impasse"
+  },
+  {
+    "idx": 150,
+    "code": "SPLIT.USES_DESIGN",
+    "desc": "Primary work involves designing artifacts or systems"
+  },
+  {
+    "idx": 151,
+    "code": "RESP.GENERALIZE",
+    "desc": "Generalized the problem until the crisis dissolved"
+  },
+  {
+    "idx": 152,
+    "code": "RESP.REJECT_PREMISE",
+    "desc": "Rejected the premise that created the crisis"
+  },
+  {
+    "idx": 153,
+    "code": "RESP.COLLABORATE",
+    "desc": "Sought collaborators with complementary expertise"
+  },
+  {
+    "idx": 154,
+    "code": "SEP.PROOF_STYLE_ELEGANT",
+    "desc": "Known for exceptionally elegant proofs"
+  },
+  {
+    "idx": 155,
+    "code": "RESP.PUBLISH_NEGATIVE",
+    "desc": "Published the failure as a result"
+  },
+  {
+    "idx": 156,
+    "code": "RESP.TEACH",
+    "desc": "Resolved the crisis by trying to teach the problem"
+  },
+  {
+    "idx": 157,
+    "code": "RESP.PHYSICAL_MODEL",
+    "desc": "Built a physical model to gain intuition"
+  },
+  {
+    "idx": 158,
+    "code": "RESP.AESTHETIC",
+    "desc": "Let aesthetic judgment guide toward resolution"
+  },
+  {
+    "idx": 159,
+    "code": "RESP.BRUTE_FORCE",
+    "desc": "Applied massive computational/experimental effort"
+  },
+  {
+    "idx": 160,
+    "code": "LESSON.LIMITS_EXIST",
+    "desc": "Learned that fundamental limits exist and matter"
+  },
+  {
+    "idx": 161,
+    "code": "SEP.FOUNDATIONS_OF_MATH",
+    "desc": "Works on foundations/metamathematics"
+  },
+  {
+    "idx": 162,
+    "code": "LESSON.MEASUREMENT",
+    "desc": "Learned that measurement precedes understanding"
+  },
+  {
+    "idx": 163,
+    "code": "SPLIT.KNEW_ABOUT_NEURAL_NETS",
+    "desc": "Was aware of and engaged with neural network research"
+  },
+  {
+    "idx": 164,
+    "code": "LESSON.EMERGENCE",
+    "desc": "Learned that wholes exceed their parts"
+  },
+  {
+    "idx": 165,
+    "code": "LESSON.PATIENCE",
+    "desc": "Learned that premature solutions are worse than no solution"
+  },
+  {
+    "idx": 166,
+    "code": "LESSON.HUMILITY",
+    "desc": "Learned intellectual humility from failure"
+  },
+  {
+    "idx": 167,
+    "code": "SEP.MATHEMATICAL_LOGIC",
+    "desc": "Primary contribution through mathematical logic"
+  },
+  {
+    "idx": 168,
+    "code": "LESSON.LATERAL",
+    "desc": "Learned to approach problems from unexpected angles"
+  },
+  {
+    "idx": 169,
+    "code": "BIO.WROTE_AUTOBIOGRAPHY",
+    "desc": "Wrote autobiography or extensive personal memoirs"
+  },
+  {
+    "idx": 170,
+    "code": "SPLIT.REDUCTIONIST_LEANING",
+    "desc": "Leans toward reductionism over holism"
+  },
+  {
+    "idx": 171,
+    "code": "SEP.ML_ENGINEERING",
+    "desc": "Primary contribution through ML engineering/implementation"
+  },
+  {
+    "idx": 172,
+    "code": "LESSON.INDEPENDENCE",
+    "desc": "Learned that some problems require solitary focus"
+  },
+  {
+    "idx": 173,
+    "code": "LESSON.FORMALISM",
+    "desc": "Learned that formalism prevents self-deception"
+  },
+  {
+    "idx": 174,
+    "code": "LESSON.INTUITION",
+    "desc": "Learned to trust intuition over formalism"
+  },
+  {
+    "idx": 175,
+    "code": "LESSON.PLAY",
+    "desc": "Learned that play and serious work are the same"
+  },
+  {
+    "idx": 176,
+    "code": "SEV.EXISTENTIAL",
+    "desc": "Crisis threatened the mind's entire intellectual identity"
+  },
+  {
+    "idx": 177,
+    "code": "SEV.MAJOR",
+    "desc": "Crisis required fundamental rethinking of approach"
+  },
+  {
+    "idx": 178,
+    "code": "SEP.CONVNET_PIONEER",
+    "desc": "Pioneered convolutional neural networks"
+  },
+  {
+    "idx": 179,
+    "code": "SEP.SEQUENCE_MODELS",
+    "desc": "Pioneered sequence-to-sequence/attention models"
+  },
+  {
+    "idx": 180,
+    "code": "SEV.GENERATIVE",
+    "desc": "Crisis was the origin of the mind's best work"
+  },
+  {
+    "idx": 181,
+    "code": "SEV.CHRONIC",
+    "desc": "Crisis was ongoing throughout career, never fully resolved"
+  },
+  {
+    "idx": 182,
+    "code": "SEV.ACUTE",
+    "desc": "Crisis was a single event with permanent consequences"
+  },
+  {
+    "idx": 183,
+    "code": "SEP.LARGE_SCALE_SYSTEMS",
+    "desc": "Built systems at unprecedented scale"
+  },
+  {
+    "idx": 184,
+    "code": "CRISIS.INFINITY_IN_QED",
+    "desc": "Relevance of tension: infinity in qed"
+  },
+  {
+    "idx": 185,
+    "code": "CRISIS.INCOMPLETENESS",
+    "desc": "Relevance of tension: incompleteness"
+  },
+  {
+    "idx": 186,
+    "code": "CRISIS.HALTING_PROBLEM",
+    "desc": "Relevance of tension: halting problem"
+  },
+  {
+    "idx": 187,
+    "code": "CRISIS.RETICULAR_VS_NEURON",
+    "desc": "Relevance of tension: reticular vs neuron"
+  },
+  {
+    "idx": 188,
+    "code": "CRISIS.ANALOG_VS_DIGITAL",
+    "desc": "Relevance of tension: analog vs digital"
+  },
+  {
+    "idx": 189,
+    "code": "SEP.CELLULAR_AUTOMATA_THEORY",
+    "desc": "Contributed to cellular automata / computational universe theory"
+  },
+  {
+    "idx": 190,
+    "code": "CRISIS.CONSCIOUSNESS_HARD",
+    "desc": "Relevance of tension: consciousness hard"
+  },
+  {
+    "idx": 191,
+    "code": "CRISIS.P_VS_NP",
+    "desc": "Relevance of tension: p vs np"
+  },
+  {
+    "idx": 192,
+    "code": "CRISIS.MEASUREMENT_PROBLEM",
+    "desc": "Relevance of tension: measurement problem"
+  },
+  {
+    "idx": 193,
+    "code": "CRISIS.FREE_WILL",
+    "desc": "Relevance of tension: free will"
+  },
+  {
+    "idx": 194,
+    "code": "CRISIS.INDUCTION_PROBLEM",
+    "desc": "Relevance of tension: induction problem"
+  },
+  {
+    "idx": 195,
+    "code": "CRISIS.SCALING_LAWS",
+    "desc": "Relevance of tension: scaling laws"
+  },
+  {
+    "idx": 196,
+    "code": "CRISIS.ALIGNMENT",
+    "desc": "Relevance of tension: alignment"
+  },
+  {
+    "idx": 197,
+    "code": "CRISIS.COMPLEXITY_VS_ELEGANCE",
+    "desc": "Relevance of tension: complexity vs elegance"
+  },
+  {
+    "idx": 198,
+    "code": "CRISIS.THEORY_VS_PRACTICE",
+    "desc": "Relevance of tension: theory vs practice"
+  },
+  {
+    "idx": 199,
+    "code": "CRISIS.LOCAL_VS_GLOBAL",
+    "desc": "Relevance of tension: local vs global"
+  },
+  {
+    "idx": 200,
+    "code": "CRISIS.DISCRETE_VS_CONTINUOUS",
+    "desc": "Relevance of tension: discrete vs continuous"
+  },
+  {
+    "idx": 201,
+    "code": "CRISIS.DETERMINISM_VS_PROBABILITY",
+    "desc": "Relevance of tension: determinism vs probability"
+  },
+  {
+    "idx": 202,
+    "code": "CRISIS.REDUCTIONISM_VS_EMERGENCE",
+    "desc": "Relevance of tension: reductionism vs emergence"
+  },
+  {
+    "idx": 203,
+    "code": "CRISIS.SYNTAX_VS_SEMANTICS",
+    "desc": "Relevance of tension: syntax vs semantics"
+  },
+  {
+    "idx": 204,
+    "code": "CRISIS.COMPUTATION_VS_COGNITION",
+    "desc": "Relevance of tension: computation vs cognition"
+  },
+  {
+    "idx": 205,
+    "code": "CRISIS.NATURE_VS_NURTURE",
+    "desc": "Relevance of tension: nature vs nurture"
+  },
+  {
+    "idx": 206,
+    "code": "CRISIS.INDIVIDUAL_VS_COLLECTIVE",
+    "desc": "Relevance of tension: individual vs collective"
+  },
+  {
+    "idx": 207,
+    "code": "CRISIS.FORMAL_VS_INFORMAL",
+    "desc": "Relevance of tension: formal vs informal"
+  },
+  {
+    "idx": 208,
+    "code": "CRISIS.STATIC_VS_DYNAMIC",
+    "desc": "Relevance of tension: static vs dynamic"
+  },
+  {
+    "idx": 209,
+    "code": "CRISIS.FINITE_VS_INFINITE",
+    "desc": "Relevance of tension: finite vs infinite"
+  },
+  {
+    "idx": 210,
+    "code": "CRISIS.EXACT_VS_APPROXIMATE",
+    "desc": "Relevance of tension: exact vs approximate"
+  },
+  {
+    "idx": 211,
+    "code": "CRISIS.ABSTRACT_VS_CONCRETE",
+    "desc": "Relevance of tension: abstract vs concrete"
+  },
+  {
+    "idx": 212,
+    "code": "CRISIS.UNIVERSAL_VS_PARTICULAR",
+    "desc": "Relevance of tension: universal vs particular"
+  },
+  {
+    "idx": 213,
+    "code": "CRISIS.NECESSARY_VS_CONTINGENT",
+    "desc": "Relevance of tension: necessary vs contingent"
+  },
+  {
+    "idx": 214,
+    "code": "CRISIS.OPEN_VS_CLOSED",
+    "desc": "Relevance of tension: open vs closed"
+  },
+  {
+    "idx": 215,
+    "code": "CRISIS.LINEAR_VS_NONLINEAR",
+    "desc": "Relevance of tension: linear vs nonlinear"
+  },
+  {
+    "idx": 216,
+    "code": "SEP.AI_EDUCATION_POPULARIZER",
+    "desc": "Popularized AI/ML education for broader audience"
+  },
+  {
+    "idx": 217,
+    "code": "CRISIS.CENTRALIZED_VS_DISTRIBUTED",
+    "desc": "Relevance of tension: centralized vs distributed"
+  },
+  {
+    "idx": 218,
+    "code": "SPLIT.OUTPUT_IS_SYSTEM",
+    "desc": "Most lasting contribution is a working system or device"
+  },
+  {
+    "idx": 219,
+    "code": "CRISIS.SHALLOW_VS_DEEP",
+    "desc": "Relevance of tension: shallow vs deep"
+  },
+  {
+    "idx": 220,
+    "code": "SEP.TRANSFORMER_ERA",
+    "desc": "Key contributor during the transformer/LLM era"
+  },
+  {
+    "idx": 221,
+    "code": "CRISIS.PURE_VS_APPLIED",
+    "desc": "Relevance of tension: pure vs applied"
+  },
+  {
+    "idx": 222,
+    "code": "CRISIS.CONSTRUCTIVE_VS_NONCONSTRUCTIVE",
+    "desc": "Relevance of tension: constructive vs nonconstructive"
+  },
+  {
+    "idx": 223,
+    "code": "CRISIS.ANALYTIC_VS_SYNTHETIC",
+    "desc": "Relevance of tension: analytic vs synthetic"
+  },
+  {
+    "idx": 224,
+    "code": "CRISIS.A_PRIORI_VS_POSTERIORI",
+    "desc": "Relevance of tension: a priori vs posteriori"
+  },
+  {
+    "idx": 225,
+    "code": "SEP.SELF_SUPERVISED_LEARNING",
+    "desc": "Pioneered self-supervised learning approaches"
+  },
+  {
+    "idx": 226,
+    "code": "CRISIS.SUBJECTIVE_VS_OBJECTIVE",
+    "desc": "Relevance of tension: subjective vs objective"
+  },
+  {
+    "idx": 227,
+    "code": "CRISIS.QUALITATIVE_VS_QUANTITATIVE",
+    "desc": "Relevance of tension: qualitative vs quantitative"
+  },
+  {
+    "idx": 228,
+    "code": "CRISIS.EXPRESSIVE_VS_RESTRICTIVE",
+    "desc": "Relevance of tension: expressive vs restrictive"
+  },
+  {
+    "idx": 229,
+    "code": "SEP.PATTERN_LANGUAGE",
+    "desc": "Contributed to pattern language / design patterns"
+  },
+  {
+    "idx": 230,
+    "code": "CRISIS.MUTABLE_VS_IMMUTABLE",
+    "desc": "Relevance of tension: mutable vs immutable"
+  },
+  {
+    "idx": 231,
+    "code": "SEP.GEODESIC_DESIGN",
+    "desc": "Works with geodesic/tensegrity/structural design"
+  },
+  {
+    "idx": 232,
+    "code": "CRISIS.COMPILED_VS_INTERPRETED",
+    "desc": "Relevance of tension: compiled vs interpreted"
+  },
+  {
+    "idx": 233,
+    "code": "CRISIS.BATCH_VS_ONLINE",
+    "desc": "Relevance of tension: batch vs online"
+  },
+  {
+    "idx": 234,
+    "code": "SEP.RENAISSANCE_POLYMATH",
+    "desc": "Polymath spanning art, science, and engineering"
+  },
+  {
+    "idx": 235,
+    "code": "CRISIS.MODEL_VS_DATA",
+    "desc": "Relevance of tension: model vs data"
+  },
+  {
+    "idx": 236,
+    "code": "CRISIS.SUPERVISED_VS_UNSUPERVISED",
+    "desc": "Relevance of tension: supervised vs unsupervised"
+  },
+  {
+    "idx": 237,
+    "code": "CRISIS.EXPLORATION_VS_EXPLOITATION",
+    "desc": "Relevance of tension: exploration vs exploitation"
+  },
+  {
+    "idx": 238,
+    "code": "CRISIS.COMPRESSION_VS_EXPANSION",
+    "desc": "Relevance of tension: compression vs expansion"
+  },
+  {
+    "idx": 239,
+    "code": "CRISIS.NOISE_VS_SIGNAL",
+    "desc": "Relevance of tension: noise vs signal"
+  },
+  {
+    "idx": 240,
+    "code": "CRISIS.MEMORY_VS_COMPUTATION",
+    "desc": "Relevance of tension: memory vs computation"
+  },
+  {
+    "idx": 241,
+    "code": "CRISIS.LATENCY_VS_THROUGHPUT",
+    "desc": "Relevance of tension: latency vs throughput"
+  },
+  {
+    "idx": 242,
+    "code": "CRISIS.SAFETY_VS_CAPABILITY",
+    "desc": "Relevance of tension: safety vs capability"
+  },
+  {
+    "idx": 243,
+    "code": "CRISIS.PRIVACY_VS_UTILITY",
+    "desc": "Relevance of tension: privacy vs utility"
+  },
+  {
+    "idx": 244,
+    "code": "CRISIS.FAIRNESS_VS_ACCURACY",
+    "desc": "Relevance of tension: fairness vs accuracy"
+  },
+  {
+    "idx": 245,
+    "code": "SPLIT.FORMALIST_LEANING",
+    "desc": "Leans toward formalism over intuition"
+  },
+  {
+    "idx": 246,
+    "code": "CRISIS.BACKWARD_COMPAT_VS_PROGRESS",
+    "desc": "Relevance of tension: backward compat vs progress"
+  },
+  {
+    "idx": 247,
+    "code": "CRISIS.CORRECTNESS_VS_SPEED",
+    "desc": "Relevance of tension: correctness vs speed"
+  },
+  {
+    "idx": 248,
+    "code": "PARA.REVOLUTIONARY",
+    "desc": "Overthrew an existing paradigm"
+  },
+  {
+    "idx": 249,
+    "code": "PARA.REFORMER",
+    "desc": "Transformed a paradigm from within"
+  },
+  {
+    "idx": 250,
+    "code": "SEP.AC_DC_ELECTRICAL",
+    "desc": "Contributed to electrical power systems"
+  },
+  {
+    "idx": 251,
+    "code": "PARA.SYNTHESIZER",
+    "desc": "Merged two or more competing paradigms"
+  },
+  {
+    "idx": 252,
+    "code": "SPLIT.PUBLISHED_IN_JOURNALS",
+    "desc": "Primarily communicated through journal publications"
+  },
+  {
+    "idx": 253,
+    "code": "PARA.FOUNDER",
+    "desc": "Created a paradigm where none existed"
+  },
+  {
+    "idx": 254,
+    "code": "PARA.TRANSLATOR",
+    "desc": "Translated between paradigms without choosing"
+  },
+  {
+    "idx": 255,
+    "code": "PARA.CONTRARIAN",
+    "desc": "Systematically opposed prevailing paradigm"
+  },
+  {
+    "idx": 256,
+    "code": "AUTH.INSTITUTIONAL",
+    "desc": "Worked within and used institutional authority"
+  },
+  {
+    "idx": 257,
+    "code": "AUTH.ANTI_INSTITUTIONAL",
+    "desc": "Worked against or outside institutions"
+  },
+  {
+    "idx": 258,
+    "code": "SPLIT.USES_EXPERIMENTS",
+    "desc": "Primary work involves designing and running experiments"
+  },
+  {
+    "idx": 259,
+    "code": "AUTH.CHARISMATIC",
+    "desc": "Authority from personal charisma/communication"
+  },
+  {
+    "idx": 260,
+    "code": "AUTH.TECHNICAL",
+    "desc": "Authority from deep technical mastery"
+  },
+  {
+    "idx": 261,
+    "code": "AUTH.MORAL",
+    "desc": "Authority from moral/ethical standing"
+  },
+  {
+    "idx": 262,
+    "code": "SEP.EARLY_COMPUTING_PIONEER",
+    "desc": "Pioneer in earliest days of electronic computing"
+  },
+  {
+    "idx": 263,
+    "code": "AUTH.AUTODIDACT",
+    "desc": "Authority despite lack of formal credentials"
+  },
+  {
+    "idx": 264,
+    "code": "SEP.HUMAN_CENTERED_DESIGN",
+    "desc": "Design centered on human experience/habitability"
+  },
+  {
+    "idx": 265,
+    "code": "CONF.DEBATE",
+    "desc": "Responds by engaging in direct debate"
+  },
+  {
+    "idx": 266,
+    "code": "CONF.BUILD",
+    "desc": "Responds by building something that proves the point"
+  },
+  {
+    "idx": 267,
+    "code": "CONF.FORMALIZE",
+    "desc": "Responds by formalizing the disagreement"
+  },
+  {
+    "idx": 268,
+    "code": "SEP.INVENTION_DRIVEN",
+    "desc": "Primary output is inventions/patents, not papers"
+  },
+  {
+    "idx": 269,
+    "code": "CONF.REFRAME",
+    "desc": "Responds by reframing the conflict as a false dichotomy"
+  },
+  {
+    "idx": 270,
+    "code": "SEP.ARTISTIC_PRACTICE",
+    "desc": "Maintains serious artistic practice alongside technical work"
+  },
+  {
+    "idx": 271,
+    "code": "DISC.BORN_BEFORE_1900",
+    "desc": "This person was born before 1900"
+  },
+  {
+    "idx": 272,
+    "code": "PARA.PHYSICS",
+    "desc": "Paradigm impact in physics"
+  },
+  {
+    "idx": 273,
+    "code": "PARA.MATH",
+    "desc": "Paradigm impact in math"
+  },
+  {
+    "idx": 274,
+    "code": "DISC.BORN_BEFORE_1920",
+    "desc": "This person was born before 1920"
+  },
+  {
+    "idx": 275,
+    "code": "DISC.BORN_BEFORE_1940",
+    "desc": "This person was born before 1940"
+  },
+  {
+    "idx": 276,
+    "code": "PARA.PHILOSOPHY",
+    "desc": "Paradigm impact in philosophy"
+  },
+  {
+    "idx": 277,
+    "code": "PARA.ENGINEERING",
+    "desc": "Paradigm impact in engineering"
+  },
+  {
+    "idx": 278,
+    "code": "PARA.AI_ML",
+    "desc": "Paradigm impact in ai/ml"
+  },
+  {
+    "idx": 279,
+    "code": "DISC.BORN_BEFORE_1960",
+    "desc": "This person was born before 1960"
+  },
+  {
+    "idx": 280,
+    "code": "PARA.BIOLOGY",
+    "desc": "Paradigm impact in biology"
+  },
+  {
+    "idx": 281,
+    "code": "PARA.EDUCATION",
+    "desc": "Paradigm impact in education"
+  },
+  {
+    "idx": 282,
+    "code": "PARA.LINGUISTICS",
+    "desc": "Paradigm impact in linguistics"
+  },
+  {
+    "idx": 283,
+    "code": "PARA.DESIGN",
+    "desc": "Paradigm impact in design"
+  },
+  {
+    "idx": 284,
+    "code": "PARA.SYSTEMS",
+    "desc": "Paradigm impact in systems"
+  },
+  {
+    "idx": 285,
+    "code": "PARA.LOGIC",
+    "desc": "Paradigm impact in logic"
+  },
+  {
+    "idx": 286,
+    "code": "PARA.AESTHETICS",
+    "desc": "Paradigm impact in aesthetics"
+  },
+  {
+    "idx": 287,
+    "code": "PARA.ETHICS",
+    "desc": "Paradigm impact in ethics"
+  },
+  {
+    "idx": 288,
+    "code": "ORTHO.CONTINUOUS_MATH",
+    "desc": "Mathematics/nature is fundamentally continuous"
+  },
+  {
+    "idx": 289,
+    "code": "ORTHO.DETERMINISTIC",
+    "desc": "The universe is deterministic"
+  },
+  {
+    "idx": 290,
+    "code": "ORTHO.REDUCTIONIST",
+    "desc": "Understanding comes from reducing to parts"
+  },
+  {
+    "idx": 291,
+    "code": "ORTHO.FORMALIST",
+    "desc": "Mathematics is a formal game with symbols"
+  },
+  {
+    "idx": 292,
+    "code": "ORTHO.BEHAVIORIST",
+    "desc": "Behavior is all that matters, not internal states"
+  },
+  {
+    "idx": 293,
+    "code": "ORTHO.NATIVIST",
+    "desc": "Core knowledge is innate, not learned"
+  },
+  {
+    "idx": 294,
+    "code": "ORTHO.EMPIRICIST",
+    "desc": "All knowledge comes from sensory experience"
+  },
+  {
+    "idx": 295,
+    "code": "ORTHO.RATIONALIST",
+    "desc": "Reason alone can discover truth"
+  },
+  {
+    "idx": 296,
+    "code": "ORTHO.MATERIALIST",
+    "desc": "Only physical matter exists"
+  },
+  {
+    "idx": 297,
+    "code": "DISC.BORN_BEFORE_1980",
+    "desc": "This person was born before 1980"
+  },
+  {
+    "idx": 298,
+    "code": "ORTHO.POSITIVIST",
+    "desc": "Only empirically verifiable claims are meaningful"
+  },
+  {
+    "idx": 299,
+    "code": "ORTHO.PRAGMATIST",
+    "desc": "Truth is what works"
+  },
+  {
+    "idx": 300,
+    "code": "ORTHO.PLATONIC",
+    "desc": "Mathematical objects have independent existence"
+  },
+  {
+    "idx": 301,
+    "code": "ORTHO.CONSTRUCTIVIST_MATH",
+    "desc": "Mathematical objects must be constructible"
+  },
+  {
+    "idx": 302,
+    "code": "DISC.ALIVE_2025",
+    "desc": "This person is still alive as of 2025"
+  },
+  {
+    "idx": 303,
+    "code": "DISC.ACTIVE_AFTER_2000",
+    "desc": "Produced significant work after 2000"
+  },
+  {
+    "idx": 304,
+    "code": "ORTHO.CHINESE_ROOM",
+    "desc": "Syntax is insufficient for semantics"
+  },
+  {
+    "idx": 305,
+    "code": "DISC.ACTIVE_AFTER_2010",
+    "desc": "Produced significant work after 2010"
+  },
+  {
+    "idx": 306,
+    "code": "ORTHO.BAYESIAN_BRAIN",
+    "desc": "The brain performs approximate Bayesian inference"
+  },
+  {
+    "idx": 307,
+    "code": "ORTHO.CONNECTIONISM",
+    "desc": "Intelligence emerges from simple connected units"
+  },
+  {
+    "idx": 308,
+    "code": "ORTHO.SYMBOLICISM",
+    "desc": "Intelligence requires symbolic manipulation"
+  },
+  {
+    "idx": 309,
+    "code": "ORTHO.SCALING_HYPOTHESIS",
+    "desc": "Scale is all you need for intelligence"
+  },
+  {
+    "idx": 310,
+    "code": "ORTHO.BITTER_LESSON",
+    "desc": "General methods + compute beat hand-crafted features"
+  },
+  {
+    "idx": 311,
+    "code": "ORTHO.CATHEDRAL",
+    "desc": "Software built by small expert teams is superior"
+  },
+  {
+    "idx": 312,
+    "code": "ORTHO.BAZAAR",
+    "desc": "Software built by open communities is superior"
+  },
+  {
+    "idx": 313,
+    "code": "ORTHO.WORSE_IS_BETTER",
+    "desc": "Simple, incomplete solutions beat complex, complete ones"
+  },
+  {
+    "idx": 314,
+    "code": "ORTHO.MIT_APPROACH",
+    "desc": "Correct, complete solutions beat simple, incomplete ones"
+  },
+  {
+    "idx": 315,
+    "code": "ORTHO.WATERFALL",
+    "desc": "Design fully before building"
+  },
+  {
+    "idx": 316,
+    "code": "ORTHO.AGILE",
+    "desc": "Build incrementally, adapt continuously"
+  },
+  {
+    "idx": 317,
+    "code": "ORTHO.MONOLITH",
+    "desc": "One coherent system beats distributed components"
+  },
+  {
+    "idx": 318,
+    "code": "ORTHO.MICROSERVICE",
+    "desc": "Independent services beat monoliths"
+  },
+  {
+    "idx": 319,
+    "code": "ORTHO.OOP",
+    "desc": "Object-oriented design is the right abstraction"
+  },
+  {
+    "idx": 320,
+    "code": "ORTHO.FUNCTIONAL",
+    "desc": "Functional/immutable design is the right abstraction"
+  },
+  {
+    "idx": 321,
+    "code": "ORTHO.DOD",
+    "desc": "Data-oriented design beats object-oriented"
+  },
+  {
+    "idx": 322,
+    "code": "ORTHO.TYPES_PREVENT_BUGS",
+    "desc": "Strong types prevent bugs"
+  },
+  {
+    "idx": 323,
+    "code": "SPLIT.BELIEVES_IN_PROGRESS",
+    "desc": "Fundamentally optimistic about intellectual/technological progress"
+  },
+  {
+    "idx": 324,
+    "code": "ORTHO.PREMATURE_OPT",
+    "desc": "Premature optimization is the root of all evil"
+  },
+  {
+    "idx": 325,
+    "code": "ORTHO.PERF_FIRST",
+    "desc": "Performance constraints should drive design from day one"
+  },
+  {
+    "idx": 326,
+    "code": "ORTHO.ABSTRACTION_GOOD",
+    "desc": "More abstraction is generally better"
+  },
+  {
+    "idx": 327,
+    "code": "ORTHO.ABSTRACTION_BAD",
+    "desc": "Abstraction hides important details"
+  },
+  {
+    "idx": 328,
+    "code": "ORTHO.PUBLISH_OR_PERISH",
+    "desc": "Academic publishing system works"
+  },
+  {
+    "idx": 329,
+    "code": "ORTHO.OPEN_SCIENCE",
+    "desc": "All research should be open/reproducible"
+  },
+  {
+    "idx": 330,
+    "code": "DISC.PRIMARILY_ACADEMIC",
+    "desc": "Spent majority of career in academia"
+  },
+  {
+    "idx": 331,
+    "code": "ORTHO.REPLICATION_CRISIS",
+    "desc": "Most published results are probably wrong"
+  },
+  {
+    "idx": 332,
+    "code": "METH.FORMAL_PROOF",
+    "desc": "Works primarily through formal mathematical proof"
+  },
+  {
+    "idx": 333,
+    "code": "METH.EXPERIMENTAL",
+    "desc": "Works primarily through controlled experiments"
+  },
+  {
+    "idx": 334,
+    "code": "METH.COMPUTATIONAL",
+    "desc": "Works primarily through computation/simulation"
+  },
+  {
+    "idx": 335,
+    "code": "METH.BUILDING",
+    "desc": "Works primarily through building artifacts"
+  },
+  {
+    "idx": 336,
+    "code": "METH.OBSERVATION",
+    "desc": "Works primarily through careful observation"
+  },
+  {
+    "idx": 337,
+    "code": "METH.THOUGHT_EXPERIMENT",
+    "desc": "Works primarily through thought experiments"
+  },
+  {
+    "idx": 338,
+    "code": "METH.DIALOGUE",
+    "desc": "Works primarily through dialogue/debate"
+  },
+  {
+    "idx": 339,
+    "code": "METH.DRAWING",
+    "desc": "Works primarily through drawing/visualization"
+  },
+  {
+    "idx": 340,
+    "code": "METH.NOTATION_DESIGN",
+    "desc": "Invents notation as a primary method"
+  },
+  {
+    "idx": 341,
+    "code": "METH.TAXONOMY",
+    "desc": "Classifies and categorizes as a primary method"
+  },
+  {
+    "idx": 342,
+    "code": "METH.ANALOGY",
+    "desc": "Reasons primarily through analogy"
+  },
+  {
+    "idx": 343,
+    "code": "METH.REDUCTION",
+    "desc": "Reduces problems to known solved problems"
+  },
+  {
+    "idx": 344,
+    "code": "METH.GENERALIZATION",
+    "desc": "Generalizes from specific cases to universal principles"
+  },
+  {
+    "idx": 345,
+    "code": "METH.SPECIALIZATION",
+    "desc": "Studies specific cases in extreme detail"
+  },
+  {
+    "idx": 346,
+    "code": "METH.ENUMERATION",
+    "desc": "Exhaustively enumerates possibilities"
+  },
+  {
+    "idx": 347,
+    "code": "METH.PROBABILISTIC",
+    "desc": "Works with probability distributions, not certainties"
+  },
+  {
+    "idx": 348,
+    "code": "METH.ADVERSARIAL",
+    "desc": "Tests ideas by trying to break them"
+  },
+  {
+    "idx": 349,
+    "code": "METH.COLLABORATIVE",
+    "desc": "Works best in dialogue with others"
+  },
+  {
+    "idx": 350,
+    "code": "DISC.PRIMARILY_INDUSTRY",
+    "desc": "Spent majority of career in industry"
+  },
+  {
+    "idx": 351,
+    "code": "METH.PHYSICAL_MODEL",
+    "desc": "Builds physical models of abstract ideas"
+  },
+  {
+    "idx": 352,
+    "code": "METH.DIMENSIONAL_ANALYSIS",
+    "desc": "Uses dimensional analysis to constrain solutions"
+  },
+  {
+    "idx": 353,
+    "code": "METH.SYMMETRY",
+    "desc": "Exploits symmetry as a primary tool"
+  },
+  {
+    "idx": 354,
+    "code": "DISC.PRIMARILY_INDEPENDENT",
+    "desc": "Worked primarily independently/outside institutions"
+  },
+  {
+    "idx": 355,
+    "code": "METH.LIMIT_DERIVE",
+    "desc": "Derives fundamental limits before optimizing"
+  },
+  {
+    "idx": 356,
+    "code": "METH.PROTOTYPE",
+    "desc": "Builds quick prototypes to test ideas"
+  },
+  {
+    "idx": 357,
+    "code": "DISC.WON_NOBEL_TURING_FIELDS",
+    "desc": "Won Nobel Prize, Turing Award, or Fields Medal"
+  },
+  {
+    "idx": 358,
+    "code": "METH.REFACTOR",
+    "desc": "Refactors existing work rather than starting fresh"
+  },
+  {
+    "idx": 359,
+    "code": "METH.FIRST_PRINCIPLES",
+    "desc": "Reasons from first principles, ignoring convention"
+  },
+  {
+    "idx": 360,
+    "code": "METH.REVERSE_ENGINEER",
+    "desc": "Takes apart existing systems to understand them"
+  },
+  {
+    "idx": 361,
+    "code": "DISC.FOUNDED_COMPANY",
+    "desc": "Founded a company or major organization"
+  },
+  {
+    "idx": 362,
+    "code": "METH.PEER_REVIEW",
+    "desc": "Submits to peer scrutiny before claiming results"
+  },
+  {
+    "idx": 363,
+    "code": "METH.TEACHING_AS_TEST",
+    "desc": "Uses teaching ability as a test of understanding"
+  },
+  {
+    "idx": 364,
+    "code": "TOOL.MICROSCOPE",
+    "desc": "Primary tool: instrument that reveals hidden structure"
+  },
+  {
+    "idx": 365,
+    "code": "DISC.LED_RESEARCH_LAB",
+    "desc": "Led a major research lab or department"
+  },
+  {
+    "idx": 366,
+    "code": "TOOL.OSCILLOSCOPE",
+    "desc": "Primary tool: device that makes invisible signals visible"
+  },
+  {
+    "idx": 367,
+    "code": "DISC.WROTE_SEMINAL_TEXTBOOK",
+    "desc": "Wrote a textbook that defined a field"
+  },
+  {
+    "idx": 368,
+    "code": "TOOL.PROFILER",
+    "desc": "Primary tool: performance measurement"
+  },
+  {
+    "idx": 369,
+    "code": "TOOL.REPL",
+    "desc": "Primary tool: interactive exploration/REPL"
+  },
+  {
+    "idx": 370,
+    "code": "TOOL.WHITEBOARD",
+    "desc": "Primary tool: whiteboard/paper for sketching"
+  },
+  {
+    "idx": 371,
+    "code": "TOOL.NOTEBOOK",
+    "desc": "Primary tool: research notebook/journal"
+  },
+  {
+    "idx": 372,
+    "code": "TOOL.CALCULATOR",
+    "desc": "Primary tool: numerical computation"
+  },
+  {
+    "idx": 373,
+    "code": "TOOL.TYPE_CHECKER",
+    "desc": "Primary tool: formal type system/verifier"
+  },
+  {
+    "idx": 374,
+    "code": "TOOL.STATISTICS",
+    "desc": "Primary tool: statistical analysis"
+  },
+  {
+    "idx": 375,
+    "code": "TOOL.VISUALIZATION",
+    "desc": "Primary tool: data visualization"
+  },
+  {
+    "idx": 376,
+    "code": "DISC.CREATED_OPEN_SOURCE",
+    "desc": "Created widely-used open source software"
+  },
+  {
+    "idx": 377,
+    "code": "TOOL.LIBRARY",
+    "desc": "Primary tool: reading existing literature"
+  },
+  {
+    "idx": 378,
+    "code": "TOOL.HARDWARE",
+    "desc": "Primary tool: custom hardware/electronics"
+  },
+  {
+    "idx": 379,
+    "code": "DISC.FEWER_THAN_50_PAPERS",
+    "desc": "Published fewer than 50 papers in career"
+  },
+  {
+    "idx": 380,
+    "code": "DISC.MORE_THAN_200_PAPERS",
+    "desc": "Published more than 200 papers in career"
+  },
+  {
+    "idx": 381,
+    "code": "DISC.PRIMARY_OUTPUT_CODE",
+    "desc": "Primary lasting output is source code"
+  },
+  {
+    "idx": 382,
+    "code": "HABIT.MARATHON",
+    "desc": "Works in long sustained sessions"
+  },
+  {
+    "idx": 383,
+    "code": "HABIT.SPRINT",
+    "desc": "Works in intense short bursts"
+  },
+  {
+    "idx": 384,
+    "code": "HABIT.WALKING",
+    "desc": "Thinks best while walking/moving"
+  },
+  {
+    "idx": 385,
+    "code": "HABIT.SITTING",
+    "desc": "Thinks best while sitting still"
+  },
+  {
+    "idx": 386,
+    "code": "HABIT.TALKING",
+    "desc": "Thinks best while talking to others"
+  },
+  {
+    "idx": 387,
+    "code": "HABIT.WRITING",
+    "desc": "Thinks best while writing/typing"
+  },
+  {
+    "idx": 388,
+    "code": "HABIT.READING",
+    "desc": "Thinks best while reading others' work"
+  },
+  {
+    "idx": 389,
+    "code": "HABIT.BUILDING",
+    "desc": "Thinks best while building/coding"
+  },
+  {
+    "idx": 390,
+    "code": "DISC.PRIMARY_OUTPUT_THEORY",
+    "desc": "Primary lasting output is theoretical results"
+  },
+  {
+    "idx": 391,
+    "code": "HABIT.SINGLE",
+    "desc": "Works on one problem at a time, completely"
+  },
+  {
+    "idx": 392,
+    "code": "HABIT.PLAN_FIRST",
+    "desc": "Plans thoroughly before executing"
+  },
+  {
+    "idx": 393,
+    "code": "HABIT.DIVE_IN",
+    "desc": "Starts building immediately, plans emerge"
+  },
+  {
+    "idx": 394,
+    "code": "HABIT.DOCUMENT",
+    "desc": "Documents as a core part of the process"
+  },
+  {
+    "idx": 395,
+    "code": "HABIT.UNDOCUMENT",
+    "desc": "Minimal documentation, code is the doc"
+  },
+  {
+    "idx": 396,
+    "code": "VERIFY.FORMAL_PROOF",
+    "desc": "Verifies by formal proof"
+  },
+  {
+    "idx": 397,
+    "code": "VERIFY.TESTING",
+    "desc": "Verifies by testing/experiment"
+  },
+  {
+    "idx": 398,
+    "code": "VERIFY.PEER",
+    "desc": "Verifies by peer review"
+  },
+  {
+    "idx": 399,
+    "code": "VERIFY.REPRODUCTION",
+    "desc": "Verifies by independent reproduction"
+  },
+  {
+    "idx": 400,
+    "code": "VERIFY.PREDICTION",
+    "desc": "Verifies by novel prediction"
+  },
+  {
+    "idx": 401,
+    "code": "VERIFY.BEAUTY",
+    "desc": "Verifies by aesthetic judgment ('too beautiful to be wrong')"
+  },
+  {
+    "idx": 402,
+    "code": "VERIFY.SIMPLICITY",
+    "desc": "Verifies by simplicity ('too simple to be wrong')"
+  },
+  {
+    "idx": 403,
+    "code": "VERIFY.CONSENSUS",
+    "desc": "Verifies by expert consensus"
+  },
+  {
+    "idx": 404,
+    "code": "VERIFY.CONSTRUCTION",
+    "desc": "Verifies by constructing an example"
+  },
+  {
+    "idx": 405,
+    "code": "VERIFY.CONTRADICTION",
+    "desc": "Verifies by showing alternatives lead to contradiction"
+  },
+  {
+    "idx": 406,
+    "code": "VERIFY.ROBUSTNESS",
+    "desc": "Verifies by testing under perturbation"
+  },
+  {
+    "idx": 407,
+    "code": "VERIFY.SCALING",
+    "desc": "Verifies by testing at different scales"
+  },
+  {
+    "idx": 408,
+    "code": "VERIFY.ADVERSARIAL",
+    "desc": "Verifies by adversarial attack"
+  },
+  {
+    "idx": 409,
+    "code": "VERIFY.CROSS_DOMAIN",
+    "desc": "Verifies by checking in a different domain"
+  },
+  {
+    "idx": 410,
+    "code": "VERIFY.STUDENT",
+    "desc": "Verifies by explaining to a student"
+  },
+  {
+    "idx": 411,
+    "code": "DISC.PRIMARY_OUTPUT_EXPERIMENT",
+    "desc": "Primary lasting output is experimental results"
+  },
+  {
+    "idx": 412,
+    "code": "DISC.PRIMARY_OUTPUT_SYSTEM",
+    "desc": "Primary lasting output is a working system"
+  },
+  {
+    "idx": 413,
+    "code": "DISC.PRIMARY_OUTPUT_FRAMEWORK",
+    "desc": "Primary lasting output is a conceptual framework"
+  },
+  {
+    "idx": 414,
+    "code": "DISC.PRIMARY_OUTPUT_NOTATION",
+    "desc": "Primary lasting output is a notation/formalism"
+  },
+  {
+    "idx": 415,
+    "code": "DISC.VISUAL_THINKER",
+    "desc": "Thinks primarily in visual/spatial representations"
+  },
+  {
+    "idx": 416,
+    "code": "DISC.SYMBOLIC_THINKER",
+    "desc": "Thinks primarily in symbolic/algebraic representations"
+  },
+  {
+    "idx": 417,
+    "code": "SPLIT.WORKS_WITH_PHYSICAL_MATTER",
+    "desc": "Work involves physical matter, not just abstractions"
+  },
+  {
+    "idx": 418,
+    "code": "SPLIT.WORK_REQUIRES_ELECTRICITY",
+    "desc": "Primary work requires electricity to perform or demonstrate"
+  },
+  {
+    "idx": 419,
+    "code": "DISC.VERBAL_THINKER",
+    "desc": "Thinks primarily in words and narratives"
+  },
+  {
+    "idx": 420,
+    "code": "DISC.NUMERICAL_THINKER",
+    "desc": "Thinks primarily in numbers and quantities"
+  },
+  {
+    "idx": 421,
+    "code": "DISC.MECHANISTIC_THINKER",
+    "desc": "Thinks primarily in mechanisms and processes"
+  },
+  {
+    "idx": 422,
+    "code": "REJ.JARGON",
+    "desc": "Rejects unnecessary technical jargon"
+  },
+  {
+    "idx": 423,
+    "code": "DISC.RELATIONAL_THINKER",
+    "desc": "Thinks primarily in relationships and connections"
+  },
+  {
+    "idx": 424,
+    "code": "DISC.STRUCTURAL_THINKER",
+    "desc": "Thinks primarily in structures and patterns"
+  },
+  {
+    "idx": 425,
+    "code": "DISC.PROBABILISTIC_THINKER",
+    "desc": "Thinks primarily in probabilities and distributions"
+  },
+  {
+    "idx": 426,
+    "code": "REJ.SPECIALIZATION",
+    "desc": "Rejects narrow specialization"
+  },
+  {
+    "idx": 427,
+    "code": "REJ.DILETTANTISM",
+    "desc": "Rejects broad but shallow knowledge"
+  },
+  {
+    "idx": 428,
+    "code": "DISC.FAMOUS_FOR_PEDAGOGY",
+    "desc": "Famous for exceptional teaching/explanation"
+  },
+  {
+    "idx": 429,
+    "code": "DISC.FAMOUS_FOR_DEBATES",
+    "desc": "Famous for intellectual debates/arguments"
+  },
+  {
+    "idx": 430,
+    "code": "DISC.FAMOUS_FOR_WRITING_STYLE",
+    "desc": "Famous for distinctive writing style"
+  },
+  {
+    "idx": 431,
+    "code": "DISC.FAMOUS_FOR_PERSONALITY",
+    "desc": "Famous partly for distinctive personality"
+  },
+  {
+    "idx": 432,
+    "code": "DISC.CONTROVERSIAL_FIGURE",
+    "desc": "Historically controversial figure"
+  },
+  {
+    "idx": 433,
+    "code": "REJ.ANTI_INTELLECTUALISM",
+    "desc": "Rejects dismissal of theoretical work"
+  },
+  {
+    "idx": 434,
+    "code": "DISC.TRAGIC_FIGURE",
+    "desc": "Experienced significant tragedy that affected career"
+  },
+  {
+    "idx": 435,
+    "code": "DISC.RECOGNIZED_IN_LIFETIME",
+    "desc": "Fully recognized during own lifetime"
+  },
+  {
+    "idx": 436,
+    "code": "DISC.POSTHUMOUS_RECOGNITION",
+    "desc": "Major recognition came after death or late in life"
+  },
+  {
+    "idx": 437,
+    "code": "DISC.PRE_DIGITAL",
+    "desc": "Did primary work before digital computers existed"
+  },
+  {
+    "idx": 438,
+    "code": "DISC.USED_COMPUTERS_AS_TOOL",
+    "desc": "Used computers as tools but didn't build them"
+  },
+  {
+    "idx": 439,
+    "code": "DISC.BUILT_COMPUTERS",
+    "desc": "Directly built or designed computer hardware"
+  },
+  {
+    "idx": 440,
+    "code": "REJ.IGNORING_PERFORMANCE",
+    "desc": "Rejects ignoring performance as an afterthought"
+  },
+  {
+    "idx": 441,
+    "code": "SPLIT.DETERMINIST_LEANING",
+    "desc": "Leans toward determinism over indeterminism"
+  },
+  {
+    "idx": 442,
+    "code": "REJ.UNILATERAL",
+    "desc": "Rejects unilateral decisions without consultation"
+  },
+  {
+    "idx": 443,
+    "code": "DISC.BUILT_SOFTWARE_SYSTEMS",
+    "desc": "Directly built major software systems"
+  },
+  {
+    "idx": 444,
+    "code": "BLIND.IMPLEMENTATION",
+    "desc": "Blind to implementation cost/difficulty"
+  },
+  {
+    "idx": 445,
+    "code": "BLIND.HUMAN_FACTORS",
+    "desc": "Blind to human factors/usability"
+  },
+  {
+    "idx": 446,
+    "code": "DISC.THEORETICAL_CS",
+    "desc": "Contributed to theoretical computer science"
+  },
+  {
+    "idx": 447,
+    "code": "BLIND.POLITICS",
+    "desc": "Blind to political/social dimensions"
+  },
+  {
+    "idx": 448,
+    "code": "DISC.INSPIRED_BY_BIOLOGY",
+    "desc": "Work directly inspired by biological systems"
+  },
+  {
+    "idx": 449,
+    "code": "BLIND.BIOLOGY",
+    "desc": "Blind to biological constraints"
+  },
+  {
+    "idx": 450,
+    "code": "BLIND.PHYSICS",
+    "desc": "Blind to physical constraints"
+  },
+  {
+    "idx": 451,
+    "code": "BLIND.ECONOMICS",
+    "desc": "Blind to economic constraints"
+  },
+  {
+    "idx": 452,
+    "code": "BLIND.EMOTION",
+    "desc": "Blind to emotional/aesthetic dimensions"
+  },
+  {
+    "idx": 453,
+    "code": "BLIND.CULTURE",
+    "desc": "Blind to cultural variation"
+  },
+  {
+    "idx": 454,
+    "code": "BLIND.GENDER",
+    "desc": "Blind to gender/diversity dimensions"
+  },
+  {
+    "idx": 455,
+    "code": "BLIND.CLASS",
+    "desc": "Blind to class/economic privilege"
+  },
+  {
+    "idx": 456,
+    "code": "SPLIT.PRIMARILY_SOLO_WORKER",
+    "desc": "Did most important work alone or with 1-2 collaborators"
+  },
+  {
+    "idx": 457,
+    "code": "DISC.INSPIRED_BY_PHYSICS",
+    "desc": "Work directly inspired by physics"
+  },
+  {
+    "idx": 458,
+    "code": "BLIND.OWN_FRAMEWORK",
+    "desc": "Blind to limitations of own framework"
+  },
+  {
+    "idx": 459,
+    "code": "BLIND.ADJACENT_FIELDS",
+    "desc": "Blind to relevant adjacent fields"
+  },
+  {
+    "idx": 460,
+    "code": "BLIND.NOVICE_EXPERIENCE",
+    "desc": "Blind to the novice's experience"
+  },
+  {
+    "idx": 461,
+    "code": "BLIND.EXPERT_CURSE",
+    "desc": "Suffers from curse of expertise"
+  },
+  {
+    "idx": 462,
+    "code": "BLIND.CONFIRMATION",
+    "desc": "Prone to confirmation bias"
+  },
+  {
+    "idx": 463,
+    "code": "BIO.DIED_BEFORE_INTERNET",
+    "desc": "Died before the modern internet (pre-1990)"
+  },
+  {
+    "idx": 464,
+    "code": "BLIND.ANCHORING",
+    "desc": "Prone to anchoring on first solution"
+  },
+  {
+    "idx": 465,
+    "code": "BLIND.SUNK_COST",
+    "desc": "Prone to sunk cost fallacy"
+  },
+  {
+    "idx": 466,
+    "code": "BLIND.NOT_INVENTED_HERE",
+    "desc": "Rejects solutions not invented in-house"
+  },
+  {
+    "idx": 467,
+    "code": "DISC.INSPIRED_BY_PHILOSOPHY",
+    "desc": "Work directly inspired by philosophical questions"
+  },
+  {
+    "idx": 468,
+    "code": "BLIND.CONTRARIAN",
+    "desc": "Contrarian for its own sake"
+  },
+  {
+    "idx": 469,
+    "code": "BLIND.PERFECTIONISM",
+    "desc": "Perfectionism prevents shipping"
+  },
+  {
+    "idx": 470,
+    "code": "DISC.SINGLE_BREAKTHROUGH",
+    "desc": "Career defined by one major breakthrough"
+  },
+  {
+    "idx": 471,
+    "code": "BLIND.LEGACY",
+    "desc": "Can't let go of legacy approaches"
+  },
+  {
+    "idx": 472,
+    "code": "BLIND.NOVELTY",
+    "desc": "Chases novelty over reliability"
+  },
+  {
+    "idx": 473,
+    "code": "BLIND.TOOL_ATTACHMENT",
+    "desc": "Over-attached to specific tools/languages"
+  },
+  {
+    "idx": 474,
+    "code": "BLIND.METRIC_GAMING",
+    "desc": "Optimizes metrics rather than actual goals"
+  },
+  {
+    "idx": 475,
+    "code": "BLIND.NARRATIVE",
+    "desc": "Constructs post-hoc narratives for random events"
+  },
+  {
+    "idx": 476,
+    "code": "REJ.SIMULATION",
+    "desc": "Rejection/blindspot: simulation"
+  },
+  {
+    "idx": 477,
+    "code": "REJ.ANALYTIC_ONLY",
+    "desc": "Rejection/blindspot: analytic only"
+  },
+  {
+    "idx": 478,
+    "code": "REJ.NUMERICAL_ONLY",
+    "desc": "Rejection/blindspot: numerical only"
+  },
+  {
+    "idx": 479,
+    "code": "REJ.SINGLE_PARADIGM",
+    "desc": "Rejection/blindspot: single paradigm"
+  },
+  {
+    "idx": 480,
+    "code": "REJ.MULTI_PARADIGM",
+    "desc": "Rejection/blindspot: multi paradigm"
+  },
+  {
+    "idx": 481,
+    "code": "DISC.SUSTAINED_CONTRIBUTIONS",
+    "desc": "Career defined by sustained stream of contributions"
+  },
+  {
+    "idx": 482,
+    "code": "REJ.MICROSERVICE",
+    "desc": "Rejection/blindspot: microservice"
+  },
+  {
+    "idx": 483,
+    "code": "REJ.WATERFALL",
+    "desc": "Rejection/blindspot: waterfall"
+  },
+  {
+    "idx": 484,
+    "code": "REJ.AGILE",
+    "desc": "Rejection/blindspot: agile"
+  },
+  {
+    "idx": 485,
+    "code": "REJ.STATIC_TYPES",
+    "desc": "Rejection/blindspot: static types"
+  },
+  {
+    "idx": 486,
+    "code": "REJ.DYNAMIC_TYPES",
+    "desc": "Rejection/blindspot: dynamic types"
+  },
+  {
+    "idx": 487,
+    "code": "REJ.GC",
+    "desc": "Rejection/blindspot: gc"
+  },
+  {
+    "idx": 488,
+    "code": "REJ.MANUAL_MEMORY",
+    "desc": "Rejection/blindspot: manual memory"
+  },
+  {
+    "idx": 489,
+    "code": "REJ.OOP",
+    "desc": "Rejection/blindspot: oop"
+  },
+  {
+    "idx": 490,
+    "code": "REJ.FUNCTIONAL",
+    "desc": "Rejection/blindspot: functional"
+  },
+  {
+    "idx": 491,
+    "code": "REJ.IMPERATIVE",
+    "desc": "Rejection/blindspot: imperative"
+  },
+  {
+    "idx": 492,
+    "code": "REJ.DECLARATIVE",
+    "desc": "Rejection/blindspot: declarative"
+  },
+  {
+    "idx": 493,
+    "code": "REJ.LOW_LEVEL",
+    "desc": "Rejection/blindspot: low level"
+  },
+  {
+    "idx": 494,
+    "code": "REJ.HIGH_LEVEL",
+    "desc": "Rejection/blindspot: high level"
+  },
+  {
+    "idx": 495,
+    "code": "REJ.HARDWARE",
+    "desc": "Rejection/blindspot: hardware"
+  },
+  {
+    "idx": 496,
+    "code": "REJ.SOFTWARE_ONLY",
+    "desc": "Rejection/blindspot: software only"
+  },
+  {
+    "idx": 497,
+    "code": "REJ.THEORY_ONLY",
+    "desc": "Rejection/blindspot: theory only"
+  },
+  {
+    "idx": 498,
+    "code": "REJ.PRACTICE_ONLY",
+    "desc": "Rejection/blindspot: practice only"
+  },
+  {
+    "idx": 499,
+    "code": "REJ.TEACHING",
+    "desc": "Rejection/blindspot: teaching"
+  },
+  {
+    "idx": 500,
+    "code": "REJ.RESEARCH_ONLY",
+    "desc": "Rejection/blindspot: research only"
+  },
+  {
+    "idx": 501,
+    "code": "REJ.APPLICATION_ONLY",
+    "desc": "Rejection/blindspot: application only"
+  },
+  {
+    "idx": 502,
+    "code": "REJ.PURE_MATH",
+    "desc": "Rejection/blindspot: pure math"
+  },
+  {
+    "idx": 503,
+    "code": "REJ.APPLIED_MATH",
+    "desc": "Rejection/blindspot: applied math"
+  },
+  {
+    "idx": 504,
+    "code": "REJ.STATISTICS",
+    "desc": "Rejection/blindspot: statistics"
+  },
+  {
+    "idx": 505,
+    "code": "REJ.DEEP_LEARNING",
+    "desc": "Rejection/blindspot: deep learning"
+  },
+  {
+    "idx": 506,
+    "code": "REJ.SYMBOLIC_AI",
+    "desc": "Rejection/blindspot: symbolic ai"
+  },
+  {
+    "idx": 507,
+    "code": "REJ.NEUROSCIENCE",
+    "desc": "Rejection/blindspot: neuroscience"
+  },
+  {
+    "idx": 508,
+    "code": "REJ.PSYCHOLOGY",
+    "desc": "Rejection/blindspot: psychology"
+  },
+  {
+    "idx": 509,
+    "code": "REJ.PHILOSOPHY_OF_MIND",
+    "desc": "Rejection/blindspot: philosophy of mind"
+  },
+  {
+    "idx": 510,
+    "code": "REJ.ETHICS",
+    "desc": "Rejection/blindspot: ethics"
+  },
+  {
+    "idx": 511,
+    "code": "REJ.AESTHETICS",
+    "desc": "Rejection/blindspot: aesthetics"
+  },
+  {
+    "idx": 512,
+    "code": "REJ.PEDAGOGY",
+    "desc": "Rejection/blindspot: pedagogy"
+  },
+  {
+    "idx": 513,
+    "code": "DISC.FIELD_CREATOR",
+    "desc": "Created an entire field that didn't exist before"
+  },
+  {
+    "idx": 514,
+    "code": "DISC.FIELD_CONNECTOR",
+    "desc": "Connected two or more existing fields"
+  },
+  {
+    "idx": 515,
+    "code": "DISC.TOOL_CREATOR",
+    "desc": "Created tools used by millions"
+  },
+  {
+    "idx": 516,
+    "code": "DISC.THEORY_CREATOR",
+    "desc": "Created theory used across multiple fields"
+  },
+  {
+    "idx": 517,
+    "code": "REJ.MEDICINE",
+    "desc": "Rejection/blindspot: medicine"
+  },
+  {
+    "idx": 518,
+    "code": "REJ.MILITARY",
+    "desc": "Rejection/blindspot: military"
+  },
+  {
+    "idx": 519,
+    "code": "REJ.RELIGION",
+    "desc": "Rejection/blindspot: religion"
+  },
+  {
+    "idx": 520,
+    "code": "DISC.METHOD_CREATOR",
+    "desc": "Created a method/technique widely adopted"
+  },
+  {
+    "idx": 521,
+    "code": "REJ.ART",
+    "desc": "Rejection/blindspot: art"
+  },
+  {
+    "idx": 522,
+    "code": "REJ.MUSIC",
+    "desc": "Rejection/blindspot: music"
+  },
+  {
+    "idx": 523,
+    "code": "REJ.LITERATURE",
+    "desc": "Rejection/blindspot: literature"
+  },
+  {
+    "idx": 524,
+    "code": "REJ.FILM",
+    "desc": "Rejection/blindspot: film"
+  },
+  {
+    "idx": 525,
+    "code": "REJ.GAMES",
+    "desc": "Rejection/blindspot: games"
+  },
+  {
+    "idx": 526,
+    "code": "DISC.INSTITUTION_CREATOR",
+    "desc": "Created institutions that outlived them"
+  },
+  {
+    "idx": 527,
+    "code": "REJ.GARDENING",
+    "desc": "Rejection/blindspot: gardening"
+  },
+  {
+    "idx": 528,
+    "code": "DISC.PROOF_IS_UNDERSTANDING",
+    "desc": "Believes proof = understanding"
+  },
+  {
+    "idx": 529,
+    "code": "DISC.BUILDING_IS_UNDERSTANDING",
+    "desc": "Believes building/constructing = understanding"
+  },
+  {
+    "idx": 530,
+    "code": "REJ.COMMUNITY",
+    "desc": "Rejection/blindspot: community"
+  },
+  {
+    "idx": 531,
+    "code": "REJ.FAME",
+    "desc": "Rejection/blindspot: fame"
+  },
+  {
+    "idx": 532,
+    "code": "DISC.TEACHING_IS_UNDERSTANDING",
+    "desc": "Believes ability to teach = understanding"
+  },
+  {
+    "idx": 533,
+    "code": "SPLIT.USES_DIALOGUE",
+    "desc": "Primary work involves dialogue, teaching, or rhetorical argument"
+  },
+  {
+    "idx": 534,
+    "code": "DISC.PREDICTION_IS_UNDERSTANDING",
+    "desc": "Believes prediction = understanding"
+  },
+  {
+    "idx": 535,
+    "code": "DISC.EXPLANATION_IS_UNDERSTANDING",
+    "desc": "Believes causal explanation = understanding"
+  },
+  {
+    "idx": 536,
+    "code": "BIO.WON_MAJOR_PRIZE",
+    "desc": "Won a Nobel Prize, Turing Award, or Fields Medal"
+  },
+  {
+    "idx": 537,
+    "code": "REJ.CHANGE",
+    "desc": "Rejection/blindspot: change"
+  },
+  {
+    "idx": 538,
+    "code": "REJ.TRADITION",
+    "desc": "Rejection/blindspot: tradition"
+  },
+  {
+    "idx": 539,
+    "code": "DISC.COMPRESSION_IS_UNDERSTANDING",
+    "desc": "Believes compression/simplification = understanding"
+  },
+  {
+    "idx": 540,
+    "code": "REJ.SAFETY_DOMAIN",
+    "desc": "Rejection/blindspot: safety domain"
+  },
+  {
+    "idx": 541,
+    "code": "DOM.QUANTUM_MECHANICS",
+    "desc": "Domain expertise: quantum mechanics"
+  },
+  {
+    "idx": 542,
+    "code": "DISC.MEASUREMENT_IS_UNDERSTANDING",
+    "desc": "Believes quantification/measurement = understanding"
+  },
+  {
+    "idx": 543,
+    "code": "DISC.EXPERIENCE_IS_UNDERSTANDING",
+    "desc": "Believes direct experience = understanding"
+  },
+  {
+    "idx": 544,
+    "code": "DOM.ELECTROMAGNETISM",
+    "desc": "Domain expertise: electromagnetism"
+  },
+  {
+    "idx": 545,
+    "code": "DISC.PROLIFIC_COLLABORATOR",
+    "desc": "Collaborated extensively with many people"
+  },
+  {
+    "idx": 546,
+    "code": "DISC.INTENSE_FEW_COLLABS",
+    "desc": "Had few but extremely intense collaborations"
+  },
+  {
+    "idx": 547,
+    "code": "DISC.LONE_WOLF",
+    "desc": "Primarily worked alone on key contributions"
+  },
+  {
+    "idx": 548,
+    "code": "DISC.MENTORED_MANY",
+    "desc": "Mentored many who became notable themselves"
+  },
+  {
+    "idx": 549,
+    "code": "DISC.CHANGED_FIELDS_MIDCAREER",
+    "desc": "Changed primary field significantly mid-career"
+  },
+  {
+    "idx": 550,
+    "code": "DISC.LIFELONG_SINGLE_FOCUS",
+    "desc": "Maintained single research focus for entire career"
+  },
+  {
+    "idx": 551,
+    "code": "DISC.PLAYFUL_APPROACH",
+    "desc": "Known for playful/recreational approach to serious work"
+  },
+  {
+    "idx": 552,
+    "code": "DISC.ASCETIC_APPROACH",
+    "desc": "Known for austere/ascetic approach to intellectual work"
+  },
+  {
+    "idx": 553,
+    "code": "INTER.REJECTS_STATISTICAL_THINKING",
+    "desc": "Fundamentally suspicious of statistical/probabilistic reasoning"
+  },
+  {
+    "idx": 554,
+    "code": "DOM.ALGEBRA",
+    "desc": "Domain expertise: algebra"
+  },
+  {
+    "idx": 555,
+    "code": "INTER.REJECTS_REDUCTIONISM",
+    "desc": "Rejects reductionist explanations as insufficient"
+  },
+  {
+    "idx": 556,
+    "code": "INTER.REJECTS_EMERGENCE",
+    "desc": "Skeptical of emergentist/holistic claims"
+  },
+  {
+    "idx": 557,
+    "code": "DOM.GEOMETRY",
+    "desc": "Domain expertise: geometry"
+  },
+  {
+    "idx": 558,
+    "code": "INTER.REJECTS_COMPUTATION_AS_MIND",
+    "desc": "Rejects computational theory of mind"
+  },
+  {
+    "idx": 559,
+    "code": "DOM.GRAPH_THEORY",
+    "desc": "Domain expertise: graph theory"
+  },
+  {
+    "idx": 560,
+    "code": "DOM.PROBABILITY",
+    "desc": "Domain expertise: probability"
+  },
+  {
+    "idx": 561,
+    "code": "DOM.STATISTICS",
+    "desc": "Domain expertise: statistics"
+  },
+  {
+    "idx": 562,
+    "code": "DOM.LOGIC_FORMAL",
+    "desc": "Domain expertise: logic formal"
+  },
+  {
+    "idx": 563,
+    "code": "INTER.REJECTS_FORMAL_VERIFICATION",
+    "desc": "Skeptical of formal verification as practical"
+  },
+  {
+    "idx": 564,
+    "code": "INTER.REJECTS_DEEP_LEARNING",
+    "desc": "Skeptical of deep learning as path to intelligence"
+  },
+  {
+    "idx": 565,
+    "code": "INTER.REJECTS_SYMBOLIC_AI",
+    "desc": "Rejects symbolic AI as path to intelligence"
+  },
+  {
+    "idx": 566,
+    "code": "INTER.REJECTS_BIOLOGICAL_PLAUSIBILITY",
+    "desc": "Doesn't care about biological plausibility"
+  },
+  {
+    "idx": 567,
+    "code": "DOM.ALGORITHMS",
+    "desc": "Domain expertise: algorithms"
+  },
+  {
+    "idx": 568,
+    "code": "INTER.VALUES_MATHEMATICAL_RIGOR",
+    "desc": "Demands mathematical rigor above all else"
+  },
+  {
+    "idx": 569,
+    "code": "INTER.VALUES_PRACTICAL_IMPACT",
+    "desc": "Values practical impact above theoretical contribution"
+  },
+  {
+    "idx": 570,
+    "code": "INTER.VALUES_AESTHETIC_EXPERIENCE",
+    "desc": "Values aesthetic/experiential quality of ideas"
+  },
+  {
+    "idx": 571,
+    "code": "INTER.VALUES_SOCIAL_JUSTICE",
+    "desc": "Work motivated by social justice concerns"
+  },
+  {
+    "idx": 572,
+    "code": "INTER.VALUES_NATIONAL_DEFENSE",
+    "desc": "Work motivated by national defense/security"
+  },
+  {
+    "idx": 573,
+    "code": "INTER.VALUES_COMMERCIAL_SUCCESS",
+    "desc": "Values commercial success as validation"
+  },
+  {
+    "idx": 574,
+    "code": "LEGACY.RIVALS_LATER_VINDICATED",
+    "desc": "Was opposed by rivals who were later vindicated"
+  },
+  {
+    "idx": 575,
+    "code": "INTER.VALUES_STUDENT_SUCCESS",
+    "desc": "Values student success as primary legacy"
+  },
+  {
+    "idx": 576,
+    "code": "DOM.PL_THEORY",
+    "desc": "Domain expertise: pl theory"
+  },
+  {
+    "idx": 577,
+    "code": "EXTRA.MATHEMATICAL_NOTATION_INVENTOR",
+    "desc": "Invented mathematical notation still in use"
+  },
+  {
+    "idx": 578,
+    "code": "DOM.VERIFICATION",
+    "desc": "Domain expertise: verification"
+  },
+  {
+    "idx": 579,
+    "code": "DOM.TESTING",
+    "desc": "Domain expertise: testing"
+  },
+  {
+    "idx": 580,
+    "code": "DOM.MACHINE_LEARNING",
+    "desc": "Domain expertise: machine learning"
+  },
+  {
+    "idx": 581,
+    "code": "EXTRA.PROGRAMMING_LANGUAGE_INVENTOR",
+    "desc": "Invented a programming language still in use"
+  },
+  {
+    "idx": 582,
+    "code": "EXTRA.ALGORITHM_NAMESAKE",
+    "desc": "Has an algorithm named after them"
+  },
+  {
+    "idx": 583,
+    "code": "DOM.NLP",
+    "desc": "Domain expertise: nlp"
+  },
+  {
+    "idx": 584,
+    "code": "EXTRA.THEOREM_NAMESAKE",
+    "desc": "Has a theorem named after them"
+  },
+  {
+    "idx": 585,
+    "code": "DOM.ROBOTICS",
+    "desc": "Domain expertise: robotics"
+  },
+  {
+    "idx": 586,
+    "code": "DOM.SIGNAL_PROCESSING",
+    "desc": "Domain expertise: signal processing"
+  },
+  {
+    "idx": 587,
+    "code": "DOM.INFORMATION_THEORY",
+    "desc": "Domain expertise: information theory"
+  },
+  {
+    "idx": 588,
+    "code": "DOM.CODING_THEORY",
+    "desc": "Domain expertise: coding theory"
+  },
+  {
+    "idx": 589,
+    "code": "DOM.CONTROL_THEORY",
+    "desc": "Domain expertise: control theory"
+  },
+  {
+    "idx": 590,
+    "code": "DOM.OPTIMIZATION",
+    "desc": "Domain expertise: optimization"
+  },
+  {
+    "idx": 591,
+    "code": "DOM.GAME_THEORY",
+    "desc": "Domain expertise: game theory"
+  },
+  {
+    "idx": 592,
+    "code": "EXTRA.LAW_NAMESAKE",
+    "desc": "Has a scientific law named after them"
+  },
+  {
+    "idx": 593,
+    "code": "DOM.NEUROSCIENCE",
+    "desc": "Domain expertise: neuroscience"
+  },
+  {
+    "idx": 594,
+    "code": "EXTRA.EFFECT_NAMESAKE",
+    "desc": "Has an effect/phenomenon named after them"
+  },
+  {
+    "idx": 595,
+    "code": "EXTRA.UNIT_NAMESAKE",
+    "desc": "Has a unit of measurement named after them"
+  },
+  {
+    "idx": 596,
+    "code": "DOM.COGNITIVE_SCIENCE",
+    "desc": "Domain expertise: cognitive science"
+  },
+  {
+    "idx": 597,
+    "code": "EXTRA.PRIZE_NAMESAKE",
+    "desc": "Has a prize or award named after them"
+  },
+  {
+    "idx": 598,
+    "code": "DOM.BEHAVIORISM",
+    "desc": "Domain expertise: behaviorism"
+  },
+  {
+    "idx": 599,
+    "code": "EXTRA.INSTITUTION_NAMESAKE",
+    "desc": "Has an institution named after them"
+  },
+  {
+    "idx": 600,
+    "code": "DOM.CONSCIOUSNESS",
+    "desc": "Domain expertise: consciousness"
+  },
+  {
+    "idx": 601,
+    "code": "DOM.PHILOSOPHY_MIND",
+    "desc": "Domain expertise: philosophy mind"
+  },
+  {
+    "idx": 602,
+    "code": "DOM.PHILOSOPHY_SCIENCE",
+    "desc": "Domain expertise: philosophy science"
+  },
+  {
+    "idx": 603,
+    "code": "EXTRA.WORKED_AT_BELL_LABS",
+    "desc": "Worked at Bell Labs"
+  },
+  {
+    "idx": 604,
+    "code": "DOM.METAPHYSICS",
+    "desc": "Domain expertise: metaphysics"
+  },
+  {
+    "idx": 605,
+    "code": "DOM.ETHICS_FORMAL",
+    "desc": "Domain expertise: ethics formal"
+  },
+  {
+    "idx": 606,
+    "code": "DOM.LOGIC_PHIL",
+    "desc": "Domain expertise: logic phil"
+  },
+  {
+    "idx": 607,
+    "code": "DOM.PHENOMENOLOGY",
+    "desc": "Domain expertise: phenomenology"
+  },
+  {
+    "idx": 608,
+    "code": "EXTRA.WORKED_AT_MIT",
+    "desc": "Worked at MIT"
+  },
+  {
+    "idx": 609,
+    "code": "DOM.SEMIOTICS",
+    "desc": "Domain expertise: semiotics"
+  },
+  {
+    "idx": 610,
+    "code": "DOM.LINGUISTICS_FORMAL",
+    "desc": "Domain expertise: linguistics formal"
+  },
+  {
+    "idx": 611,
+    "code": "DOM.LINGUISTICS_COGNITIVE",
+    "desc": "Domain expertise: linguistics cognitive"
+  },
+  {
+    "idx": 612,
+    "code": "EXTRA.WORKED_AT_STANFORD",
+    "desc": "Worked at Stanford"
+  },
+  {
+    "idx": 613,
+    "code": "DOM.BIOLOGY_MOLECULAR",
+    "desc": "Domain expertise: biology molecular"
+  },
+  {
+    "idx": 614,
+    "code": "EXTRA.WORKED_AT_GOOGLE",
+    "desc": "Worked at Google or a Google subsidiary"
+  },
+  {
+    "idx": 615,
+    "code": "SPLIT.OUTPUT_IS_SOFTWARE",
+    "desc": "Most lasting contribution is in the form of software"
+  },
+  {
+    "idx": 616,
+    "code": "EXTRA.WORKED_IN_GOVERNMENT",
+    "desc": "Worked in government or military research"
+  },
+  {
+    "idx": 617,
+    "code": "DOM.BIOCHEMISTRY",
+    "desc": "Domain expertise: biochemistry"
+  },
+  {
+    "idx": 618,
+    "code": "DOM.BIOPHYSICS",
+    "desc": "Domain expertise: biophysics"
+  },
+  {
+    "idx": 619,
+    "code": "DOM.MEDICINE",
+    "desc": "Domain expertise: medicine"
+  },
+  {
+    "idx": 620,
+    "code": "EXTRA.EUROPEAN_TRADITION",
+    "desc": "Rooted in European intellectual tradition"
+  },
+  {
+    "idx": 621,
+    "code": "DOM.EDUCATION_THEORY",
+    "desc": "Domain expertise: education theory"
+  },
+  {
+    "idx": 622,
+    "code": "EXTRA.AMERICAN_TRADITION",
+    "desc": "Rooted in American pragmatic tradition"
+  },
+  {
+    "idx": 623,
+    "code": "LEGACY.LATER_VINDICATED",
+    "desc": "Was initially rejected but later vindicated"
+  },
+  {
+    "idx": 624,
+    "code": "EXTRA.ANCIENT_FIGURE",
+    "desc": "Lived in ancient world (before 1500 CE)"
+  },
+  {
+    "idx": 625,
+    "code": "DOM.DESIGN_PATTERNS",
+    "desc": "Domain expertise: design patterns"
+  },
+  {
+    "idx": 626,
+    "code": "DOM.ARCHITECTURE_SW",
+    "desc": "Domain expertise: architecture sw"
+  },
+  {
+    "idx": 627,
+    "code": "DOM.ARCHITECTURE_HW",
+    "desc": "Domain expertise: architecture hw"
+  },
+  {
+    "idx": 628,
+    "code": "EXTRA.SUFFERED_PERSECUTION",
+    "desc": "Suffered persecution for beliefs or identity"
+  },
+  {
+    "idx": 629,
+    "code": "EXTRA.AUTODIDACT",
+    "desc": "Substantially self-taught in primary field"
+  },
+  {
+    "idx": 630,
+    "code": "EXTRA.CHILD_PRODIGY",
+    "desc": "Recognized as exceptional talent in childhood"
+  },
+  {
+    "idx": 631,
+    "code": "DOM.GPU_COMPUTE",
+    "desc": "Domain expertise: gpu compute"
+  },
+  {
+    "idx": 632,
+    "code": "DOM.HPC",
+    "desc": "Domain expertise: hpc"
+  },
+  {
+    "idx": 633,
+    "code": "PERS.KNOWN_FOR_MODESTY",
+    "desc": "Known for intellectual modesty/humility"
+  },
+  {
+    "idx": 634,
+    "code": "EXTRA.INTERDISCIPLINARY_EDUCATION",
+    "desc": "Formal education spanned multiple fields"
+  },
+  {
+    "idx": 635,
+    "code": "DOM.GRAPHICS_3D",
+    "desc": "Domain expertise: graphics 3d"
+  },
+  {
+    "idx": 636,
+    "code": "DOM.AUDIO_DSP",
+    "desc": "Domain expertise: audio dsp"
+  },
+  {
+    "idx": 637,
+    "code": "EXTRA.ENGINEERING_BACKGROUND",
+    "desc": "Formal training in engineering"
+  },
+  {
+    "idx": 638,
+    "code": "EXTRA.PHYSICS_BACKGROUND",
+    "desc": "Formal training in physics"
+  },
+  {
+    "idx": 639,
+    "code": "DOM.ENCODING",
+    "desc": "Domain expertise: encoding"
+  },
+  {
+    "idx": 640,
+    "code": "SPLIT.RECEIVED_PHD",
+    "desc": "Received a PhD"
+  },
+  {
+    "idx": 641,
+    "code": "SPLIT.OUTPUT_IS_THEORY",
+    "desc": "Most lasting contribution is a theoretical framework"
+  },
+  {
+    "idx": 642,
+    "code": "DOM.CLOUD",
+    "desc": "Domain expertise: cloud"
+  },
+  {
+    "idx": 643,
+    "code": "EXTRA.MATH_BACKGROUND",
+    "desc": "Formal training in mathematics"
+  },
+  {
+    "idx": 644,
+    "code": "EXTRA.PHILOSOPHY_BACKGROUND",
+    "desc": "Formal training in philosophy"
+  },
+  {
+    "idx": 645,
+    "code": "EXTRA.BIOLOGY_BACKGROUND",
+    "desc": "Formal training in biology/medicine"
+  },
+  {
+    "idx": 646,
+    "code": "DOM.PROFILING",
+    "desc": "Domain expertise: profiling"
+  },
+  {
+    "idx": 647,
+    "code": "DOM.DEBUGGING_SYSTEMS",
+    "desc": "Domain expertise: debugging systems"
+  },
+  {
+    "idx": 648,
+    "code": "DOM.FORMAL_METHODS",
+    "desc": "Domain expertise: formal methods"
+  },
+  {
+    "idx": 649,
+    "code": "DOM.MODEL_CHECKING",
+    "desc": "Domain expertise: model checking"
+  },
+  {
+    "idx": 650,
+    "code": "EXTRA.NO_PHD",
+    "desc": "Did not complete a PhD"
+  },
+  {
+    "idx": 651,
+    "code": "EXTRA.DROPPED_OUT",
+    "desc": "Dropped out of formal education at some point"
+  },
+  {
+    "idx": 652,
+    "code": "DOM.CONSTRAINT_SOLVING",
+    "desc": "Domain expertise: constraint solving"
+  },
+  {
+    "idx": 653,
+    "code": "DOM.PLANNING_AI",
+    "desc": "Domain expertise: planning ai"
+  },
+  {
+    "idx": 654,
+    "code": "DOM.SEARCH",
+    "desc": "Domain expertise: search"
+  },
+  {
+    "idx": 655,
+    "code": "DOM.KNOWLEDGE_REPRESENTATION",
+    "desc": "Domain expertise: knowledge representation"
+  },
+  {
+    "idx": 656,
+    "code": "DOM.EXPERT_SYSTEMS",
+    "desc": "Domain expertise: expert systems"
+  },
+  {
+    "idx": 657,
+    "code": "DOM.MULTI_AGENT",
+    "desc": "Domain expertise: multi agent"
+  },
+  {
+    "idx": 658,
+    "code": "DOM.SWARM_INTELLIGENCE",
+    "desc": "Domain expertise: swarm intelligence"
+  },
+  {
+    "idx": 659,
+    "code": "DOM.EVOLUTIONARY_COMPUTATION",
+    "desc": "Domain expertise: evolutionary computation"
+  },
+  {
+    "idx": 660,
+    "code": "DOM.CELLULAR_AUTOMATA",
+    "desc": "Domain expertise: cellular automata"
+  },
+  {
+    "idx": 661,
+    "code": "DOM.CHAOS_THEORY",
+    "desc": "Domain expertise: chaos theory"
+  },
+  {
+    "idx": 662,
+    "code": "DOM.FRACTAL_GEOMETRY",
+    "desc": "Domain expertise: fractal geometry"
+  },
+  {
+    "idx": 663,
+    "code": "DOM.COMPLEX_SYSTEMS",
+    "desc": "Domain expertise: complex systems"
+  },
+  {
+    "idx": 664,
+    "code": "DOM.NETWORK_SCIENCE",
+    "desc": "Domain expertise: network science"
+  },
+  {
+    "idx": 665,
+    "code": "DOM.SYSTEMS_BIOLOGY",
+    "desc": "Domain expertise: systems biology"
+  },
+  {
+    "idx": 666,
+    "code": "DOM.SYNTHETIC_BIOLOGY",
+    "desc": "Domain expertise: synthetic biology"
+  },
+  {
+    "idx": 667,
+    "code": "DOM.QUANTUM_COMPUTING",
+    "desc": "Domain expertise: quantum computing"
+  },
+  {
+    "idx": 668,
+    "code": "DOM.QUANTUM_INFO",
+    "desc": "Domain expertise: quantum info"
+  },
+  {
+    "idx": 669,
+    "code": "DOM.QUANTUM_CRYPTO",
+    "desc": "Domain expertise: quantum crypto"
+  },
+  {
+    "idx": 670,
+    "code": "MEDIUM.WRITES_CODE_SYSTEMS",
+    "desc": "Primary work medium is software systems"
+  },
+  {
+    "idx": 671,
+    "code": "SPLIT.CONTRIBUTED_TO_WWII",
+    "desc": "Work contributed to or was shaped by World War II"
+  },
+  {
+    "idx": 672,
+    "code": "CAP.SPATIAL",
+    "desc": "Capability: spatial"
+  },
+  {
+    "idx": 673,
+    "code": "CAP.NUMERICAL",
+    "desc": "Capability: numerical"
+  },
+  {
+    "idx": 674,
+    "code": "CAP.VERBAL",
+    "desc": "Capability: verbal"
+  },
+  {
+    "idx": 675,
+    "code": "CAP.SYMBOLIC",
+    "desc": "Capability: symbolic"
+  },
+  {
+    "idx": 676,
+    "code": "CAP.PATTERN_RECOGNITION",
+    "desc": "Capability: pattern recognition"
+  },
+  {
+    "idx": 677,
+    "code": "CAP.ANOMALY_DETECTION",
+    "desc": "Capability: anomaly detection"
+  },
+  {
+    "idx": 678,
+    "code": "CAP.CLASSIFICATION",
+    "desc": "Capability: classification"
+  },
+  {
+    "idx": 679,
+    "code": "CAP.PREDICTION",
+    "desc": "Capability: prediction"
+  },
+  {
+    "idx": 680,
+    "code": "SPLIT.USED_DIGITAL_COMPUTERS",
+    "desc": "Used digital computers as essential tool in their work"
+  },
+  {
+    "idx": 681,
+    "code": "CAP.COMPRESSION",
+    "desc": "Capability: compression"
+  },
+  {
+    "idx": 682,
+    "code": "SPLIT.OUTPUT_IS_CONCEPT",
+    "desc": "Most lasting contribution is a concept or way of thinking"
+  },
+  {
+    "idx": 683,
+    "code": "SPLIT.COMMUNICATED_VIA_BOOKS",
+    "desc": "Primarily communicated through books"
+  },
+  {
+    "idx": 684,
+    "code": "CAP.ANALOGY_MAKING",
+    "desc": "Capability: analogy making"
+  },
+  {
+    "idx": 685,
+    "code": "CAP.METAPHOR",
+    "desc": "Capability: metaphor"
+  },
+  {
+    "idx": 686,
+    "code": "CAP.COUNTERFACTUAL",
+    "desc": "Capability: counterfactual"
+  },
+  {
+    "idx": 687,
+    "code": "CAP.CAUSAL_REASONING",
+    "desc": "Capability: causal reasoning"
+  },
+  {
+    "idx": 688,
+    "code": "CAP.PROBABILISTIC_REASONING",
+    "desc": "Capability: probabilistic reasoning"
+  },
+  {
+    "idx": 689,
+    "code": "SPLIT.CAN_BUILD_WHAT_THEY_THEORIZE",
+    "desc": "Can personally build/implement what they theorize about"
+  },
+  {
+    "idx": 690,
+    "code": "REL.INFLUENCED_BY_HEBB",
+    "desc": "Directly influenced by Hebb's learning rule"
+  },
+  {
+    "idx": 691,
+    "code": "CAP.ABDUCTION",
+    "desc": "Capability: abduction"
+  },
+  {
+    "idx": 692,
+    "code": "CAP.ESTIMATION",
+    "desc": "Capability: estimation"
+  },
+  {
+    "idx": 693,
+    "code": "CAP.PLANNING",
+    "desc": "Capability: planning"
+  },
+  {
+    "idx": 694,
+    "code": "CAP.DEBUGGING",
+    "desc": "Capability: debugging"
+  },
+  {
+    "idx": 695,
+    "code": "CAP.OPTIMIZATION",
+    "desc": "Capability: optimization"
+  },
+  {
+    "idx": 696,
+    "code": "CAP.DESIGN",
+    "desc": "Capability: design"
+  },
+  {
+    "idx": 697,
+    "code": "CAP.TEACHING",
+    "desc": "Capability: teaching"
+  },
+  {
+    "idx": 698,
+    "code": "CAP.WRITING",
+    "desc": "Capability: writing"
+  },
+  {
+    "idx": 699,
+    "code": "CAP.PRESENTING",
+    "desc": "Capability: presenting"
+  },
+  {
+    "idx": 700,
+    "code": "CAP.MENTORING",
+    "desc": "Capability: mentoring"
+  },
+  {
+    "idx": 701,
+    "code": "CAP.LISTENING",
+    "desc": "Capability: listening"
+  },
+  {
+    "idx": 702,
+    "code": "CAP.ASKING_QUESTIONS",
+    "desc": "Capability: asking questions"
+  },
+  {
+    "idx": 703,
+    "code": "CAP.CROSS_DOMAIN",
+    "desc": "Capability: cross domain"
+  },
+  {
+    "idx": 704,
+    "code": "SPEC.UNIFIED_PHYSICS_FIELDS",
+    "desc": "Attempted or achieved unification of physical theories"
+  },
+  {
+    "idx": 705,
+    "code": "COG.REDUCES_TO_KNOWN",
+    "desc": "Reduces new problems to known solved ones"
+  },
+  {
+    "idx": 706,
+    "code": "STANCE.MATH_IS_DISCOVERED",
+    "desc": "Believes mathematics is discovered, not invented"
+  },
+  {
+    "idx": 707,
+    "code": "CAP.MULTI_TASKING",
+    "desc": "Capability: multi tasking"
+  },
+  {
+    "idx": 708,
+    "code": "LEGACY.IDEAS_IN_TEXTBOOKS",
+    "desc": "Ideas are standard textbook material"
+  },
+  {
+    "idx": 709,
+    "code": "SPLIT.WORKS_IN_FORMAL_SCIENCES",
+    "desc": "Primary field is mathematics, logic, or theoretical CS"
+  },
+  {
+    "idx": 710,
+    "code": "CAP.RISK_ASSESSMENT",
+    "desc": "Capability: risk assessment"
+  },
+  {
+    "idx": 711,
+    "code": "CAP.RESOURCE_ALLOCATION",
+    "desc": "Capability: resource allocation"
+  },
+  {
+    "idx": 712,
+    "code": "CAP.TIME_MANAGEMENT",
+    "desc": "Capability: time management"
+  },
+  {
+    "idx": 713,
+    "code": "CAP.EMOTIONAL_INTELLIGENCE",
+    "desc": "Capability: emotional intelligence"
+  },
+  {
+    "idx": 714,
+    "code": "CAP.PERSUASION",
+    "desc": "Capability: persuasion"
+  },
+  {
+    "idx": 715,
+    "code": "CAP.CONFLICT_RESOLUTION",
+    "desc": "Capability: conflict resolution"
+  },
+  {
+    "idx": 716,
+    "code": "CAP.TEAM_BUILDING",
+    "desc": "Capability: team building"
+  },
+  {
+    "idx": 717,
+    "code": "COG.BUILDS_MODELS_FIRST",
+    "desc": "Builds a model before theorizing"
+  },
+  {
+    "idx": 718,
+    "code": "CAP.IMPROVISATION",
+    "desc": "Capability: improvisation"
+  },
+  {
+    "idx": 719,
+    "code": "ERA.WORKED_WITH_GPUS",
+    "desc": "Worked with GPU computing"
+  },
+  {
+    "idx": 720,
+    "code": "PERS.LONG_PRODUCTIVE_CAREER",
+    "desc": "Remained productive past age 70"
+  },
+  {
+    "idx": 721,
+    "code": "MEDIUM.WRITES_PYTHON",
+    "desc": "Primary programming medium is Python"
+  },
+  {
+    "idx": 722,
+    "code": "MEDIUM.RUNS_EXPERIMENTS",
+    "desc": "Primary work medium is laboratory experiments"
+  },
+  {
+    "idx": 723,
+    "code": "CAP.DESTRUCTIVE_TESTING",
+    "desc": "Capability: destructive testing"
+  },
+  {
+    "idx": 724,
+    "code": "STANCE.EVOLUTION_EXPLAINS_MIND",
+    "desc": "Believes evolution is sufficient to explain mind"
+  },
+  {
+    "idx": 725,
+    "code": "SPEC.DESIGNED_LINUX_KERNEL",
+    "desc": "Designed or directly maintained the Linux kernel"
+  },
+  {
+    "idx": 726,
+    "code": "SPEC.DEVELOPED_GAME_THEORY",
+    "desc": "Developed core game theory concepts"
+  },
+  {
+    "idx": 727,
+    "code": "SPEC.PROPOSED_CONSCIOUSNESS_THEORY",
+    "desc": "Proposed a formal theory of consciousness"
+  },
+  {
+    "idx": 728,
+    "code": "STANCE.EDUCATION_IS_POLITICAL",
+    "desc": "Believes education is inherently a political act"
+  },
+  {
+    "idx": 729,
+    "code": "SPLIT.WORKS_IN_NATURAL_SCIENCES",
+    "desc": "Primary field is physics, biology, or neuroscience"
+  },
+  {
+    "idx": 730,
+    "code": "SPEC.INVENTED_INFORMATION_THEORY",
+    "desc": "Invented or directly founded information theory"
+  },
+  {
+    "idx": 731,
+    "code": "COG.DERIVES_BOUNDS_FIRST",
+    "desc": "Derives bounds/limits before optimizing"
+  },
+  {
+    "idx": 732,
+    "code": "MEDIUM.WRITES_PHILOSOPHY",
+    "desc": "Primary work medium is philosophical arguments"
+  },
+  {
+    "idx": 733,
+    "code": "SPEC.AUTOMATED_REASONING",
+    "desc": "Contributed to automated reasoning or theorem proving"
+  },
+  {
+    "idx": 734,
+    "code": "INST.MILITARY_PROJECT",
+    "desc": "Directly participated in military/defense research"
+  },
+  {
+    "idx": 735,
+    "code": "STYLE.FORMAL",
+    "desc": "Style: formal"
+  },
+  {
+    "idx": 736,
+    "code": "STYLE.INFORMAL",
+    "desc": "Style: informal"
+  },
+  {
+    "idx": 737,
+    "code": "STYLE.TERSE",
+    "desc": "Style: terse"
+  },
+  {
+    "idx": 738,
+    "code": "STYLE.VERBOSE",
+    "desc": "Style: verbose"
+  },
+  {
+    "idx": 739,
+    "code": "STANCE.TURING_TEST_VALID",
+    "desc": "Believes the Turing test is a valid test of intelligence"
+  },
+  {
+    "idx": 740,
+    "code": "GEO.AMERICAN_CAREER",
+    "desc": "Primary career was in the United States"
+  },
+  {
+    "idx": 741,
+    "code": "STYLE.PLAYFUL",
+    "desc": "Style: playful"
+  },
+  {
+    "idx": 742,
+    "code": "STANCE.PROGRESS_IS_CUMULATIVE",
+    "desc": "Believes scientific progress is cumulative, not revolutionary"
+  },
+  {
+    "idx": 743,
+    "code": "SPLIT.WORKS_WITH_INFORMATION",
+    "desc": "Work primarily involves information and its processing"
+  },
+  {
+    "idx": 744,
+    "code": "SPEC.DISCOVERED_NEURON_STRUCTURE",
+    "desc": "Discovered or characterized neuron structure"
+  },
+  {
+    "idx": 745,
+    "code": "SPLIT.USES_PROGRAMMING",
+    "desc": "Primary work involves writing computer programs"
+  },
+  {
+    "idx": 746,
+    "code": "PERS.SUFFERED_MENTAL_ILLNESS",
+    "desc": "Experienced significant mental illness"
+  },
+  {
+    "idx": 747,
+    "code": "STYLE.GENEROUS",
+    "desc": "Style: generous"
+  },
+  {
+    "idx": 748,
+    "code": "GEO.ANCIENT_GREEK",
+    "desc": "From ancient Greek intellectual tradition"
+  },
+  {
+    "idx": 749,
+    "code": "SPLIT.USES_ALGORITHMS",
+    "desc": "Primary work involves designing or analyzing algorithms"
+  },
+  {
+    "idx": 750,
+    "code": "PERS.DIED_YOUNG",
+    "desc": "Died before age 60"
+  },
+  {
+    "idx": 751,
+    "code": "MEDIUM.WRITES_MATH_PROOFS",
+    "desc": "Primary work medium is mathematical proofs"
+  },
+  {
+    "idx": 752,
+    "code": "SPEC.CREATED_PROGRAMMING_LANG",
+    "desc": "Created a programming language used by >10000 people"
+  },
+  {
+    "idx": 753,
+    "code": "MEDIUM.DRAWS_DIAGRAMS",
+    "desc": "Primary work medium is visual diagrams or drawings"
+  },
+  {
+    "idx": 754,
+    "code": "REL.INFLUENCED_BY_GODEL",
+    "desc": "Directly influenced by Godel's incompleteness theorems"
+  },
+  {
+    "idx": 755,
+    "code": "STYLE.INTUITIVE",
+    "desc": "Style: intuitive"
+  },
+  {
+    "idx": 756,
+    "code": "SPEC.BUILT_REAL_TIME_ENGINE",
+    "desc": "Built a real-time graphics or physics engine"
+  },
+  {
+    "idx": 757,
+    "code": "STYLE.HOLISTIC",
+    "desc": "Style: holistic"
+  },
+  {
+    "idx": 758,
+    "code": "BIO.HAD_CHILDREN",
+    "desc": "Had biological children"
+  },
+  {
+    "idx": 759,
+    "code": "STYLE.COLLABORATIVE_STYLE",
+    "desc": "Style: collaborative style"
+  },
+  {
+    "idx": 760,
+    "code": "SPLIT.USES_EQUATIONS",
+    "desc": "Primary work involves writing and solving equations"
+  },
+  {
+    "idx": 761,
+    "code": "STYLE.IRREVERENT",
+    "desc": "Style: irreverent"
+  },
+  {
+    "idx": 762,
+    "code": "REL.INFLUENCED_BY_TURING",
+    "desc": "Directly influenced by Alan Turing's work"
+  },
+  {
+    "idx": 763,
+    "code": "STYLE.PROVOCATIVE",
+    "desc": "Style: provocative"
+  },
+  {
+    "idx": 764,
+    "code": "STYLE.DIPLOMATIC",
+    "desc": "Style: diplomatic"
+  },
+  {
+    "idx": 765,
+    "code": "STANCE.FREE_WILL_EXISTS",
+    "desc": "Believes in some form of free will"
+  },
+  {
+    "idx": 766,
+    "code": "INST.GOOGLE_DEEPMIND",
+    "desc": "Closely affiliated with Google or DeepMind"
+  },
+  {
+    "idx": 767,
+    "code": "STYLE.VISUAL",
+    "desc": "Style: visual"
+  },
+  {
+    "idx": 768,
+    "code": "STYLE.VERBAL_STYLE",
+    "desc": "Style: verbal style"
+  },
+  {
+    "idx": 769,
+    "code": "STYLE.MATHEMATICAL",
+    "desc": "Style: mathematical"
+  },
+  {
+    "idx": 770,
+    "code": "STYLE.NARRATIVE",
+    "desc": "Style: narrative"
+  },
+  {
+    "idx": 771,
+    "code": "STYLE.EXPERIMENTAL",
+    "desc": "Style: experimental"
+  },
+  {
+    "idx": 772,
+    "code": "PERS.KNOWN_FOR_RECLUSIVENESS",
+    "desc": "Known for reclusiveness or avoiding public life"
+  },
+  {
+    "idx": 773,
+    "code": "STYLE.EMPIRICAL",
+    "desc": "Style: empirical"
+  },
+  {
+    "idx": 774,
+    "code": "STYLE.RATIONALIST_STYLE",
+    "desc": "Style: rationalist style"
+  },
+  {
+    "idx": 775,
+    "code": "STYLE.OPTIMISTIC",
+    "desc": "Style: optimistic"
+  },
+  {
+    "idx": 776,
+    "code": "SPLIT.OUTPUT_IS_THEOREM",
+    "desc": "Most lasting contribution is a theorem or proof"
+  },
+  {
+    "idx": 777,
+    "code": "REL.INFLUENCED_BY_VON_NEUMANN",
+    "desc": "Directly influenced by von Neumann's work"
+  },
+  {
+    "idx": 778,
+    "code": "STYLE.IDEALIST",
+    "desc": "Style: idealist"
+  },
+  {
+    "idx": 779,
+    "code": "STYLE.PRAGMATIST_STYLE",
+    "desc": "Style: pragmatist style"
+  },
+  {
+    "idx": 780,
+    "code": "STYLE.PERFECTIONIST",
+    "desc": "Style: perfectionist"
+  },
+  {
+    "idx": 781,
+    "code": "STYLE.SATISFICER",
+    "desc": "Style: satisficer"
+  },
+  {
+    "idx": 782,
+    "code": "STYLE.MAXIMIZER",
+    "desc": "Style: maximizer"
+  },
+  {
+    "idx": 783,
+    "code": "BIO.BORN_IN_EUROPE",
+    "desc": "Born in Europe"
+  },
+  {
+    "idx": 784,
+    "code": "STYLE.MAXIMALIST",
+    "desc": "Style: maximalist"
+  },
+  {
+    "idx": 785,
+    "code": "LEGACY.IDEAS_IN_CULTURE",
+    "desc": "Ideas have permeated popular culture"
+  },
+  {
+    "idx": 786,
+    "code": "STYLE.RADICAL",
+    "desc": "Style: radical"
+  },
+  {
+    "idx": 787,
+    "code": "STYLE.MODERATE",
+    "desc": "Style: moderate"
+  },
+  {
+    "idx": 788,
+    "code": "STYLE.EXTREME",
+    "desc": "Style: extreme"
+  },
+  {
+    "idx": 789,
+    "code": "STYLE.CONTRARIAN_STYLE",
+    "desc": "Style: contrarian style"
+  },
+  {
+    "idx": 790,
+    "code": "REL.INFLUENCED_BY_SHANNON",
+    "desc": "Directly influenced by Claude Shannon's work"
+  },
+  {
+    "idx": 791,
+    "code": "STYLE.ECCENTRIC",
+    "desc": "Style: eccentric"
+  },
+  {
+    "idx": 792,
+    "code": "SPLIT.WORKS_WITH_LIVING_SYSTEMS",
+    "desc": "Work involves living/biological systems"
+  },
+  {
+    "idx": 793,
+    "code": "LEGACY.IDEAS_IN_HARDWARE",
+    "desc": "Ideas are embodied in hardware designs"
+  },
+  {
+    "idx": 794,
+    "code": "COG.ESTIMATES_BEFORE_COMPUTING",
+    "desc": "Estimates answer before computing precisely"
+  },
+  {
+    "idx": 795,
+    "code": "RATE.BURST_THEN_QUIET",
+    "desc": "Had a burst of major work followed by quieter period"
+  },
+  {
+    "idx": 796,
+    "code": "PERS.KNOWN_FOR_ECCENTRICITY",
+    "desc": "Known for eccentric behavior or habits"
+  },
+  {
+    "idx": 797,
+    "code": "STYLE.FAST",
+    "desc": "Style: fast"
+  },
+  {
+    "idx": 798,
+    "code": "STYLE.SLOW_DELIBERATE",
+    "desc": "Style: slow deliberate"
+  },
+  {
+    "idx": 799,
+    "code": "MARK.POLYMATH",
+    "desc": "Marker: polymath"
+  },
+  {
+    "idx": 800,
+    "code": "MARK.SPECIALIST",
+    "desc": "Marker: specialist"
+  },
+  {
+    "idx": 801,
+    "code": "MARK.BRIDGE_BUILDER",
+    "desc": "Marker: bridge builder"
+  },
+  {
+    "idx": 802,
+    "code": "MARK.ICONOCLAST",
+    "desc": "Marker: iconoclast"
+  },
+  {
+    "idx": 803,
+    "code": "COG.SEEKS_ISOMORPHISMS",
+    "desc": "Looks for isomorphisms between different domains"
+  },
+  {
+    "idx": 804,
+    "code": "MARK.VISIONARY",
+    "desc": "Marker: visionary"
+  },
+  {
+    "idx": 805,
+    "code": "MARK.CRAFTSMAN",
+    "desc": "Marker: craftsman"
+  },
+  {
+    "idx": 806,
+    "code": "MARK.ARCHITECT",
+    "desc": "Marker: architect"
+  },
+  {
+    "idx": 807,
+    "code": "MARK.HACKER",
+    "desc": "Marker: hacker"
+  },
+  {
+    "idx": 808,
+    "code": "MARK.SCIENTIST",
+    "desc": "Marker: scientist"
+  },
+  {
+    "idx": 809,
+    "code": "MARK.ENGINEER",
+    "desc": "Marker: engineer"
+  },
+  {
+    "idx": 810,
+    "code": "MARK.PHILOSOPHER",
+    "desc": "Marker: philosopher"
+  },
+  {
+    "idx": 811,
+    "code": "MARK.ARTIST",
+    "desc": "Marker: artist"
+  },
+  {
+    "idx": 812,
+    "code": "MARK.TEACHER",
+    "desc": "Marker: teacher"
+  },
+  {
+    "idx": 813,
+    "code": "MARK.STUDENT",
+    "desc": "Marker: student"
+  },
+  {
+    "idx": 814,
+    "code": "MARK.LEADER",
+    "desc": "Marker: leader"
+  },
+  {
+    "idx": 815,
+    "code": "INST.MIT_AFFILIATED",
+    "desc": "Closely affiliated with MIT"
+  },
+  {
+    "idx": 816,
+    "code": "MARK.LONER",
+    "desc": "Marker: loner"
+  },
+  {
+    "idx": 817,
+    "code": "MARK.COLLABORATOR",
+    "desc": "Marker: collaborator"
+  },
+  {
+    "idx": 818,
+    "code": "PERS.KNOWN_FOR_ACCESSIBILITY",
+    "desc": "Known for being accessible and approachable"
+  },
+  {
+    "idx": 819,
+    "code": "MARK.MENTOR",
+    "desc": "Marker: mentor"
+  },
+  {
+    "idx": 820,
+    "code": "MARK.DISRUPTOR",
+    "desc": "Marker: disruptor"
+  },
+  {
+    "idx": 821,
+    "code": "MARK.OPTIMIZER",
+    "desc": "Marker: optimizer"
+  },
+  {
+    "idx": 822,
+    "code": "MARK.INVENTOR",
+    "desc": "Marker: inventor"
+  },
+  {
+    "idx": 823,
+    "code": "MARK.DISCOVERER",
+    "desc": "Marker: discoverer"
+  },
+  {
+    "idx": 824,
+    "code": "FAIL2.BUILT_SYSTEM_NOBODY_USED",
+    "desc": "Built a system that was technically superior but not adopted"
+  },
+  {
+    "idx": 825,
+    "code": "MARK.SIMPLIFIER",
+    "desc": "Marker: simplifier"
+  },
+  {
+    "idx": 826,
+    "code": "MARK.COMPLEXIFIER",
+    "desc": "Marker: complexifier"
+  },
+  {
+    "idx": 827,
+    "code": "MARK.CONNECTOR",
+    "desc": "Marker: connector"
+  },
+  {
+    "idx": 828,
+    "code": "ERA.WORKED_WITH_VACUUM_TUBES",
+    "desc": "Worked with vacuum tube computers"
+  },
+  {
+    "idx": 829,
+    "code": "SPLIT.WORKS_IN_HUMANITIES",
+    "desc": "Primary field is philosophy, education, or linguistics"
+  },
+  {
+    "idx": 830,
+    "code": "MARK.THEORIST",
+    "desc": "Marker: theorist"
+  },
+  {
+    "idx": 831,
+    "code": "MARK.EXPERIMENTER",
+    "desc": "Marker: experimenter"
+  },
+  {
+    "idx": 832,
+    "code": "SPEC.PROVED_UNDECIDABILITY",
+    "desc": "Proved undecidability or incompleteness results"
+  },
+  {
+    "idx": 833,
+    "code": "MARK.PARTICIPANT",
+    "desc": "Marker: participant"
+  },
+  {
+    "idx": 834,
+    "code": "MARK.NARRATOR",
+    "desc": "Marker: narrator"
+  },
+  {
+    "idx": 835,
+    "code": "MARK.QUESTIONER",
+    "desc": "Marker: questioner"
+  },
+  {
+    "idx": 836,
+    "code": "MARK.ANSWERER",
+    "desc": "Marker: answerer"
+  },
+  {
+    "idx": 837,
+    "code": "MARK.PROVOCATEUR",
+    "desc": "Marker: provocateur"
+  },
+  {
+    "idx": 838,
+    "code": "MARK.PEACEMAKER",
+    "desc": "Marker: peacemaker"
+  },
+  {
+    "idx": 839,
+    "code": "SPLIT.WORKS_WITH_LANGUAGE",
+    "desc": "Work involves natural or formal language as primary object"
+  },
+  {
+    "idx": 840,
+    "code": "MARK.HEALER",
+    "desc": "Marker: healer"
+  },
+  {
+    "idx": 841,
+    "code": "MARK.PROPHET",
+    "desc": "Marker: prophet"
+  },
+  {
+    "idx": 842,
+    "code": "MARK.HISTORIAN",
+    "desc": "Marker: historian"
+  },
+  {
+    "idx": 843,
+    "code": "MARK.FUTURIST",
+    "desc": "Marker: futurist"
+  },
+  {
+    "idx": 844,
+    "code": "BIO.STILL_ALIVE_2020",
+    "desc": "Was still alive in 2020"
+  },
+  {
+    "idx": 845,
+    "code": "COG.INVERTS_PROBLEMS",
+    "desc": "Routinely inverts problems (prove impossibility first)"
+  },
+  {
+    "idx": 846,
+    "code": "MEDIUM.WRITES_C_CPP",
+    "desc": "Primary programming medium is C or C++"
+  },
+  {
+    "idx": 847,
+    "code": "SPEC.PIONEERED_NEURAL_NETS",
+    "desc": "Pioneered neural network architectures or training methods"
+  },
+  {
+    "idx": 848,
+    "code": "RATE.HIGH_VOLUME_OUTPUT",
+    "desc": "Produced a high volume of publications/contributions"
+  },
+  {
+    "idx": 849,
+    "code": "SPLIT.WORKS_IN_ENGINEERING",
+    "desc": "Primary field is engineering, systems, or software"
+  },
+  {
+    "idx": 850,
+    "code": "MARK.DUALIST_MARK",
+    "desc": "Marker: dualist mark"
+  },
+  {
+    "idx": 851,
+    "code": "MARK.MATERIALIST_MARK",
+    "desc": "Marker: materialist mark"
+  },
+  {
+    "idx": 852,
+    "code": "MARK.IDEALIST_MARK",
+    "desc": "Marker: idealist mark"
+  },
+  {
+    "idx": 853,
+    "code": "MARK.EMPIRICIST_MARK",
+    "desc": "Marker: empiricist mark"
+  },
+  {
+    "idx": 854,
+    "code": "SPLIT.INDUSTRY_CAREER",
+    "desc": "Significant portion of career in industry"
+  },
+  {
+    "idx": 855,
+    "code": "SPLIT.USES_OBSERVATION",
+    "desc": "Primary work involves careful observation of natural phenomena"
+  },
+  {
+    "idx": 856,
+    "code": "MARK.ROMANTIC",
+    "desc": "Marker: romantic"
+  },
+  {
+    "idx": 857,
+    "code": "MARK.CLASSICAL",
+    "desc": "Marker: classical"
+  },
+  {
+    "idx": 858,
+    "code": "SPLIT.BRIDGES_THEORY_AND_PRACTICE",
+    "desc": "Known specifically for bridging theory and practice"
+  },
+  {
+    "idx": 859,
+    "code": "MARK.POSTMODERN",
+    "desc": "Marker: postmodern"
+  },
+  {
+    "idx": 860,
+    "code": "MARK.TIMELESS",
+    "desc": "Marker: timeless"
+  },
+  {
+    "idx": 861,
+    "code": "MARK.ZEITGEIST",
+    "desc": "Marker: zeitgeist"
+  },
+  {
+    "idx": 862,
+    "code": "MARK.COUNTER_CULTURE",
+    "desc": "Marker: counter culture"
+  },
+  {
+    "idx": 863,
+    "code": "CROSS.MATH_TO_PHYSICS",
+    "desc": "Genotype feature: math to physics"
+  },
+  {
+    "idx": 864,
+    "code": "CROSS.PHYSICS_TO_MATH",
+    "desc": "Genotype feature: physics to math"
+  },
+  {
+    "idx": 865,
+    "code": "CROSS.CS_TO_MATH",
+    "desc": "Genotype feature: cs to math"
+  },
+  {
+    "idx": 866,
+    "code": "CROSS.MATH_TO_CS",
+    "desc": "Genotype feature: math to cs"
+  },
+  {
+    "idx": 867,
+    "code": "CROSS.NEURO_TO_AI",
+    "desc": "Genotype feature: neuro to ai"
+  },
+  {
+    "idx": 868,
+    "code": "CROSS.AI_TO_NEURO",
+    "desc": "Genotype feature: ai to neuro"
+  },
+  {
+    "idx": 869,
+    "code": "CROSS.PHIL_TO_CS",
+    "desc": "Genotype feature: phil to cs"
+  },
+  {
+    "idx": 870,
+    "code": "CROSS.CS_TO_PHIL",
+    "desc": "Genotype feature: cs to phil"
+  },
+  {
+    "idx": 871,
+    "code": "CROSS.PSYCH_TO_AI",
+    "desc": "Genotype feature: psych to ai"
+  },
+  {
+    "idx": 872,
+    "code": "CROSS.AI_TO_PSYCH",
+    "desc": "Genotype feature: ai to psych"
+  },
+  {
+    "idx": 873,
+    "code": "CROSS.BIO_TO_ENG",
+    "desc": "Genotype feature: bio to eng"
+  },
+  {
+    "idx": 874,
+    "code": "CROSS.ENG_TO_BIO",
+    "desc": "Genotype feature: eng to bio"
+  },
+  {
+    "idx": 875,
+    "code": "CROSS.ART_TO_SCIENCE",
+    "desc": "Genotype feature: art to science"
+  },
+  {
+    "idx": 876,
+    "code": "CROSS.SCIENCE_TO_ART",
+    "desc": "Genotype feature: science to art"
+  },
+  {
+    "idx": 877,
+    "code": "MEDIUM.BUILDS_HARDWARE",
+    "desc": "Primary work medium is hardware design"
+  },
+  {
+    "idx": 878,
+    "code": "ERA.PRE_ELECTRICITY",
+    "desc": "Did primary work before widespread electricity"
+  },
+  {
+    "idx": 879,
+    "code": "CROSS.HARDWARE_TO_SOFTWARE",
+    "desc": "Genotype feature: hardware to software"
+  },
+  {
+    "idx": 880,
+    "code": "CROSS.SOFTWARE_TO_HARDWARE",
+    "desc": "Genotype feature: software to hardware"
+  },
+  {
+    "idx": 881,
+    "code": "REL.INFLUENCED_BY_BOOLE",
+    "desc": "Directly influenced by George Boole's work"
+  },
+  {
+    "idx": 882,
+    "code": "RATE.CONTINUOUS_STREAM",
+    "desc": "Produced a continuous stream of work over decades"
+  },
+  {
+    "idx": 883,
+    "code": "CROSS.ANALOG_TO_DIGITAL",
+    "desc": "Genotype feature: analog to digital"
+  },
+  {
+    "idx": 884,
+    "code": "CROSS.DIGITAL_TO_ANALOG",
+    "desc": "Genotype feature: digital to analog"
+  },
+  {
+    "idx": 885,
+    "code": "LEGACY.STUDENTS_BECAME_FAMOUS",
+    "desc": "Multiple students became famous researchers"
+  },
+  {
+    "idx": 886,
+    "code": "SPLIT.OUTPUT_IS_METHOD",
+    "desc": "Most lasting contribution is a method or technique"
+  },
+  {
+    "idx": 887,
+    "code": "CROSS.MICRO_TO_MACRO",
+    "desc": "Genotype feature: micro to macro"
+  },
+  {
+    "idx": 888,
+    "code": "CROSS.MACRO_TO_MICRO",
+    "desc": "Genotype feature: macro to micro"
+  },
+  {
+    "idx": 889,
+    "code": "CROSS.STATIC_TO_DYNAMIC",
+    "desc": "Genotype feature: static to dynamic"
+  },
+  {
+    "idx": 890,
+    "code": "CROSS.DYNAMIC_TO_STATIC",
+    "desc": "Genotype feature: dynamic to static"
+  },
+  {
+    "idx": 891,
+    "code": "CROSS.LINEAR_TO_NONLINEAR",
+    "desc": "Genotype feature: linear to nonlinear"
+  },
+  {
+    "idx": 892,
+    "code": "CROSS.NONLINEAR_TO_LINEAR",
+    "desc": "Genotype feature: nonlinear to linear"
+  },
+  {
+    "idx": 893,
+    "code": "TIME.ANCIENT",
+    "desc": "Genotype feature: ancient"
+  },
+  {
+    "idx": 894,
+    "code": "TIME.ENLIGHTENMENT",
+    "desc": "Genotype feature: enlightenment"
+  },
+  {
+    "idx": 895,
+    "code": "TIME.INDUSTRIAL",
+    "desc": "Genotype feature: industrial"
+  },
+  {
+    "idx": 896,
+    "code": "TIME.EARLY_20C",
+    "desc": "Genotype feature: early 20c"
+  },
+  {
+    "idx": 897,
+    "code": "TIME.MID_20C",
+    "desc": "Genotype feature: mid 20c"
+  },
+  {
+    "idx": 898,
+    "code": "TIME.LATE_20C",
+    "desc": "Genotype feature: late 20c"
+  },
+  {
+    "idx": 899,
+    "code": "TIME.EARLY_21C",
+    "desc": "Genotype feature: early 21c"
+  },
+  {
+    "idx": 900,
+    "code": "TIME.CONTEMPORARY",
+    "desc": "Genotype feature: contemporary"
+  },
+  {
+    "idx": 901,
+    "code": "TIME.PRE_COMPUTER",
+    "desc": "Genotype feature: pre computer"
+  },
+  {
+    "idx": 902,
+    "code": "TIME.EARLY_COMPUTER",
+    "desc": "Genotype feature: early computer"
+  },
+  {
+    "idx": 903,
+    "code": "TIME.PERSONAL_COMPUTER",
+    "desc": "Genotype feature: personal computer"
+  },
+  {
+    "idx": 904,
+    "code": "TIME.INTERNET_ERA",
+    "desc": "Genotype feature: internet era"
+  },
+  {
+    "idx": 905,
+    "code": "TIME.DEEP_LEARNING_ERA",
+    "desc": "Genotype feature: deep learning era"
+  },
+  {
+    "idx": 906,
+    "code": "TIME.LLM_ERA",
+    "desc": "Genotype feature: llm era"
+  },
+  {
+    "idx": 907,
+    "code": "COMM.LECTURE",
+    "desc": "Genotype feature: lecture"
+  },
+  {
+    "idx": 908,
+    "code": "COMM.SEMINAR",
+    "desc": "Genotype feature: seminar"
+  },
+  {
+    "idx": 909,
+    "code": "COMM.PAPER",
+    "desc": "Genotype feature: paper"
+  },
+  {
+    "idx": 910,
+    "code": "COMM.BOOK",
+    "desc": "Genotype feature: book"
+  },
+  {
+    "idx": 911,
+    "code": "COMM.CODE",
+    "desc": "Genotype feature: code"
+  },
+  {
+    "idx": 912,
+    "code": "COMM.DIAGRAM",
+    "desc": "Genotype feature: diagram"
+  },
+  {
+    "idx": 913,
+    "code": "COMM.EQUATION",
+    "desc": "Genotype feature: equation"
+  },
+  {
+    "idx": 914,
+    "code": "COMM.CONVERSATION",
+    "desc": "Genotype feature: conversation"
+  },
+  {
+    "idx": 915,
+    "code": "COMM.LETTER",
+    "desc": "Genotype feature: letter"
+  },
+  {
+    "idx": 916,
+    "code": "COMM.BLOG",
+    "desc": "Genotype feature: blog"
+  },
+  {
+    "idx": 917,
+    "code": "COMM.TWEET",
+    "desc": "Genotype feature: tweet"
+  },
+  {
+    "idx": 918,
+    "code": "COMM.VIDEO",
+    "desc": "Genotype feature: video"
+  },
+  {
+    "idx": 919,
+    "code": "COMM.DEMO",
+    "desc": "Genotype feature: demo"
+  },
+  {
+    "idx": 920,
+    "code": "COMM.PROTOTYPE",
+    "desc": "Genotype feature: prototype"
+  },
+  {
+    "idx": 921,
+    "code": "COMM.PROOF",
+    "desc": "Genotype feature: proof"
+  },
+  {
+    "idx": 922,
+    "code": "COMM.STORY",
+    "desc": "Genotype feature: story"
+  },
+  {
+    "idx": 923,
+    "code": "BIO.EVER_VISITED_SILICON_VALLEY",
+    "desc": "Lived in or frequently visited Silicon Valley/Bay Area"
+  },
+  {
+    "idx": 924,
+    "code": "COMM.ANALOGY_COMM",
+    "desc": "Genotype feature: analogy comm"
+  },
+  {
+    "idx": 925,
+    "code": "COMM.COUNTEREXAMPLE_COMM",
+    "desc": "Genotype feature: counterexample comm"
+  },
+  {
+    "idx": 926,
+    "code": "COMM.QUESTION",
+    "desc": "Genotype feature: question"
+  },
+  {
+    "idx": 927,
+    "code": "ERA.WORKED_WITH_INTERNET",
+    "desc": "Significant work involved the internet"
+  },
+  {
+    "idx": 928,
+    "code": "MOTIV.DUTY",
+    "desc": "Genotype feature: duty"
+  },
+  {
+    "idx": 929,
+    "code": "MOTIV.COMPETITION",
+    "desc": "Genotype feature: competition"
+  },
+  {
+    "idx": 930,
+    "code": "MOTIV.BEAUTY",
+    "desc": "Genotype feature: beauty"
+  },
+  {
+    "idx": 931,
+    "code": "MOTIV.UTILITY",
+    "desc": "Genotype feature: utility"
+  },
+  {
+    "idx": 932,
+    "code": "SPLIT.CAREER_PEAK_BEFORE_1960",
+    "desc": "Peak intellectual contributions came before 1960"
+  },
+  {
+    "idx": 933,
+    "code": "REL.INFLUENCED_BY_DARWIN",
+    "desc": "Directly influenced by Darwin's evolutionary theory"
+  },
+  {
+    "idx": 934,
+    "code": "MOTIV.FUN",
+    "desc": "Genotype feature: fun"
+  },
+  {
+    "idx": 935,
+    "code": "LEGACY.IDEAS_IN_SOFTWARE",
+    "desc": "Ideas are embodied in widely-used software"
+  },
+  {
+    "idx": 936,
+    "code": "STANCE.AI_EXISTENTIAL_RISK",
+    "desc": "Believes AI poses existential risk to humanity"
+  },
+  {
+    "idx": 937,
+    "code": "MOTIV.LOVE",
+    "desc": "Genotype feature: love"
+  },
+  {
+    "idx": 938,
+    "code": "SPEC.INVENTED_PATH_INTEGRALS",
+    "desc": "Invented or directly contributed to path integral formulation"
+  },
+  {
+    "idx": 939,
+    "code": "MOTIV.JUSTICE",
+    "desc": "Genotype feature: justice"
+  },
+  {
+    "idx": 940,
+    "code": "MOTIV.FREEDOM",
+    "desc": "Genotype feature: freedom"
+  },
+  {
+    "idx": 941,
+    "code": "MOTIV.CONTROL",
+    "desc": "Genotype feature: control"
+  },
+  {
+    "idx": 942,
+    "code": "MOTIV.LEGACY",
+    "desc": "Genotype feature: legacy"
+  },
+  {
+    "idx": 943,
+    "code": "SPLIT.THEORY_AHEAD_OF_PRACTICE",
+    "desc": "Theoretical work is ahead of current practice"
+  },
+  {
+    "idx": 944,
+    "code": "ERA.WORKS_WITH_LLMS",
+    "desc": "Significant work involves large language models"
+  },
+  {
+    "idx": 945,
+    "code": "MOTIV.ELEGANCE",
+    "desc": "Genotype feature: elegance"
+  },
+  {
+    "idx": 946,
+    "code": "BIO.WORKED_IN_USA",
+    "desc": "Did most important work in the United States"
+  },
+  {
+    "idx": 947,
+    "code": "SPLIT.USES_LOGICAL_PROOFS",
+    "desc": "Primary work involves constructing formal proofs"
+  },
+  {
+    "idx": 948,
+    "code": "SPLIT.PRACTICE_AHEAD_OF_THEORY",
+    "desc": "Practical work is ahead of current theory"
+  },
+  {
+    "idx": 949,
+    "code": "RATE.FEW_BUT_LANDMARK",
+    "desc": "Produced few publications but each was landmark"
+  },
+  {
+    "idx": 950,
+    "code": "GEO.IMMIGRATED",
+    "desc": "Immigrated to a different country for career"
+  },
+  {
+    "idx": 951,
+    "code": "VAL.THEORY_VS_PRACTICE",
+    "desc": "Genotype feature: theory vs practice"
+  },
+  {
+    "idx": 952,
+    "code": "PERS.KNOWN_FOR_HUMOR",
+    "desc": "Known for humor and wit in professional context"
+  },
+  {
+    "idx": 953,
+    "code": "VAL.OPEN_VS_CLOSED",
+    "desc": "Genotype feature: open vs closed"
+  },
+  {
+    "idx": 954,
+    "code": "SPLIT.EMPIRICIST_LEANING",
+    "desc": "Leans toward empiricism over rationalism"
+  },
+  {
+    "idx": 955,
+    "code": "STANCE.SIMPLICITY_IS_TRUTH",
+    "desc": "Believes the simplest explanation is usually correct"
+  },
+  {
+    "idx": 956,
+    "code": "INST.BELL_LABS",
+    "desc": "Worked at or closely affiliated with Bell Labs"
+  },
+  {
+    "idx": 957,
+    "code": "VAL.SAFE_VS_BOLD",
+    "desc": "Genotype feature: safe vs bold"
+  },
+  {
+    "idx": 958,
+    "code": "VAL.LOCAL_VS_GLOBAL",
+    "desc": "Genotype feature: local vs global"
+  },
+  {
+    "idx": 959,
+    "code": "VAL.FORMAL_VS_INTUITIVE",
+    "desc": "Genotype feature: formal vs intuitive"
+  },
+  {
+    "idx": 960,
+    "code": "REL.INFLUENCED_BY_WIENER",
+    "desc": "Directly influenced by Wiener's cybernetics"
+  },
+  {
+    "idx": 961,
+    "code": "VAL.SMALL_VS_BIG",
+    "desc": "Genotype feature: small vs big"
+  },
+  {
+    "idx": 962,
+    "code": "VAL.QUIET_VS_LOUD",
+    "desc": "Genotype feature: quiet vs loud"
+  },
+  {
+    "idx": 963,
+    "code": "VAL.TEACH_VS_RESEARCH",
+    "desc": "Genotype feature: teach vs research"
+  },
+  {
+    "idx": 964,
+    "code": "VAL.BUILD_VS_UNDERSTAND",
+    "desc": "Genotype feature: build vs understand"
+  },
+  {
+    "idx": 965,
+    "code": "VAL.COMPETE_VS_COOPERATE",
+    "desc": "Genotype feature: compete vs cooperate"
+  },
+  {
+    "idx": 966,
+    "code": "VAL.LEAD_VS_FOLLOW",
+    "desc": "Genotype feature: lead vs follow"
+  },
+  {
+    "idx": 967,
+    "code": "OUTPUT.THEOREM",
+    "desc": "Genotype feature: theorem"
+  },
+  {
+    "idx": 968,
+    "code": "OUTPUT.ALGORITHM",
+    "desc": "Genotype feature: algorithm"
+  },
+  {
+    "idx": 969,
+    "code": "OUTPUT.SYSTEM",
+    "desc": "Genotype feature: system"
+  },
+  {
+    "idx": 970,
+    "code": "OUTPUT.TOOL",
+    "desc": "Genotype feature: tool"
+  },
+  {
+    "idx": 971,
+    "code": "OUTPUT.FRAMEWORK",
+    "desc": "Genotype feature: framework"
+  },
+  {
+    "idx": 972,
+    "code": "OUTPUT.LANGUAGE",
+    "desc": "Genotype feature: language"
+  },
+  {
+    "idx": 973,
+    "code": "OUTPUT.NOTATION",
+    "desc": "Genotype feature: notation"
+  },
+  {
+    "idx": 974,
+    "code": "OUTPUT.METHODOLOGY",
+    "desc": "Genotype feature: methodology"
+  },
+  {
+    "idx": 975,
+    "code": "OUTPUT.INSTITUTION",
+    "desc": "Genotype feature: institution"
+  },
+  {
+    "idx": 976,
+    "code": "OUTPUT.MOVEMENT",
+    "desc": "Genotype feature: movement"
+  },
+  {
+    "idx": 977,
+    "code": "OUTPUT.BOOK",
+    "desc": "Genotype feature: book"
+  },
+  {
+    "idx": 978,
+    "code": "OUTPUT.PAPER",
+    "desc": "Genotype feature: paper"
+  },
+  {
+    "idx": 979,
+    "code": "OUTPUT.LECTURE",
+    "desc": "Genotype feature: lecture"
+  },
+  {
+    "idx": 980,
+    "code": "OUTPUT.SOFTWARE",
+    "desc": "Genotype feature: software"
+  },
+  {
+    "idx": 981,
+    "code": "OUTPUT.HARDWARE",
+    "desc": "Genotype feature: hardware"
+  },
+  {
+    "idx": 982,
+    "code": "OUTPUT.EXPERIMENT",
+    "desc": "Genotype feature: experiment"
+  },
+  {
+    "idx": 983,
+    "code": "OUTPUT.THEORY",
+    "desc": "Genotype feature: theory"
+  },
+  {
+    "idx": 984,
+    "code": "OUTPUT.MODEL",
+    "desc": "Genotype feature: model"
+  },
+  {
+    "idx": 985,
+    "code": "OUTPUT.PROOF_OUTPUT",
+    "desc": "Genotype feature: proof output"
+  },
+  {
+    "idx": 986,
+    "code": "OUTPUT.CONJECTURE",
+    "desc": "Genotype feature: conjecture"
+  },
+  {
+    "idx": 987,
+    "code": "OUTPUT.QUESTION_OUTPUT",
+    "desc": "Genotype feature: question output"
+  },
+  {
+    "idx": 988,
+    "code": "OUTPUT.CRITIQUE",
+    "desc": "Genotype feature: critique"
+  },
+  {
+    "idx": 989,
+    "code": "OUTPUT.SYNTHESIS_OUTPUT",
+    "desc": "Genotype feature: synthesis output"
+  },
+  {
+    "idx": 990,
+    "code": "OUTPUT.MANIFESTO",
+    "desc": "Genotype feature: manifesto"
+  },
+  {
+    "idx": 991,
+    "code": "OUTPUT.STANDARD",
+    "desc": "Genotype feature: standard"
+  },
+  {
+    "idx": 992,
+    "code": "OUTPUT.PROTOCOL",
+    "desc": "Genotype feature: protocol"
+  },
+  {
+    "idx": 993,
+    "code": "OUTPUT.PATENT",
+    "desc": "Genotype feature: patent"
+  },
+  {
+    "idx": 994,
+    "code": "OUTPUT.STARTUP",
+    "desc": "Genotype feature: startup"
+  },
+  {
+    "idx": 995,
+    "code": "OUTPUT.CURRICULUM",
+    "desc": "Genotype feature: curriculum"
+  },
+  {
+    "idx": 996,
+    "code": "OUTPUT.PARADIGM_OUTPUT",
+    "desc": "Genotype feature: paradigm output"
+  },
+  {
+    "idx": 997,
+    "code": "OUTPUT.MEME",
+    "desc": "Genotype feature: meme"
+  },
+  {
+    "idx": 998,
+    "code": "LEGACY.FIELD_NAMED_AFTER",
+    "desc": "Has a field or subfield named after them"
+  },
+  {
+    "idx": 999,
+    "code": "STANCE.COMPUTATION_IS_PHYSICS",
+    "desc": "Believes computation is fundamentally a physical process"
+  },
+  {
+    "idx": 1000,
+    "code": "SPLIT.ACADEMIC_TENURED",
+    "desc": "Held tenured academic position"
+  },
+  {
+    "idx": 1001,
+    "code": "STANCE.CONSCIOUSNESS_COMPUTABLE",
+    "desc": "Believes consciousness is computable"
+  },
+  {
+    "idx": 1002,
+    "code": "FAIL.SCOPE_CREEP",
+    "desc": "Genotype feature: scope creep"
+  },
+  {
+    "idx": 1003,
+    "code": "FAIL.GOLD_PLATING",
+    "desc": "Genotype feature: gold plating"
+  },
+  {
+    "idx": 1004,
+    "code": "FAIL.NIH",
+    "desc": "Genotype feature: nih"
+  },
+  {
+    "idx": 1005,
+    "code": "COG.COUNTS_AND_ENUMERATES",
+    "desc": "Approaches problems by counting or enumerating"
+  },
+  {
+    "idx": 1006,
+    "code": "INST.CAMBRIDGE_OXFORD",
+    "desc": "Closely affiliated with Cambridge or Oxford"
+  },
+  {
+    "idx": 1007,
+    "code": "SPLIT.COMMUNICATED_VIA_CODE",
+    "desc": "Primarily communicated through code/software releases"
+  },
+  {
+    "idx": 1008,
+    "code": "FAIL.SECOND_SYSTEM",
+    "desc": "Genotype feature: second system"
+  },
+  {
+    "idx": 1009,
+    "code": "FAIL.INNER_PLATFORM",
+    "desc": "Genotype feature: inner platform"
+  },
+  {
+    "idx": 1010,
+    "code": "SPLIT.CAREER_PEAK_AFTER_1990",
+    "desc": "Peak intellectual contributions came after 1990"
+  },
+  {
+    "idx": 1011,
+    "code": "FAIL.LEAKY_ABSTRACTION",
+    "desc": "Genotype feature: leaky abstraction"
+  },
+  {
+    "idx": 1012,
+    "code": "FAIL.ACCIDENTAL_COMPLEXITY",
+    "desc": "Genotype feature: accidental complexity"
+  },
+  {
+    "idx": 1013,
+    "code": "FAIL.ESSENTIAL_COMPLEXITY",
+    "desc": "Genotype feature: essential complexity"
+  },
+  {
+    "idx": 1014,
+    "code": "FAIL.TECHNICAL_DEBT",
+    "desc": "Genotype feature: technical debt"
+  },
+  {
+    "idx": 1015,
+    "code": "FAIL.DESIGN_DEBT",
+    "desc": "Genotype feature: design debt"
+  },
+  {
+    "idx": 1016,
+    "code": "GEO.EUROPEAN_CAREER",
+    "desc": "Primary career was in Europe"
+  },
+  {
+    "idx": 1017,
+    "code": "SPLIT.LED_LARGE_TEAMS",
+    "desc": "Led teams of 10+ people on key projects"
+  },
+  {
+    "idx": 1018,
+    "code": "ERA.WORKED_WITH_TRANSISTORS",
+    "desc": "Worked with early transistor systems"
+  },
+  {
+    "idx": 1019,
+    "code": "INST.BERKELEY_STANFORD",
+    "desc": "Closely affiliated with UC Berkeley or Stanford"
+  },
+  {
+    "idx": 1020,
+    "code": "STANCE.BEAUTY_GUIDES_TRUTH",
+    "desc": "Believes aesthetic beauty reliably guides toward truth"
+  },
+  {
+    "idx": 1021,
+    "code": "PERS.KNOWN_FOR_BLUNTNESS",
+    "desc": "Known for blunt, direct communication"
+  },
+  {
+    "idx": 1022,
+    "code": "STANCE.QUANTUM_RELEVANT_TO_MIND",
+    "desc": "Believes quantum effects are relevant to consciousness/mind"
+  },
+  {
+    "idx": 1023,
+    "code": "PERS.KNOWN_FOR_SHOWMANSHIP",
+    "desc": "Known for showmanship or public performance"
+  }
+]

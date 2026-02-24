@@ -13,21 +13,22 @@
 //! 3. An evaluation framework (SignalCompetition)
 //! 4. Metrics for comparison (AUC-ROC, correlation, calibration)
 
-// Allow deprecated types - this module intentionally uses the legacy signal frames
-// for competition/comparison purposes. Will migrate to SignalSnapshot in future.
+// Allow deprecated types - secondary frame structs (InfoSignals, ThermoSignals, TopoSignals)
+// are still returned by SignalSnapshot's compute methods.
 #![allow(deprecated)]
 
 use serde::{Deserialize, Serialize};
 use crate::signals::{
-    KVCache, MultiFrameSignals,
-    compute_layer_signals, compute_multi_frame_from_layers, compute_architectural_signals,
+    KVCache, SignalSnapshot,
+    compute_architectural_signals,
 };
 
-/// Compute multi-frame signals from KV cache (shared by all linear-parameterization predictors)
-fn multi_frame(kv: &KVCache, prev_kv: Option<&KVCache>) -> MultiFrameSignals {
-    let layer_signals = compute_layer_signals(kv);
-    let prev_signals = prev_kv.map(compute_layer_signals);
-    compute_multi_frame_from_layers(&layer_signals, prev_signals.as_deref())
+/// Build SignalSnapshot pair from KV caches (shared by all linear-parameterization predictors)
+fn snapshots(kv: &KVCache, prev_kv: Option<&KVCache>) -> (SignalSnapshot, Option<SignalSnapshot>) {
+    let prev_snapshot = prev_kv.map(|pk| SignalSnapshot::from_kv_cache(pk, None));
+    let prev_layer_stats = prev_snapshot.as_ref().map(|s| s.layer_stats.as_slice());
+    let snapshot = SignalSnapshot::from_kv_cache(kv, prev_layer_stats);
+    (snapshot, prev_snapshot)
 }
 
 // PREDICTION TARGET
@@ -124,8 +125,8 @@ impl LearningPredictor for BiologicalPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let multi = multi_frame(kv, prev_kv);
-        let bio = &multi.biological;
+        let (snap, _) = snapshots(kv, prev_kv);
+        let bio = &snap.zones;
 
         // Weighted combination
         let raw_score = bio.da * self.da_weight
@@ -154,13 +155,13 @@ impl LearningPredictor for BiologicalPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let multi = multi_frame(kv, prev_kv);
+        let (snap, _) = snapshots(kv, prev_kv);
         vec![
-            multi.biological.glu,
-            multi.biological.gaba,
-            multi.biological.ach,
-            multi.biological.ne,
-            multi.biological.da,
+            snap.zones.glu,
+            snap.zones.gaba,
+            snap.zones.ach,
+            snap.zones.ne,
+            snap.zones.da,
         ]
     }
 
@@ -190,8 +191,8 @@ impl LearningPredictor for InformationPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let multi = multi_frame(kv, prev_kv);
-        let info = &multi.information;
+        let (snap, prev_snap) = snapshots(kv, prev_kv);
+        let info = snap.compute_info(prev_snap.as_ref());
 
         // Learning = novelty + efficient compression
         let raw_score = info.novelty * self.novelty_weight
@@ -214,14 +215,15 @@ impl LearningPredictor for InformationPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let multi = multi_frame(kv, prev_kv);
+        let (snap, prev_snap) = snapshots(kv, prev_kv);
+        let info = snap.compute_info(prev_snap.as_ref());
         vec![
-            multi.information.bandwidth,
-            multi.information.compression,
-            multi.information.channel_utilization,
-            multi.information.snr,
-            multi.information.novelty,
-            multi.information.redundancy,
+            info.bandwidth,
+            info.compression,
+            info.channel_utilization,
+            info.snr,
+            info.novelty,
+            info.redundancy,
         ]
     }
 
@@ -251,8 +253,8 @@ impl LearningPredictor for ThermodynamicPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let multi = multi_frame(kv, prev_kv);
-        let thermo = &multi.thermodynamic;
+        let (snap, prev_snap) = snapshots(kv, prev_kv);
+        let thermo = snap.compute_thermo(prev_snap.as_ref());
 
         // Learning = work output + cooling (consolidation)
         let work_normalized = thermo.work_output / (thermo.heat_input.max(0.01));
@@ -276,14 +278,15 @@ impl LearningPredictor for ThermodynamicPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let multi = multi_frame(kv, prev_kv);
+        let (snap, prev_snap) = snapshots(kv, prev_kv);
+        let thermo = snap.compute_thermo(prev_snap.as_ref());
         vec![
-            multi.thermodynamic.heat_input,
-            multi.thermodynamic.cooling_rate,
-            multi.thermodynamic.temperature,
-            multi.thermodynamic.pressure,
-            multi.thermodynamic.work_output,
-            multi.thermodynamic.equilibrium_distance,
+            thermo.heat_input,
+            thermo.cooling_rate,
+            thermo.temperature,
+            thermo.pressure,
+            thermo.work_output,
+            thermo.equilibrium_distance,
         ]
     }
 
@@ -313,8 +316,8 @@ impl LearningPredictor for TopologicalPredictor {
     }
 
     fn predict(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> LearningPrediction {
-        let multi = multi_frame(kv, prev_kv);
-        let topo = &multi.topological;
+        let (snap, prev_snap) = snapshots(kv, prev_kv);
+        let topo = snap.compute_topo(prev_snap.as_ref());
 
         // Learning = attractor shift (change) + basin stability (consolidation)
         let shift_normalized = topo.attractor_shift / (topo.active_dims.max(1.0));
@@ -338,14 +341,15 @@ impl LearningPredictor for TopologicalPredictor {
     }
 
     fn extract_features(&self, kv: &KVCache, prev_kv: Option<&KVCache>) -> Vec<f64> {
-        let multi = multi_frame(kv, prev_kv);
+        let (snap, prev_snap) = snapshots(kv, prev_kv);
+        let topo = snap.compute_topo(prev_snap.as_ref());
         vec![
-            multi.topological.expansion,
-            multi.topological.contraction,
-            multi.topological.active_dims,
-            multi.topological.curvature,
-            multi.topological.attractor_shift,
-            multi.topological.basin_stability,
+            topo.expansion,
+            topo.contraction,
+            topo.active_dims,
+            topo.curvature,
+            topo.attractor_shift,
+            topo.basin_stability,
         ]
     }
 

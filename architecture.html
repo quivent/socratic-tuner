@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Socratic Tuner — Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0f; color: #c8c8d0; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; overflow-x: hidden; }
+
+  h1 { text-align: center; padding: 28px 0 6px; font-size: 22px; color: #e0e0e8; letter-spacing: 2px; }
+  .subtitle { text-align: center; font-size: 12px; color: #666; margin-bottom: 28px; letter-spacing: 1px; }
+
+  /* ---- Layer strips ---- */
+  .layer { position: relative; padding: 18px 32px; margin: 0 auto; max-width: 1200px; }
+  .layer-label {
+    position: absolute; left: -8px; top: 50%; transform: translateY(-50%) rotate(-90deg);
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase; opacity: 0.4;
+    white-space: nowrap;
+  }
+
+  /* ---- Boxes ---- */
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+  .box {
+    border: 1px solid; border-radius: 5px; padding: 7px 12px; font-size: 11px;
+    text-align: center; min-width: 100px; position: relative; cursor: default;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .box:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  .box .label { font-weight: 700; font-size: 11px; }
+  .box .desc { font-size: 9px; opacity: 0.6; margin-top: 2px; }
+  .box .lines { font-size: 8px; opacity: 0.35; position: absolute; top: 3px; right: 6px; }
+
+  /* Color themes */
+  .svelte    { border-color: #ff3e00; background: rgba(255,62,0,0.08); color: #ff6a33; }
+  .ipc       { border-color: #555; background: rgba(80,80,80,0.1); color: #999; }
+  .command   { border-color: #b87333; background: rgba(184,115,51,0.08); color: #d4955a; }
+  .backend   { border-color: #dea584; background: rgba(222,165,132,0.06); color: #dea584; }
+  .signal    { border-color: #8b5cf6; background: rgba(139,92,246,0.08); color: #a78bfa; }
+  .external  { border-color: #22c55e; background: rgba(34,197,94,0.08); color: #4ade80; }
+  .data      { border-color: #0ea5e9; background: rgba(14,165,233,0.08); color: #38bdf8; }
+  .training  { border-color: #f59e0b; background: rgba(245,158,11,0.08); color: #fbbf24; }
+  .mind      { border-color: #ec4899; background: rgba(236,72,153,0.08); color: #f472b6; }
+
+  /* ---- Arrows ---- */
+  .arrow-zone { display: flex; justify-content: center; margin: 2px 0; }
+  .arrow-zone svg { display: block; }
+
+  /* ---- Closed loop ---- */
+  .loop-section {
+    margin: 32px auto; max-width: 1100px; padding: 24px 32px;
+    border: 1px solid #333; border-radius: 8px; background: rgba(20,20,30,0.6);
+  }
+  .loop-section h2 { font-size: 14px; color: #fbbf24; margin-bottom: 16px; letter-spacing: 1px; }
+
+  .loop-row { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+  .loop-node {
+    border: 1px solid; border-radius: 5px; padding: 8px 14px; font-size: 11px;
+    text-align: center; min-width: 110px;
+  }
+  .loop-arrow { color: #555; font-size: 18px; padding: 0 4px; }
+  .loop-type { font-size: 9px; color: #666; text-align: center; margin-top: 2px; }
+
+  /* ---- Signal frames ---- */
+  .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 24px auto; max-width: 1100px; padding: 0 32px; }
+  .frame-card {
+    border: 1px solid #333; border-radius: 6px; padding: 14px; background: rgba(20,20,30,0.5);
+  }
+  .frame-card h3 { font-size: 12px; margin-bottom: 8px; letter-spacing: 1px; }
+  .frame-card .zone { font-size: 10px; margin: 3px 0; display: flex; justify-content: space-between; }
+  .frame-card .zone .name { opacity: 0.8; }
+  .frame-card .zone .layers { opacity: 0.4; font-size: 9px; }
+
+  /* ---- State table ---- */
+  .state-section { margin: 24px auto; max-width: 1100px; padding: 0 32px; }
+  .state-section h2 { font-size: 14px; color: #38bdf8; margin-bottom: 12px; letter-spacing: 1px; }
+  .state-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .state-item { font-size: 10px; padding: 6px 10px; border: 1px solid #222; border-radius: 4px; background: rgba(14,165,233,0.04); }
+  .state-item .sname { color: #38bdf8; font-weight: 700; }
+  .state-item .stype { color: #555; margin-left: 4px; }
+
+  /* ---- Footer ---- */
+  .stats {
+    text-align: center; padding: 28px; font-size: 10px; color: #444;
+    border-top: 1px solid #1a1a1a; margin-top: 32px;
+  }
+  .stats span { color: #666; }
+
+  /* ---- Separator ---- */
+  .sep { border: none; border-top: 1px solid #1a1a2a; margin: 8px 32px; }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 800px) {
+    .frames { grid-template-columns: repeat(2, 1fr); }
+    .loop-row { gap: 4px; }
+    .box { min-width: 80px; padding: 5px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>SOCRATIC TUNER</h1>
+<div class="subtitle">Tauri (Rust + Svelte) · Biological Learning with Local LLMs · Closed-Loop Training</div>
+
+<!-- ============================================================ -->
+<!-- SVELTE FRONTEND -->
+<!-- ============================================================ -->
+<div class="layer">
+  <div class="layer-label">Frontend</div>
+  <div class="row">
+    <div class="box svelte"><div class="label">DiscourseRunner</div><div class="desc">Chat interface</div></div>
+    <div class="box svelte"><div class="label">EmergentMind</div><div class="desc">Identity viz</div><div class="lines">2844</div></div>
+    <div class="box svelte"><div class="label">EmergentMindVisuals</div><div class="desc">3D mind</div><div class="lines">1922</div></div>
+    <div class="box svelte"><div class="label">SignalMonitor</div><div class="desc">NT oscillation</div></div>
+    <div class="box svelte"><div class="label">InferenceMonitor</div><div class="desc">Token + signals</div></div>
+    <div class="box svelte"><div class="label">TransformerVisuals</div><div class="desc">Layer zones</div></div>
+  </div>
+  <div class="row">
+    <div class="box svelte"><div class="label">ControlPanel</div><div class="desc">Settings hub</div></div>
+    <div class="box svelte"><div class="label">ServerControl</div><div class="desc">Server lifecycle</div></div>
+    <div class="box svelte"><div class="label">TrainingReports</div><div class="desc">LoRA metrics</div></div>
+    <div class="box svelte"><div class="label">StrangeLoops</div><div class="desc">Self-reference</div></div>
+    <div class="box svelte"><div class="label">MetacognitionPanel</div><div class="desc">Self-eval</div></div>
+    <div class="box svelte"><div class="label">BenchmarkPanel</div><div class="desc">Statistics</div></div>
+  </div>
+  <div class="row" style="margin-top: 6px;">
+    <div class="box data" style="min-width: 250px;"><div class="label">api.js → invoke('command', {params})</div><div class="desc">1,016 lines · ~80 IPC exports</div></div>
+    <div class="box data" style="min-width: 130px;"><div class="label">stores.js</div><div class="desc">Global Svelte state</div></div>
+    <div class="box data" style="min-width: 130px;"><div class="label">math.js</div><div class="desc">cosineSimilarity</div></div>
+  </div>
+</div>
+
+<!-- Arrow -->
+<div class="arrow-zone">
+  <svg width="400" height="28" viewBox="0 0 400 28">
+    <defs><marker id="ah1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#555"/></marker></defs>
+    <line x1="140" y1="6" x2="140" y2="22" stroke="#555" stroke-width="1" marker-end="url(#ah1)"/>
+    <line x1="260" y1="22" x2="260" y2="6" stroke="#555" stroke-width="1" marker-end="url(#ah1)"/>
+    <text x="152" y="18" fill="#444" font-size="9" font-family="monospace">invoke()</text>
+    <text x="272" y="18" fill="#444" font-size="9" font-family="monospace">events</text>
+  </svg>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAURI IPC COMMANDS -->
+<!-- ============================================================ -->
+<div class="layer">
+  <div class="layer-label">IPC</div>
+  <div class="row">
+    <div class="box command"><div class="label">generation</div><div class="desc">prompt → response + signals</div></div>
+    <div class="box command"><div class="label">training_loop</div><div class="desc">DA thresholds, batch</div></div>
+    <div class="box command"><div class="label">emergent</div><div class="desc">TensorModel steer</div></div>
+    <div class="box command"><div class="label">kv_cache</div><div class="desc">Hot/warm/cold pools</div></div>
+    <div class="box command"><div class="label">candle_inference</div><div class="desc">GGUF native</div></div>
+  </div>
+  <div class="row">
+    <div class="box command"><div class="label">genius</div><div class="desc">64×64 mind matrix</div></div>
+    <div class="box command"><div class="label">signals_integration</div><div class="desc">Zone composition</div></div>
+    <div class="box command"><div class="label">calibrated_benchmark</div><div class="desc">Honest measurement</div></div>
+    <div class="box command"><div class="label">experiments</div><div class="desc">Discourse CRUD</div></div>
+    <div class="box command"><div class="label">inference</div><div class="desc">Server lifecycle</div></div>
+  </div>
+</div>
+
+<!-- Arrow -->
+<div class="arrow-zone">
+  <svg width="200" height="20" viewBox="0 0 200 20">
+    <defs><marker id="ah2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#555"/></marker></defs>
+    <line x1="100" y1="2" x2="100" y2="18" stroke="#555" stroke-width="1" marker-end="url(#ah2)"/>
+  </svg>
+</div>
+
+<!-- ============================================================ -->
+<!-- RUST BACKEND MODULES -->
+<!-- ============================================================ -->
+<div class="layer">
+  <div class="layer-label">Backend</div>
+  <div class="row">
+    <div class="box backend"><div class="label">generation.rs</div><div class="desc">KV cache → NT signals</div><div class="lines">277</div></div>
+    <div class="box signal"><div class="label">signals_legacy.rs</div><div class="desc">4-frame extraction</div><div class="lines">2690</div></div>
+    <div class="box signal"><div class="label">signals_competition.rs</div><div class="desc">Multi-predictor</div><div class="lines">685</div></div>
+    <div class="box training"><div class="label">training_loop.rs</div><div class="desc">DA → TensorModel → LoRA</div><div class="lines">980</div></div>
+  </div>
+  <div class="row">
+    <div class="box backend"><div class="label">mlx.rs</div><div class="desc">HTTP helpers · ports</div><div class="lines">1011</div></div>
+    <div class="box backend"><div class="label">inference_engine.rs</div><div class="desc">Candle Metal GPU</div><div class="lines">730</div></div>
+    <div class="box mind"><div class="label">genius_matrix.rs</div><div class="desc">64 minds × 64 dims</div></div>
+    <div class="box mind"><div class="label">minds/params.rs</div><div class="desc">32-dim embeddings</div><div class="lines">863</div></div>
+    <div class="box mind"><div class="label">minds/router.rs</div><div class="desc">Query → mind routing</div><div class="lines">734</div></div>
+  </div>
+  <div class="row">
+    <div class="box backend"><div class="label">kv_cache/</div><div class="desc">25 hot · 60GB budget</div></div>
+    <div class="box backend"><div class="label">memory/</div><div class="desc">Episodic + embeddings</div></div>
+    <div class="box backend"><div class="label">adapter.rs</div><div class="desc">LoRA .safetensors</div></div>
+    <div class="box backend"><div class="label">arena.rs</div><div class="desc">Discourse sessions</div></div>
+    <div class="box backend"><div class="label">db/</div><div class="desc">SQLite persistence</div></div>
+    <div class="box backend"><div class="label">speculative.rs</div><div class="desc">Draft/target decode</div></div>
+  </div>
+</div>
+
+<!-- Arrow -->
+<div class="arrow-zone">
+  <svg width="400" height="28" viewBox="0 0 400 28">
+    <defs><marker id="ah3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#555"/></marker></defs>
+    <line x1="140" y1="6" x2="140" y2="22" stroke="#22c55e" stroke-width="1" marker-end="url(#ah3)"/>
+    <line x1="260" y1="22" x2="260" y2="6" stroke="#22c55e" stroke-width="1" marker-end="url(#ah3)"/>
+    <text x="110" y="18" fill="#4ade80" font-size="9" font-family="monospace">HTTP POST</text>
+    <text x="272" y="18" fill="#4ade80" font-size="9" font-family="monospace">JSON response</text>
+  </svg>
+</div>
+
+<!-- ============================================================ -->
+<!-- EXTERNAL SERVICES -->
+<!-- ============================================================ -->
+<div class="layer">
+  <div class="layer-label">External</div>
+  <div class="row">
+    <div class="box external"><div class="label">Socratic Server :8081</div><div class="desc">Python · MLX · LoRA training</div></div>
+    <div class="box external"><div class="label">Eigen Server :8000</div><div class="desc">Fast inference</div></div>
+    <div class="box external"><div class="label">SQLite</div><div class="desc">experiments · discourses · turns</div></div>
+    <div class="box external"><div class="label">emergent_mind crate</div><div class="desc">TensorModel 41K params</div></div>
+  </div>
+</div>
+
+<hr class="sep" style="margin-top: 24px;">
+
+<!-- ============================================================ -->
+<!-- CLOSED LOOP DIAGRAM -->
+<!-- ============================================================ -->
+<div class="loop-section">
+  <h2>&#x21BB; CLOSED-LOOP TRAINING</h2>
+  <div class="loop-row">
+    <div class="loop-node svelte"><div class="label">Prompt</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-node external"><div class="label">MLX Generate</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-node signal"><div class="label">KV Cache</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-node signal"><div class="label">Signal Extract</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-node training"><div class="label">DA Aggregate</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-node mind"><div class="label">TensorModel</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-node training"><div class="label">LoRA Train</div></div>
+    <div class="loop-arrow" style="color: #f59e0b;">⟳</div>
+  </div>
+  <div style="display: flex; justify-content: center; gap: 60px; margin-top: 10px;">
+    <div class="loop-type">ChatMessage[]</div>
+    <div class="loop-type">response + KV</div>
+    <div class="loop-type">LayerSignals[]</div>
+    <div class="loop-type">ZoneSignals</div>
+    <div class="loop-type" style="color: #fbbf24;">DA = 0.5q + 0.25n + 0.25c</div>
+    <div class="loop-type">SteeringVec [32]</div>
+    <div class="loop-type">.safetensors</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 4 SIGNAL FRAMES -->
+<!-- ============================================================ -->
+<div class="frames">
+  <div class="frame-card">
+    <h3 style="color: #a78bfa;">&#x1F9EC; Biological Frame</h3>
+    <div class="zone"><span class="name">GLU — Glutamate</span><span class="layers">L 0-10</span></div>
+    <div class="zone"><span class="name">GABA — Inhibition</span><span class="layers">L 10-20</span></div>
+    <div class="zone"><span class="name">ACh — Acetylcholine</span><span class="layers">L 20-50</span></div>
+    <div class="zone"><span class="name">NE — Norepinephrine</span><span class="layers">L 50-70</span></div>
+    <div class="zone"><span class="name">DA — Dopamine</span><span class="layers">L 70-80</span></div>
+    <div style="font-size:9px; color:#555; margin-top:8px;">ZoneSignals {glu, gaba, ach, ne, da}</div>
+  </div>
+  <div class="frame-card">
+    <h3 style="color: #38bdf8;">&#x1F4E1; Information Frame</h3>
+    <div class="zone"><span class="name">Bandwidth</span><span class="layers">L 0-20 entropy</span></div>
+    <div class="zone"><span class="name">Compression</span><span class="layers">early/late ratio</span></div>
+    <div class="zone"><span class="name">Channel util.</span><span class="layers">1 - sparsity</span></div>
+    <div class="zone"><span class="name">SNR</span><span class="layers">peak/mean dB</span></div>
+    <div class="zone"><span class="name">Novelty</span><span class="layers">KL divergence</span></div>
+    <div style="font-size:9px; color:#555; margin-top:8px;">InfoSignals (Shannon)</div>
+  </div>
+  <div class="frame-card">
+    <h3 style="color: #f97316;">&#x1F525; Thermodynamic Frame</h3>
+    <div class="zone"><span class="name">Heat input</span><span class="layers">L 0-20 HOT</span></div>
+    <div class="zone"><span class="name">Cooling rate</span><span class="layers">L 20-60 WARM</span></div>
+    <div class="zone"><span class="name">Temperature</span><span class="layers">mean energy</span></div>
+    <div class="zone"><span class="name">Pressure</span><span class="layers">E / volume</span></div>
+    <div class="zone"><span class="name">Work output</span><span class="layers">L 60-80 COOL</span></div>
+    <div style="font-size:9px; color:#555; margin-top:8px;">ThermoSignals (Physics)</div>
+  </div>
+  <div class="frame-card">
+    <h3 style="color: #22d3ee;">&#x1F30A; Topological Frame</h3>
+    <div class="zone"><span class="name">Expansion</span><span class="layers">L 0-27 early</span></div>
+    <div class="zone"><span class="name">Contraction</span><span class="layers">L 53-80 late</span></div>
+    <div class="zone"><span class="name">Active dims</span><span class="layers">participation ratio</span></div>
+    <div class="zone"><span class="name">Curvature</span><span class="layers">2nd derivative</span></div>
+    <div class="zone"><span class="name">Attractor shift</span><span class="layers">L2 from prev</span></div>
+    <div style="font-size:9px; color:#555; margin-top:8px;">TopoSignals (Manifold)</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- APP STATE -->
+<!-- ============================================================ -->
+<div class="state-section">
+  <h2>Mutex&lt;T&gt; States (lib.rs .manage())</h2>
+  <div class="state-grid">
+    <div class="state-item"><span class="sname">AppState</span><span class="stype">db, python, mlx, signal_tracker</span></div>
+    <div class="state-item"><span class="sname">KVCacheState</span><span class="stype">hot/warm/cold pools</span></div>
+    <div class="state-item"><span class="sname">TrainingLoopState</span><span class="stype">DA queue, candidates</span></div>
+    <div class="state-item"><span class="sname">EmergentState</span><span class="stype">TensorModel 41K params</span></div>
+    <div class="state-item"><span class="sname">CompetitionState</span><span class="stype">4 predictors</span></div>
+    <div class="state-item"><span class="sname">GeniusState</span><span class="stype">64 minds × 64 dims</span></div>
+    <div class="state-item"><span class="sname">InferenceEngineState</span><span class="stype">Candle Metal GPU</span></div>
+    <div class="state-item"><span class="sname">BenchmarkState</span><span class="stype">calibrated metrics</span></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- KEY TYPES -->
+<!-- ============================================================ -->
+<div class="state-section" style="margin-top: 20px;">
+  <h2>Key Types at Boundaries</h2>
+  <div class="state-grid">
+    <div class="state-item"><span class="sname">MindVector</span><span class="stype">= [f32; 32]</span></div>
+    <div class="state-item"><span class="sname">LayerSignals</span><span class="stype">{mean_abs_k/v, max_abs, sparsity, std_dev}</span></div>
+    <div class="state-item"><span class="sname">ZoneSignals</span><span class="stype">{glu, gaba, ach, ne, da}</span></div>
+    <div class="state-item"><span class="sname">MultiFrameSignals</span><span class="stype">{biological, info, thermo, topo}</span></div>
+    <div class="state-item"><span class="sname">TrainingCandidate</span><span class="stype">{prompt, response, da, steering}</span></div>
+    <div class="state-item"><span class="sname">DA aggregate</span><span class="stype">0.5·quality + 0.25·novelty + 0.25·coherence</span></div>
+    <div class="state-item"><span class="sname">KVCache</span><span class="stype">{keys, values, attention}[layers]</span></div>
+    <div class="state-item"><span class="sname">KVCacheFlat</span><span class="stype">contiguous Box&lt;[f32]&gt; layout</span></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODULE DEPENDENCY GRAPH (ASCII-style) -->
+<!-- ============================================================ -->
+<div class="loop-section" style="margin-top: 24px;">
+  <h2 style="color: #dea584;">Module Dependency Graph</h2>
+  <pre style="font-size: 11px; line-height: 1.6; color: #888; overflow-x: auto;">
+<span style="color:#ff6a33">Svelte UI</span>
+  │  invoke()
+  ▼
+<span style="color:#d4955a">commands/</span> ─────────────────────────────────────────────────────
+  │         │         │          │          │         │
+  ▼         ▼         ▼          ▼          ▼         ▼
+<span style="color:#dea584">generation</span>  <span style="color:#fbbf24">training</span>  <span style="color:#f472b6">emergent</span>   <span style="color:#dea584">kv_cache</span>  <span style="color:#dea584">inference</span>  <span style="color:#f472b6">genius</span>
+  │         │  │       │                    │
+  │         │  │       │                    ├─ <span style="color:#dea584">inference_engine</span> (Candle)
+  │         │  │       │                    │
+  │         │  └───────┼─ <span style="color:#4ade80">mlx.rs</span> ◄─────────┘
+  │         │          │    socratic_post()
+  │         │          │    socratic_post_ok()
+  │         │          │         │
+  ▼         ▼          ▼         ▼
+<span style="color:#a78bfa">signals/</span>  <span style="color:#fbbf24">training_loop</span> <span style="color:#4ade80">emergent_mind</span>  <span style="color:#4ade80">Socratic :8081</span>
+  │                    │     (crate)        <span style="color:#4ade80">Eigen   :8000</span>
+  ├─ <span style="color:#a78bfa">signals_legacy</span>   │
+  │   (4 frames)      │
+  │                    │
+  ├─ <span style="color:#a78bfa">signals_competition</span>
+  │   (4 predictors)   │
+  │                    ▼
+  ▼                 <span style="color:#fbbf24">adapter.rs</span> → .safetensors
+<span style="color:#dea584">db/</span> ◄────── SQLite
+  </pre>
+</div>
+
+<!-- ============================================================ -->
+<!-- STATS FOOTER -->
+<!-- ============================================================ -->
+<div class="stats">
+  <span>Rust: ~29K lines / 63 files</span> · <span>Svelte/TS: ~28K lines / 60 files</span> · <span>4 signal frames</span> · <span>64 minds</span> · <span>32 dimensions</span> · <span>11 Mutex states</span>
+  <br><br>
+  <span style="opacity:0.3;">Generated 2026-02-14 · Socratic Tuner Architecture v1</span>
+</div>
+
+</body>
+</html>

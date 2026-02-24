@@ -6,15 +6,16 @@
    * with real-time neurotransmitter signal visualization.
    */
 
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import {
     currentView, activeDiscourse, activeExperiment,
     pythonStatus, notifications, totalTurns, totalDelta,
-    activeAdapter
+    activeAdapter, addNotification
   } from './lib/stores.js';
-  import { getPythonStatus, startPythonBackend, stopPythonBackend } from './lib/api.js';
+  import { getPythonStatus, startPythonBackend, stopPythonBackend, getInferenceStatus } from './lib/api.js';
   import { NEUROTRANSMITTERS } from './lib/neurotransmitters.js';
   import { MODELS, DEFAULT_MODEL } from './lib/models.js';
+  import { getStatusColor } from './lib/statusColors.js';
 
   import SignalMonitor from './components/SignalMonitor.svelte';
   import DiscourseRunner from './components/DiscourseRunner.svelte';
@@ -36,20 +37,30 @@
   import EmergentMind from './components/EmergentMind.svelte';
   import MetacognitionPanel from './components/MetacognitionPanel.svelte';
   import BenchmarkPanel from './components/BenchmarkPanel.svelte';
+  import KVCacheManager from './components/KVCacheManager.svelte';
+  import Workbench from './components/Workbench.svelte';
+  import TorchTuner from './components/TorchTuner.svelte';
 
   let sidebarCollapsed = false;
   let selectedMindForDiscourse = null;
   let selectedModel = DEFAULT_MODEL;
+
+  // Inference server status polling
+  let inferenceStatus = null;
+  let inferencePoll = null;
 
   // Expanded navigation with all tabs
   const views = [
     { id: 'emergent-mind', name: 'Emergent Mind', icon: '🌱', section: 'Start' },
     { id: 'server', name: 'Server', icon: '🖥️', section: 'Setup' },
     { id: 'memory', name: 'Memory', icon: '🧠', section: 'Setup' },
+    { id: 'kv-cache', name: 'KV Cache', icon: '🗄️', section: 'Setup' },
     { id: 'control', name: 'Control', icon: '🎛️', section: 'Setup' },
     { id: 'models', name: 'Models', icon: '🤖', section: 'Setup' },
     { id: 'topics', name: 'Topics', icon: '💡', section: 'Setup' },
     { id: 'prompts', name: 'Prompts', icon: '📝', section: 'Setup' },
+    { id: 'workbench', name: 'Workbench', icon: '🔧', section: 'Run' },
+    { id: 'torch-tuner', name: 'Torch Tuner', icon: '🔥', section: 'Run' },
     { id: 'discourse', name: 'Discourse', icon: '💬', section: 'Run' },
     { id: 'experiments', name: 'Experiments', icon: '🧪', section: 'Run' },
     { id: 'learning', name: 'Learning', icon: '🎓', section: 'Reference' },
@@ -69,6 +80,14 @@
     return acc;
   }, {});
 
+  async function refreshInferenceStatus() {
+    try {
+      inferenceStatus = await getInferenceStatus();
+    } catch {
+      inferenceStatus = null;
+    }
+  }
+
   onMount(async () => {
     try {
       const status = await getPythonStatus();
@@ -76,7 +95,16 @@
     } catch (e) {
       console.warn('Could not get Python status:', e);
     }
+    refreshInferenceStatus();
+    inferencePoll = setInterval(refreshInferenceStatus, 5000);
   });
+
+  onDestroy(() => {
+    if (inferencePoll) clearInterval(inferencePoll);
+  });
+
+  $: serverRunning = inferenceStatus?.server_status === 'running';
+  $: serverModel = inferenceStatus?.loaded_model || null;
 
   async function togglePython() {
     if ($pythonStatus === 'ready' || $pythonStatus === 'starting') {
@@ -95,14 +123,8 @@
     }
   }
 
-  function getStatusColor(status) {
-    switch (status) {
-      case 'ready': return 'var(--status-ready)';
-      case 'starting': return 'var(--status-starting)';
-      case 'error': return 'var(--status-error)';
-      default: return 'var(--status-stopped)';
-    }
-  }
+  // getStatusColor imported from lib/statusColors.js — uses 'css' palette for themed vars
+  const appStatusColor = (s) => getStatusColor(s, 'css');
 
   function handleModelSelect(modelId) {
     selectedModel = modelId;
@@ -117,7 +139,32 @@
     // Switch to discourse when prompt used
     currentView.set('discourse');
   }
+
+  // Global keyboard shortcuts
+  function handleKeydown(event) {
+    if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key === 'r') {
+      event.preventDefault();
+      refreshCurrentView();
+    } else if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key === 'r') {
+      event.preventDefault();
+      window.location.reload();
+    }
+  }
+
+  // Refresh data for the current view
+  async function refreshCurrentView() {
+    try {
+      refreshInferenceStatus();
+      const status = await getPythonStatus();
+      pythonStatus.set(status);
+    } catch {}
+    // Dispatch a custom event so child components can refresh
+    window.dispatchEvent(new CustomEvent('socratic-refresh'));
+    addNotification('Refreshed', 'info', 2000);
+  }
 </script>
+
+<svelte:window on:keydown={handleKeydown} />
 
 <main class="app">
   <!-- Sidebar -->
@@ -131,9 +178,21 @@
 
     <!-- Model indicator -->
     {#if !sidebarCollapsed}
-      <div class="model-indicator" style="border-color: {MODELS[selectedModel]?.color}">
-        <span class="model-name">{MODELS[selectedModel]?.name}</span>
-        <span class="model-layers">{MODELS[selectedModel]?.architecture.layers} layers</span>
+      <div class="model-indicator" style="border-color: {serverRunning ? '#4CAF50' : MODELS[selectedModel]?.color}">
+        {#if serverRunning && serverModel}
+          <div class="model-row">
+            <span class="model-status-dot" style="background: #4CAF50"></span>
+            <span class="model-name">{serverModel}</span>
+          </div>
+        {:else if inferenceStatus?.server_status === 'starting'}
+          <div class="model-row">
+            <span class="model-status-dot" style="background: #fa0"></span>
+            <span class="model-name">Starting...</span>
+          </div>
+        {:else}
+          <span class="model-name">{MODELS[selectedModel]?.name}</span>
+          <span class="model-layers">{MODELS[selectedModel]?.architecture.layers} layers</span>
+        {/if}
       </div>
     {/if}
 
@@ -183,7 +242,7 @@
     <div class="sidebar-footer">
       <!-- Python status -->
       <div class="status-item">
-        <span class="status-dot" style="background: {getStatusColor($pythonStatus)}"></span>
+        <span class="status-dot" style="background: {appStatusColor($pythonStatus)}"></span>
         {#if !sidebarCollapsed}
           <span class="status-label">Backend: {$pythonStatus}</span>
           <button class="status-btn" on:click={togglePython}>
@@ -247,6 +306,9 @@
       {:else if $currentView === 'memory'}
         <Memory />
 
+      {:else if $currentView === 'kv-cache'}
+        <KVCacheManager />
+
       {:else if $currentView === 'control'}
         <ControlPanel
           on:openAdapters={() => currentView.set('adapters')}
@@ -263,6 +325,12 @@
 
       {:else if $currentView === 'prompts'}
         <PromptLibrary on:use={handlePromptUse} />
+
+      {:else if $currentView === 'workbench'}
+        <Workbench />
+
+      {:else if $currentView === 'torch-tuner'}
+        <TorchTuner />
 
       {:else if $currentView === 'discourse'}
         <div class="layout-split">
@@ -420,6 +488,19 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+
+  .model-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .model-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
   }
 
   .model-indicator .model-name {

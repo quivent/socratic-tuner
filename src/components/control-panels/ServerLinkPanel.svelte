@@ -63,12 +63,12 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #666;
+    background: var(--status-stopped);
   }
 
   .status-mini.active .status-dot {
-    background: #4a9;
-    box-shadow: 0 0 8px #4a9;
+    background: var(--status-ready);
+    box-shadow: 0 0 8px var(--status-ready);
   }
 
   .status-text {
@@ -78,7 +78,7 @@
   }
 
   .status-mini.active .status-text {
-    color: #4a9;
+    color: var(--status-ready);
   }
 
   .desc {

@@ -1,0 +1,297 @@
+<svg viewBox="0 0 520 480" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      text { font-family: Menlo, Monaco, monospace; }
+    </style>
+    <!-- Subtle radial glow for sweet spot -->
+    <radialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Structural line gradient -->
+    <linearGradient id="structGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.3"/>
+    </linearGradient>
+    <!-- Faint grid pattern -->
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#94A3B8" stroke-width="0.15" stroke-opacity="0.2"/>
+    </pattern>
+  </defs>
+
+  <!-- Background grid - engineering blueprint feel -->
+  <rect width="520" height="480" fill="url(#grid)" opacity="0.4"/>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TITLE BLOCK                                 -->
+  <!-- ═══════════════════════════════════════════ -->
+  <text x="260" y="28" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="bold" letter-spacing="3">QUANTIZATION</text>
+  <text x="260" y="42" text-anchor="middle" fill="#94A3B8" font-size="7.5" letter-spacing="1.5">GEOMETRIC COMPRESSION OF NEURAL WEIGHTS</text>
+  <line x1="120" y1="48" x2="400" y2="48" stroke="#3B82F6" stroke-width="0.5" stroke-opacity="0.4"/>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- THE PROBLEM STATEMENT                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <text x="260" y="68" text-anchor="middle" fill="#94A3B8" font-size="7" letter-spacing="1">THE PROBLEM</text>
+  <text x="260" y="82" text-anchor="middle" fill="#CBD5E1" font-size="9">70B params × 2 bytes = <tspan fill="#ef4444" font-weight="bold">140 GB</tspan></text>
+  <text x="260" y="94" text-anchor="middle" fill="#94A3B8" font-size="7">( exceeds consumer GPU memory )</text>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- GEODESIC PRECISION LEVELS                   -->
+  <!-- Nested geometric forms: complex → simple    -->
+  <!-- ═══════════════════════════════════════════ -->
+
+  <!-- FP32 — Full geodesic: 12-sided polygon with all internal struts -->
+  <g transform="translate(80, 195)">
+    <!-- Outer dodecagon -->
+    <polygon points="0,-52 27,-45 45,-27 52,0 45,27 27,45 0,52 -27,45 -45,27 -52,0 -45,-27 -27,-45"
+             fill="none" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.5"/>
+    <!-- Inner hexagon -->
+    <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18"
+             fill="none" stroke="#94A3B8" stroke-width="0.4" stroke-opacity="0.35"/>
+    <!-- Cross struts - tensegrity connections -->
+    <line x1="0" y1="-52" x2="0" y2="-36" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.3"/>
+    <line x1="45" y1="-27" x2="31" y2="-18" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.3"/>
+    <line x1="52" y1="0" x2="31" y2="18" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.3"/>
+    <line x1="27" y1="45" x2="0" y2="36" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.3"/>
+    <line x1="-27" y1="45" x2="-31" y2="18" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.3"/>
+    <line x1="-52" y1="0" x2="-31" y2="-18" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.3"/>
+    <!-- Inner triangle -->
+    <polygon points="0,-22 19,11 -19,11" fill="none" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.25"/>
+    <!-- Vertex nodes -->
+    <circle cx="0" cy="-52" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="27" cy="-45" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="45" cy="-27" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="52" cy="0" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="45" cy="27" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="27" cy="45" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="0" cy="52" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="-27" cy="45" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="-45" cy="27" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="-52" cy="0" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="-45" cy="-27" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <circle cx="-27" cy="-45" r="1.5" fill="#94A3B8" opacity="0.5"/>
+    <!-- Label -->
+    <text x="0" y="72" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="bold">FP32</text>
+    <text x="0" y="83" text-anchor="middle" fill="#94A3B8" font-size="7">32 bits</text>
+    <text x="0" y="94" text-anchor="middle" fill="#94A3B8" font-size="8">280 GB</text>
+  </g>
+
+  <!-- FP16 — Simplified: hexagon with inner triangle -->
+  <g transform="translate(205, 195)">
+    <!-- Outer hexagon -->
+    <polygon points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23"
+             fill="none" stroke="#60A5FA" stroke-width="0.7" stroke-opacity="0.6"/>
+    <!-- Inner hexagon smaller -->
+    <polygon points="0,-28 24,-14 24,14 0,28 -24,14 -24,-14"
+             fill="none" stroke="#60A5FA" stroke-width="0.5" stroke-opacity="0.4"/>
+    <!-- Struts connecting inner to outer -->
+    <line x1="0" y1="-46" x2="0" y2="-28" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="40" y1="-23" x2="24" y2="-14" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="40" y1="23" x2="24" y2="14" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="0" y1="46" x2="0" y2="28" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="-40" y1="23" x2="-24" y2="14" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="-40" y1="-23" x2="-24" y2="-14" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.35"/>
+    <!-- Inner triangle -->
+    <polygon points="0,-16 14,8 -14,8" fill="none" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.3"/>
+    <!-- Vertex nodes -->
+    <circle cx="0" cy="-46" r="1.8" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="40" cy="-23" r="1.8" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="40" cy="23" r="1.8" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="0" cy="46" r="1.8" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="-40" cy="23" r="1.8" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="-40" cy="-23" r="1.8" fill="#60A5FA" opacity="0.6"/>
+    <!-- Label -->
+    <text x="0" y="72" text-anchor="middle" fill="#60A5FA" font-size="10" font-weight="bold">FP16</text>
+    <text x="0" y="83" text-anchor="middle" fill="#60A5FA" font-size="7">16 bits</text>
+    <text x="0" y="94" text-anchor="middle" fill="#60A5FA" font-size="8">140 GB</text>
+  </g>
+
+  <!-- INT8 — Further reduced: hexagon only -->
+  <g transform="translate(330, 195)">
+    <!-- Single hexagon -->
+    <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20"
+             fill="none" stroke="#3B82F6" stroke-width="0.8" stroke-opacity="0.7"/>
+    <!-- Inner triangle - minimal internal structure -->
+    <polygon points="0,-22 19,11 -19,11"
+             fill="none" stroke="#3B82F6" stroke-width="0.5" stroke-opacity="0.4"/>
+    <!-- Three struts -->
+    <line x1="0" y1="-40" x2="0" y2="-22" stroke="#3B82F6" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="35" y1="20" x2="19" y2="11" stroke="#3B82F6" stroke-width="0.4" stroke-opacity="0.35"/>
+    <line x1="-35" y1="20" x2="-19" y2="11" stroke="#3B82F6" stroke-width="0.4" stroke-opacity="0.35"/>
+    <!-- Vertex nodes -->
+    <circle cx="0" cy="-40" r="2" fill="#3B82F6" opacity="0.7"/>
+    <circle cx="35" cy="-20" r="2" fill="#3B82F6" opacity="0.7"/>
+    <circle cx="35" cy="20" r="2" fill="#3B82F6" opacity="0.7"/>
+    <circle cx="0" cy="40" r="2" fill="#3B82F6" opacity="0.7"/>
+    <circle cx="-35" cy="20" r="2" fill="#3B82F6" opacity="0.7"/>
+    <circle cx="-35" cy="-20" r="2" fill="#3B82F6" opacity="0.7"/>
+    <!-- Label -->
+    <text x="0" y="72" text-anchor="middle" fill="#3B82F6" font-size="10" font-weight="bold">INT8</text>
+    <text x="0" y="83" text-anchor="middle" fill="#3B82F6" font-size="7">8 bits</text>
+    <text x="0" y="94" text-anchor="middle" fill="#3B82F6" font-size="8">70 GB</text>
+  </g>
+
+  <!-- INT4 — Minimal: triangle only — SWEET SPOT with gold glow -->
+  <g transform="translate(445, 195)">
+    <!-- Golden glow background -->
+    <circle cx="0" cy="0" r="55" fill="url(#goldGlow)"/>
+    <!-- Pure triangle - maximum compression, minimal form -->
+    <polygon points="0,-36 31,18 -31,18"
+             fill="none" stroke="#FBBF24" stroke-width="1" stroke-opacity="0.85"/>
+    <!-- Three vertex nodes - structural minimum -->
+    <circle cx="0" cy="-36" r="2.5" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="31" cy="18" r="2.5" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="-31" cy="18" r="2.5" fill="#FBBF24" opacity="0.9"/>
+    <!-- Center point -->
+    <circle cx="0" cy="0" r="1.5" fill="#FBBF24" opacity="0.5"/>
+    <!-- Medians to center -->
+    <line x1="0" y1="-36" x2="0" y2="0" stroke="#FBBF24" stroke-width="0.4" stroke-opacity="0.3"/>
+    <line x1="31" y1="18" x2="0" y2="0" stroke="#FBBF24" stroke-width="0.4" stroke-opacity="0.3"/>
+    <line x1="-31" y1="18" x2="0" y2="0" stroke="#FBBF24" stroke-width="0.4" stroke-opacity="0.3"/>
+    <!-- Sweet spot badge -->
+    <rect x="-26" y="30" width="52" height="14" rx="2" fill="#FBBF24" fill-opacity="0.12" stroke="#FBBF24" stroke-width="0.5" stroke-opacity="0.4"/>
+    <text x="0" y="40" text-anchor="middle" fill="#FBBF24" font-size="7" font-weight="bold">SWEET SPOT</text>
+    <!-- Label -->
+    <text x="0" y="62" text-anchor="middle" fill="#FBBF24" font-size="10" font-weight="bold">INT4</text>
+    <text x="0" y="73" text-anchor="middle" fill="#FBBF24" font-size="7">4 bits</text>
+    <text x="0" y="84" text-anchor="middle" fill="#FBBF24" font-size="8">35 GB</text>
+  </g>
+
+  <!-- Compression arrow spanning all four -->
+  <line x1="50" y1="120" x2="480" y2="120" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.3"/>
+  <polygon points="480,120 474,117 474,123" fill="#94A3B8" opacity="0.4"/>
+  <text x="265" y="115" text-anchor="middle" fill="#94A3B8" font-size="6.5" letter-spacing="2">MORE COMPRESSION →</text>
+  <text x="60" y="133" text-anchor="start" fill="#94A3B8" font-size="6" opacity="0.5">complex geometry</text>
+  <text x="460" y="133" text-anchor="end" fill="#94A3B8" font-size="6" opacity="0.5">minimal geometry</text>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- HOW QUANTIZATION WORKS                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <line x1="20" y1="315" x2="500" y2="315" stroke="#3B82F6" stroke-width="0.3" stroke-opacity="0.3"/>
+  <text x="260" y="332" text-anchor="middle" fill="#CBD5E1" font-size="8" letter-spacing="1.5">RECONSTRUCTION</text>
+
+  <!-- The quantization formula as a structural flow -->
+  <g transform="translate(260, 365)">
+    <!-- Original float — left hexagon -->
+    <g transform="translate(-185, 0)">
+      <polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9"
+               fill="none" stroke="#60A5FA" stroke-width="0.6" stroke-opacity="0.5"/>
+      <text x="0" y="4" text-anchor="middle" fill="#60A5FA" font-size="7.5">0.0437</text>
+      <text x="0" y="-24" text-anchor="middle" fill="#94A3B8" font-size="6">original</text>
+    </g>
+
+    <!-- Arrow 1: quantize -->
+    <line x1="-155" y1="0" x2="-115" y2="0" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.4"/>
+    <polygon points="-115,0 -121,-2.5 -121,2.5" fill="#94A3B8" opacity="0.5"/>
+    <text x="-135" y="-8" text-anchor="middle" fill="#94A3B8" font-size="5.5">quantize</text>
+
+    <!-- Scale factor — small triangle -->
+    <g transform="translate(-80, 0)">
+      <polygon points="0,-14 12,7 -12,7"
+               fill="none" stroke="#3B82F6" stroke-width="0.6" stroke-opacity="0.5"/>
+      <text x="0" y="3" text-anchor="middle" fill="#3B82F6" font-size="6.5">scale</text>
+      <text x="0" y="-20" text-anchor="middle" fill="#94A3B8" font-size="6">0.003</text>
+    </g>
+
+    <!-- Plus symbol -->
+    <text x="-45" y="4" text-anchor="middle" fill="#94A3B8" font-size="11">+</text>
+
+    <!-- Zero point — small diamond -->
+    <g transform="translate(-10, 0)">
+      <polygon points="0,-14 14,0 0,14 -14,0"
+               fill="none" stroke="#3B82F6" stroke-width="0.6" stroke-opacity="0.5"/>
+      <text x="0" y="4" text-anchor="middle" fill="#3B82F6" font-size="6.5">zero</text>
+      <text x="0" y="-20" text-anchor="middle" fill="#94A3B8" font-size="6">8</text>
+    </g>
+
+    <!-- Plus symbol -->
+    <text x="25" y="4" text-anchor="middle" fill="#94A3B8" font-size="11">+</text>
+
+    <!-- Integer — triangle (minimal, INT4) -->
+    <g transform="translate(60, 0)">
+      <polygon points="0,-14 12,7 -12,7"
+               fill="none" stroke="#FBBF24" stroke-width="0.7" stroke-opacity="0.6"/>
+      <circle cx="0" cy="-14" r="1.5" fill="#FBBF24" opacity="0.7"/>
+      <circle cx="12" cy="7" r="1.5" fill="#FBBF24" opacity="0.7"/>
+      <circle cx="-12" cy="7" r="1.5" fill="#FBBF24" opacity="0.7"/>
+      <text x="0" y="3" text-anchor="middle" fill="#FBBF24" font-size="7">int4</text>
+      <text x="0" y="-20" text-anchor="middle" fill="#94A3B8" font-size="6">7</text>
+    </g>
+
+    <!-- Arrow 2: reconstruct -->
+    <line x1="85" y1="0" x2="125" y2="0" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.4"/>
+    <polygon points="125,0 119,-2.5 119,2.5" fill="#94A3B8" opacity="0.5"/>
+    <text x="105" y="-8" text-anchor="middle" fill="#94A3B8" font-size="5.5">rebuild</text>
+
+    <!-- Reconstructed — hexagon again, slightly imperfect (dashed) -->
+    <g transform="translate(160, 0)">
+      <polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9"
+               fill="none" stroke="#60A5FA" stroke-width="0.6" stroke-opacity="0.5" stroke-dasharray="3,1.5"/>
+      <text x="0" y="4" text-anchor="middle" fill="#60A5FA" font-size="7.5">0.0450</text>
+      <text x="0" y="-24" text-anchor="middle" fill="#94A3B8" font-size="6">≈ original</text>
+    </g>
+  </g>
+
+  <!-- Formula -->
+  <text x="260" y="405" text-anchor="middle" fill="#CBD5E1" font-size="8.5">
+    <tspan fill="#FBBF24">(int4</tspan>
+    <tspan fill="#94A3B8"> - </tspan>
+    <tspan fill="#3B82F6">zero</tspan>
+    <tspan fill="#94A3B8">) × </tspan>
+    <tspan fill="#3B82F6">scale</tspan>
+    <tspan fill="#94A3B8"> ≈ </tspan>
+    <tspan fill="#60A5FA">original</tspan>
+  </text>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- QUALITY vs SIZE — Structural Efficiency     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <line x1="20" y1="420" x2="500" y2="420" stroke="#3B82F6" stroke-width="0.3" stroke-opacity="0.3"/>
+  <text x="260" y="437" text-anchor="middle" fill="#CBD5E1" font-size="8" letter-spacing="1.5">STRUCTURAL EFFICIENCY</text>
+
+  <!-- Efficiency bars as tensegrity struts -->
+  <g transform="translate(45, 452)">
+    <!-- FP16 bar -->
+    <rect x="0" y="0" width="100" height="6" rx="1" fill="none" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.3"/>
+    <rect x="0" y="0" width="100" height="6" rx="1" fill="#60A5FA" fill-opacity="0.2"/>
+    <text x="-5" y="6" text-anchor="end" fill="#60A5FA" font-size="6.5">FP16</text>
+    <text x="105" y="6" text-anchor="start" fill="#60A5FA" font-size="6.5">100%</text>
+    <text x="155" y="6" text-anchor="start" fill="#94A3B8" font-size="6">140 GB</text>
+
+    <!-- INT8 bar -->
+    <rect x="0" y="14" width="100" height="6" rx="1" fill="none" stroke="#3B82F6" stroke-width="0.4" stroke-opacity="0.3"/>
+    <rect x="0" y="14" width="99" height="6" rx="1" fill="#3B82F6" fill-opacity="0.25"/>
+    <text x="-5" y="20" text-anchor="end" fill="#3B82F6" font-size="6.5">INT8</text>
+    <text x="105" y="20" text-anchor="start" fill="#3B82F6" font-size="6.5">≈99%</text>
+    <text x="155" y="20" text-anchor="start" fill="#94A3B8" font-size="6">70 GB</text>
+
+    <!-- INT4 bar — golden sweet spot -->
+    <rect x="0" y="28" width="100" height="6" rx="1" fill="none" stroke="#FBBF24" stroke-width="0.5" stroke-opacity="0.4"/>
+    <rect x="0" y="28" width="95" height="6" rx="1" fill="#FBBF24" fill-opacity="0.2"/>
+    <text x="-5" y="34" text-anchor="end" fill="#FBBF24" font-size="6.5" font-weight="bold">INT4</text>
+    <text x="105" y="34" text-anchor="start" fill="#FBBF24" font-size="6.5" font-weight="bold">≈95%</text>
+    <text x="155" y="34" text-anchor="start" fill="#FBBF24" font-size="6" font-weight="bold">35 GB</text>
+  </g>
+
+  <!-- Efficiency insight -->
+  <g transform="translate(310, 452)">
+    <text x="0" y="6" fill="#94A3B8" font-size="6.5">quality retained</text>
+    <text x="0" y="20" fill="#94A3B8" font-size="6.5">per byte removed:</text>
+
+    <!-- Small triangular indicator -->
+    <polygon points="100,2 108,17 92,17" fill="none" stroke="#FBBF24" stroke-width="0.6" stroke-opacity="0.5"/>
+    <circle cx="100" cy="2" r="1.5" fill="#FBBF24" opacity="0.7"/>
+    <circle cx="108" cy="17" r="1.5" fill="#FBBF24" opacity="0.7"/>
+    <circle cx="92" cy="17" r="1.5" fill="#FBBF24" opacity="0.7"/>
+
+    <text x="140" y="6" fill="#FBBF24" font-size="7">INT4: 95% quality</text>
+    <text x="140" y="17" fill="#FBBF24" font-size="7">at 25% size</text>
+    <text x="140" y="30" fill="#94A3B8" font-size="6.5">= <tspan fill="#FBBF24" font-weight="bold">4× efficiency</tspan></text>
+  </g>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- BOTTOM SIGNATURE LINE                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <line x1="20" y1="470" x2="500" y2="470" stroke="#3B82F6" stroke-width="0.2" stroke-opacity="0.2"/>
+</svg>

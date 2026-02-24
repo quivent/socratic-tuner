@@ -1,0 +1,14 @@
+{
+  "effective_rank": 63,
+  "d_eff": 40.12597574953866,
+  "rho_max": 1.0,
+  "redundant_pairs": 3110,
+  "redundant_fraction": 0.005937652737047898,
+  "d_min": 0.00546875,
+  "d_median": 0.03715667724609375,
+  "s_min": 0.12538028092068504,
+  "s_mean": 0.3075892965577557,
+  "C_score": 0.581742847345966,
+  "verdict": "ADEQUATE",
+  "low_disc_count": 3
+}

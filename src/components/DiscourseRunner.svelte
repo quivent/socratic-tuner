@@ -9,7 +9,7 @@
    * - Layer distribution visualization per turn
    */
 
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, onMount, onDestroy } from 'svelte';
   import {
     activeDiscourse, discourseTurns, currentSignals,
     isGenerating, generationProgress, layerDistribution,
@@ -17,10 +17,12 @@
     retrievedMemories, addNotification
   } from '../lib/stores.js';
   import { sendPrompt, sendPromptStreaming, createDiscourse, storeTurnMemory, retrieveMemories, getInferenceStatus } from '../lib/api.js';
-  import { NEUROTRANSMITTERS, getSignalValue } from '../lib/neurotransmitters.js';
-  import SignalBar from './inference/SignalBar.svelte';
-  import ZoneSummary from './inference/ZoneSummary.svelte';
-  import { MINDS, getMindById, getMindsByDomain } from '../lib/minds/index.js';
+  import { MINDS, getMindById } from '../lib/minds/index.js';
+  import { getStatusColor } from '../lib/statusColors.js';
+  import MindSelector from './discourse-runner/MindSelector.svelte';
+  import ChatMessages from './discourse-runner/ChatMessages.svelte';
+  import InputArea from './discourse-runner/InputArea.svelte';
+  import LayerDetail from './discourse-runner/LayerDetail.svelte';
   // EXPERIMENTAL: MemoryPanel moved to experimental/ - backend not fully implemented
   // import MemoryPanel from './MemoryPanel.svelte';
 
@@ -34,6 +36,31 @@
   let showSignalDetails = false;
   let selectedTurn = null;
   let showMemories = true;
+
+  // Server status polling
+  let serverStatus = null;
+  let statusPoll = null;
+
+  async function refreshServerStatus() {
+    try {
+      serverStatus = await getInferenceStatus();
+    } catch {
+      serverStatus = null;
+    }
+  }
+
+  onMount(() => {
+    refreshServerStatus();
+    statusPoll = setInterval(refreshServerStatus, 5000);
+  });
+
+  onDestroy(() => {
+    if (statusPoll) clearInterval(statusPoll);
+  });
+
+  $: serverRunning = serverStatus?.server_status === 'running';
+  $: serverModel = serverStatus?.loaded_model || null;
+  $: statusColor = getStatusColor(serverStatus?.server_status || 'stopped', 'css');
 
   // Apply preselected mind when it changes
   $: if (preselectedMind && preselectedMind.id !== activeMindId) {
@@ -73,14 +100,12 @@
     URL.revokeObjectURL(url);
   }
 
-  // Mind selection state
-  // null = Base Model (control condition), string = mind_id
-  let activeMindId = null;
+  // Mind selection state — start with a random mind
+  let activeMindId = MINDS[Math.floor(Math.random() * MINDS.length)].id;
   let showMindDropdown = false;
 
   // Get the active mind object (or null for base model)
   $: activeMind = activeMindId ? getMindById(activeMindId) : null;
-  $: mindsByDomain = getMindsByDomain();
 
   // Create new discourse if none active
   async function ensureDiscourse() {
@@ -240,13 +265,6 @@
     }, 100);
   }
 
-  function handleKeyDown(event) {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      handleSubmit();
-    }
-  }
-
   function selectTurn(turn) {
     selectedTurn = selectedTurn?.id === turn.id ? null : turn;
   }
@@ -283,50 +301,25 @@
   <div class="header">
     <div class="header-left">
       <h3>Discourse Runner</h3>
-      <!-- Mind Selector -->
-      <div class="mind-selector">
-        <button
-          class="mind-selector-btn"
-          class:active={activeMindId}
-          style="--mind-color: {activeMind?.color || '#666'}"
-          on:click|stopPropagation={toggleMindDropdown}
-        >
-          <span class="mind-indicator" style="background: {activeMind?.color || '#666'}"></span>
-          <span class="mind-label">{activeMind?.shortName || 'Base Model'}</span>
-          <span class="mind-chevron">{showMindDropdown ? '\u25B2' : '\u25BC'}</span>
-        </button>
-
-        {#if showMindDropdown}
-          <div class="mind-dropdown" on:click|stopPropagation>
-            <button
-              class="mind-option"
-              class:selected={!activeMindId}
-              on:click={() => selectMind(null)}
-            >
-              <span class="mind-indicator" style="background: #666"></span>
-              <span class="mind-option-name">Base Model</span>
-              <span class="mind-option-desc">Control condition (no mind)</span>
-            </button>
-
-            {#each Object.entries(mindsByDomain) as [domain, minds]}
-              <div class="mind-domain-header">{domain}</div>
-              {#each minds as mind}
-                <button
-                  class="mind-option"
-                  class:selected={activeMindId === mind.id}
-                  on:click={() => selectMind(mind.id)}
-                >
-                  <span class="mind-indicator" style="background: {mind.color}"></span>
-                  <span class="mind-option-name">{mind.name}</span>
-                  <span class="mind-option-desc">{mind.description}</span>
-                </button>
-              {/each}
-            {/each}
-          </div>
-        {/if}
-      </div>
+      <MindSelector
+        {activeMindId}
+        {activeMind}
+        {showMindDropdown}
+        onSelectMind={selectMind}
+        onToggleDropdown={toggleMindDropdown}
+      />
     </div>
     <div class="stats">
+      <div class="server-status" class:offline={!serverRunning}>
+        <span class="status-dot" style="background: {statusColor}"></span>
+        {#if serverRunning && serverModel}
+          <span class="model-name">{serverModel}</span>
+        {:else if serverStatus?.server_status === 'starting'}
+          <span class="status-text">Starting...</span>
+        {:else}
+          <span class="status-text">Server offline</span>
+        {/if}
+      </div>
       <span>Turns: {$discourseTurns.length}</span>
       <span>Delta: {$discourseTurns.reduce((s, t) => s + t.delta, 0).toFixed(6)}</span>
       <button class="export-btn" on:click={exportSession} disabled={$discourseTurns.length === 0}>
@@ -342,114 +335,19 @@
 
   <div class="main-layout">
     <div class="messages-column">
+      <ChatMessages
+        bind:messagesContainer
+        {selectedTurn}
+        onSelectTurn={selectTurn}
+        onToggleBreakthrough={toggleBreakthrough}
+        {getTurnMindDisplay}
+      />
 
-    <div class="messages" bind:this={messagesContainer}>
-    {#each $discourseTurns as turn (turn.id)}
-      <div
-        class="turn"
-        class:selected={selectedTurn?.id === turn.id}
-        on:click={() => selectTurn(turn)}
-      >
-        <div class="turn-header">
-          <div class="turn-header-left">
-            <span class="turn-number">Turn {turn.turn_idx + 1}</span>
-            {#if turn.mind_id || turn.mind_name}
-              {@const mindDisplay = getTurnMindDisplay(turn)}
-              <span class="turn-mind-badge" style="--badge-color: {mindDisplay.color}">
-                {mindDisplay.name}
-              </span>
-            {:else}
-              <span class="turn-mind-badge turn-mind-badge-base">Base</span>
-            {/if}
-          </div>
-          <div class="turn-header-right">
-            {#if turn.delta}
-              <span class="delta">delta={turn.delta.toFixed(6)}</span>
-            {/if}
-            <button
-              class="breakthrough-btn"
-              class:marked={turn.breakthrough}
-              on:click|stopPropagation={() => toggleBreakthrough(turn.id)}
-              title={turn.breakthrough ? 'Unmark breakthrough' : 'Mark as breakthrough'}
-            >
-              {turn.breakthrough ? '★' : '☆'}
-            </button>
-          </div>
-        </div>
-
-        <div class="message user">
-          <div class="avatar">Q</div>
-          <div class="content">{turn.user_prompt}</div>
-        </div>
-
-        {#if turn.pending}
-          <div class="message model pending">
-            <div class="avatar">A</div>
-            <div class="content">
-              {#if turn.streaming && $streamingTokens}
-                <span class="streaming-text">{$streamingTokens}</span>
-                <span class="cursor">▊</span>
-              {:else}
-                <span class="typing">Generating...</span>
-              {/if}
-            </div>
-          </div>
-        {:else if turn.model_response}
-          <div class="message model">
-            <div class="avatar">A</div>
-            <div class="content">{turn.model_response}</div>
-          </div>
-
-          {#if turn.signals}
-            {#if turn.signals.zone_stats}
-              <div class="turn-zones">
-                <ZoneSummary stats={turn.signals.zone_stats} />
-              </div>
-            {:else}
-              <div class="turn-signals">
-                {#each Object.entries(NEUROTRANSMITTERS) as [key, nt]}
-                  <div class="signal-item">
-                    <SignalBar
-                      value={getSignalValue(turn.signals, key)}
-                      color={nt.color}
-                      label={nt.shortName}
-                    />
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          {/if}
-        {/if}
-      </div>
-    {/each}
-
-    {#if $discourseTurns.length === 0}
-      <div class="empty-state">
-        <div class="icon">🧠</div>
-        <h4>Begin Socratic Dialogue</h4>
-        <p>Ask questions to explore concepts with the model.<br/>
-        Each turn will update the neural substrate.</p>
-      </div>
-    {/if}
+      <InputArea
+        bind:inputText
+        onSubmit={handleSubmit}
+      />
     </div>
-
-    <div class="input-area">
-      <textarea
-        bind:value={inputText}
-        on:keydown={handleKeyDown}
-        placeholder={$isGenerating ? 'Generating...' : 'Ask a question... (Enter to send)'}
-        disabled={$isGenerating}
-        rows="3"
-      ></textarea>
-      <button
-        class="send-btn"
-        on:click={handleSubmit}
-        disabled={$isGenerating || !inputText.trim()}
-      >
-        {$isGenerating ? '...' : 'Send'}
-      </button>
-    </div>
-  </div>
   </div>
 
   <!-- EXPERIMENTAL: MemoryPanel disabled - backend not fully implemented
@@ -461,26 +359,7 @@
   {/if}
   -->
 
-  {#if selectedTurn && selectedTurn.layer_distribution}
-    <div class="layer-detail-panel">
-      <h4>Layer Distribution - Turn {selectedTurn.turn_idx + 1}</h4>
-      <div class="layer-grid">
-        {#each selectedTurn.layer_distribution.percentages as pct, idx}
-          <div
-            class="layer-cell"
-            style="background: rgba(255, 255, 255, {pct / 100 * 3})"
-            title="Layer {idx + 1}: {pct.toFixed(2)}%"
-          ></div>
-        {/each}
-      </div>
-      <div class="top-layers">
-        <span>Top layers:</span>
-        {#each selectedTurn.layer_distribution.top_10_layers.slice(0, 5) as [layer, pct]}
-          <span class="top-layer">L{layer + 1}: {pct.toFixed(1)}%</span>
-        {/each}
-      </div>
-    </div>
-  {/if}
+  <LayerDetail {selectedTurn} />
 </div>
 
 <style>
@@ -504,143 +383,6 @@
     display: flex;
     align-items: center;
     gap: 16px;
-  }
-
-  /* Mind Selector Styles */
-  .mind-selector {
-    position: relative;
-  }
-
-  .mind-selector-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    background: #1a1a24;
-    border: 1px solid #333;
-    border-radius: 6px;
-    color: #888;
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.2s;
-    min-width: 140px;
-  }
-
-  .mind-selector-btn:hover {
-    border-color: var(--mind-color, #666);
-    color: #ccc;
-  }
-
-  .mind-selector-btn.active {
-    border-color: var(--mind-color, #666);
-    color: #ccc;
-  }
-
-  .mind-indicator {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .mind-label {
-    flex: 1;
-    text-align: left;
-  }
-
-  .mind-chevron {
-    font-size: 8px;
-    color: #666;
-  }
-
-  .mind-dropdown {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    margin-top: 4px;
-    background: #1a1a24;
-    border: 1px solid #333;
-    border-radius: 8px;
-    min-width: 280px;
-    max-height: 400px;
-    overflow-y: auto;
-    z-index: 100;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  }
-
-  .mind-domain-header {
-    padding: 8px 12px 4px;
-    font-size: 10px;
-    font-weight: bold;
-    color: #666;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    background: rgba(255, 255, 255, 0.02);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .mind-domain-header:first-child {
-    border-top: none;
-  }
-
-  .mind-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    width: 100%;
-    padding: 8px 12px;
-    background: none;
-    border: none;
-    color: #ccc;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-
-  .mind-option:hover {
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  .mind-option.selected {
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  .mind-option .mind-indicator {
-    margin-top: 4px;
-  }
-
-  .mind-option-name {
-    font-size: 12px;
-    font-weight: 500;
-  }
-
-  .mind-option-desc {
-    font-size: 10px;
-    color: #666;
-    display: block;
-    margin-top: 2px;
-  }
-
-  /* Turn Mind Badge */
-  .turn-header-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .turn-mind-badge {
-    padding: 2px 6px;
-    font-size: 9px;
-    font-weight: 500;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--badge-color, #666);
-    border: 1px solid var(--badge-color, #333);
-  }
-
-  .turn-mind-badge-base {
-    --badge-color: #666;
-    opacity: 0.6;
   }
 
   .toggle-memory-btn {
@@ -688,6 +430,43 @@
     color: #666;
   }
 
+  .server-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: rgba(76, 175, 80, 0.08);
+    border: 1px solid rgba(76, 175, 80, 0.2);
+    border-radius: 4px;
+  }
+
+  .server-status.offline {
+    background: rgba(102, 102, 102, 0.08);
+    border-color: rgba(102, 102, 102, 0.2);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .model-name {
+    font-size: 11px;
+    color: #ccc;
+    font-weight: 600;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .status-text {
+    font-size: 11px;
+    color: #888;
+  }
+
   .export-btn {
     padding: 4px 12px;
     background: #1a1a24;
@@ -707,268 +486,6 @@
   .export-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
-  }
-
-  .messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
-  }
-
-  .turn {
-    margin-bottom: 20px;
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-
-  .turn:hover {
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .turn.selected {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid #333;
-  }
-
-  .turn-header {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    font-size: 11px;
-  }
-
-  .turn-header-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .turn-number {
-    color: #666;
-    text-transform: uppercase;
-  }
-
-  .delta {
-    color: #4a9;
-    font-family: monospace;
-  }
-
-  .breakthrough-btn {
-    background: none;
-    border: none;
-    font-size: 16px;
-    cursor: pointer;
-    color: #444;
-    padding: 0 4px;
-    transition: all 0.15s;
-  }
-
-  .breakthrough-btn:hover {
-    color: #f90;
-  }
-
-  .breakthrough-btn.marked {
-    color: #f90;
-  }
-
-  .message {
-    display: flex;
-    gap: 12px;
-    margin: 8px 0;
-  }
-
-  .avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    flex-shrink: 0;
-  }
-
-  .user .avatar {
-    background: #2a2a3a;
-    color: #888;
-  }
-
-  .model .avatar {
-    background: linear-gradient(135deg, #4a9 0%, #2a8 100%);
-    color: #fff;
-  }
-
-  .content {
-    flex: 1;
-    color: #ccc;
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  .user .content {
-    color: #888;
-  }
-
-  .pending .content {
-    color: #666;
-  }
-
-  .typing {
-    animation: blink 1s infinite;
-  }
-
-  .streaming-text {
-    color: #ccc;
-  }
-
-  .cursor {
-    color: #4a9;
-    animation: cursorBlink 0.8s infinite;
-    margin-left: 2px;
-  }
-
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-  }
-
-  @keyframes cursorBlink {
-    0%, 49% { opacity: 1; }
-    50%, 100% { opacity: 0; }
-  }
-
-  .turn-signals {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .signal-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .turn-zones {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    color: #666;
-    text-align: center;
-  }
-
-  .empty-state .icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-  }
-
-  .empty-state h4 {
-    margin: 0 0 8px;
-    color: #888;
-  }
-
-  .empty-state p {
-    margin: 0;
-    font-size: 13px;
-  }
-
-  .input-area {
-    display: flex;
-    gap: 12px;
-    padding: 16px;
-    border-top: 1px solid #1a1a24;
-  }
-
-  textarea {
-    flex: 1;
-    background: #1a1a24;
-    border: 1px solid #333;
-    border-radius: 8px;
-    padding: 12px;
-    color: #fff;
-    font-size: 14px;
-    resize: none;
-  }
-
-  textarea:focus {
-    outline: none;
-    border-color: #4a9;
-  }
-
-  textarea:disabled {
-    opacity: 0.5;
-  }
-
-  .send-btn {
-    padding: 12px 24px;
-    background: linear-gradient(135deg, #4a9 0%, #2a8 100%);
-    border: none;
-    border-radius: 8px;
-    color: #fff;
-    font-weight: bold;
-    cursor: pointer;
-    transition: transform 0.1s;
-  }
-
-  .send-btn:hover:not(:disabled) {
-    transform: scale(1.02);
-  }
-
-  .send-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .layer-detail-panel {
-    padding: 12px 16px;
-    border-top: 1px solid #1a1a24;
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  .layer-detail-panel h4 {
-    margin: 0 0 12px;
-    font-size: 12px;
-    color: #888;
-    text-transform: uppercase;
-  }
-
-  .layer-grid {
-    display: grid;
-    grid-template-columns: repeat(20, 1fr);
-    gap: 2px;
-    margin-bottom: 8px;
-  }
-
-  .layer-cell {
-    aspect-ratio: 1;
-    border-radius: 2px;
-    min-height: 8px;
-  }
-
-  .top-layers {
-    display: flex;
-    gap: 8px;
-    font-size: 11px;
-    color: #666;
-  }
-
-  .top-layer {
-    color: #4a9;
-    font-family: monospace;
   }
 
   .memory-sidebar {

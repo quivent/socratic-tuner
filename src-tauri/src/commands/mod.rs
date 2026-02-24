@@ -25,6 +25,8 @@ mod signals_integration;
 mod training;
 pub mod training_loop;
 pub mod candle_inference;
+pub mod tools;
+pub mod torch_tuner;
 
 // Re-export all commands.
 // DimensionInfo and MindInfo are defined in multiple command modules as module-specific
@@ -49,6 +51,8 @@ mod _reexports {
     pub use super::training::*;
     pub use super::training_loop::*;
     pub use super::candle_inference::*;
+    pub use super::tools::*;
+    pub use super::torch_tuner::*;
 }
 pub use _reexports::*;
 

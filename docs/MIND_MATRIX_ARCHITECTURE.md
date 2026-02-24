@@ -418,7 +418,7 @@ def update_routing_params(query_embedding, activation, reward, learning_rate=0.0
 
 ### Sparse Activation Strategy
 
-Not all 68 minds need active KV caches. The Assembler determines which minds to materialize:
+Not all 64 minds need active KV caches. The router determines which minds to materialize:
 
 ```python
 def select_active_caches(activation: Tensor, k: int = 5) -> List[str]:
@@ -426,7 +426,7 @@ def select_active_caches(activation: Tensor, k: int = 5) -> List[str]:
     Select top-k minds for KV cache loading based on activation scores.
 
     Args:
-        activation: Mind activation scores (68,)
+        activation: Mind activation scores (64,)
         k: Number of minds to materialize
 
     Returns:
@@ -455,7 +455,7 @@ def select_active_caches(activation: Tensor, k: int = 5) -> List[str]:
             |
             v
     +------------------+
-    | COLD POOL (Disk) |  <-- All 68 minds' full KV caches
+    | COLD POOL (Disk) |  <-- All 64 minds' full KV caches
     | ~100GB           |      Background preloading on activation prediction
     +------------------+
 ```
@@ -706,9 +706,9 @@ The Mind-Matrix architecture is validated through systematic ablation experiment
 
 ## Appendix A: Complete Mind List
 
-As of v2.1.0, the Mind-Matrix includes 68 minds across the following categories:
+As of v2.1.0, the Mind-Matrix includes 64 minds across the following categories:
 
-**Foundational AI/ML**: Hinton, LeCun, Bengio, Sutskever, Karpathy, Ng, Touvron, Hu, Hassabis, Li
+**Foundational AI/ML**: Hinton, LeCun, Bengio, Sutskever, Karpathy, Hu, Hassabis, Li
 **Systems & Engineering**: Torvalds, Thompson (Ken), Ritchie, Bellard, Carmack, Muratori, Acton, Gregg, Thompson (Martin), Lattner, Stroustrup
 **Theoretical CS**: Turing, Shannon, McCarthy, Von Neumann, Godel, Knuth, Hopper
 **Neuroscience**: Kandel, Hebb, Cajal, Hasselmo, Sejnowski
@@ -717,7 +717,6 @@ As of v2.1.0, the Mind-Matrix includes 68 minds across the following categories:
 **Cybernetics**: Wiener, McCulloch, Friston, Marr
 **Education**: Freire, Feynman, Karpathy
 **Design**: Alexander, Fuller, Jobs, da Vinci
-**Meta**: The Assembler, Llama Collective
 
 ---
 

@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The 65th Mind</title>
+<style>
+  /* =========================================================================
+     RESET & FOUNDATIONS
+     ========================================================================= */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:         #08080c;
+    --bg-panel:   #0d0d14;
+    --bg-card:    #12121a;
+    --bg-hover:   #1a1a24;
+    --border:     #1a1a24;
+    --border-lit: #2a2a34;
+    --teal:       #4a9;
+    --teal-dim:   rgba(68, 170, 153, 0.15);
+    --teal-glow:  rgba(68, 170, 153, 0.35);
+    --purple:     #8b7bb5;
+    --purple-dim: rgba(139, 123, 181, 0.15);
+    --amber:      #e5c07b;
+    --amber-dim:  rgba(229, 192, 123, 0.12);
+    --red:        #e06c75;
+    --blue:       #61afef;
+    --green:      #98c379;
+    --magenta:    #c678dd;
+    --text:       #e0e0e0;
+    --text-mid:   #aaa;
+    --text-dim:   #888;
+    --text-mute:  #555;
+    --mono:       'SF Mono', 'Fira Code', 'JetBrains Mono', 'Cascadia Code', monospace;
+    --sans:       -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  }
+
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { overflow-x: hidden; }
+
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* =========================================================================
+     UTILITY
+     ========================================================================= */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+  .mono { font-family: var(--mono); }
+  .teal { color: var(--teal); }
+  .purple { color: var(--purple); }
+  .amber { color: var(--amber); }
+  .dim { color: var(--text-dim); }
+  .mute { color: var(--text-mute); }
+  .small { font-size: 0.8rem; }
+  .uppercase { text-transform: uppercase; letter-spacing: 1.5px; }
+
+  /* =========================================================================
+     HERO
+     ========================================================================= */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 50% 45%, rgba(68, 170, 153, 0.08), transparent),
+      radial-gradient(ellipse 400px 350px at 30% 60%, rgba(139, 123, 181, 0.05), transparent),
+      radial-gradient(ellipse 300px 300px at 70% 30%, rgba(229, 192, 123, 0.03), transparent);
+    pointer-events: none;
+  }
+
+  /* Orbiting ring of dots */
+  .orbit-ring {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    animation: orbit-spin 120s linear infinite;
+  }
+
+  .orbit-ring.inner {
+    width: 340px;
+    height: 340px;
+    animation-duration: 90s;
+    animation-direction: reverse;
+    border-color: var(--border-lit);
+  }
+
+  @keyframes orbit-spin { to { transform: rotate(360deg); } }
+
+  .orbit-dot {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    opacity: 0.35;
+    box-shadow: 0 0 6px var(--teal-glow);
+  }
+
+  .orbit-dot.purple-dot { background: var(--purple); box-shadow: 0 0 6px rgba(139,123,181,0.4); }
+  .orbit-dot.amber-dot  { background: var(--amber);  box-shadow: 0 0 6px rgba(229,192,123,0.4); }
+  .orbit-dot.red-dot    { background: var(--red);     box-shadow: 0 0 6px rgba(224,108,117,0.4); }
+  .orbit-dot.blue-dot   { background: var(--blue);    box-shadow: 0 0 6px rgba(97,175,239,0.4); }
+  .orbit-dot.green-dot  { background: var(--green);   box-shadow: 0 0 6px rgba(152,195,121,0.4); }
+
+  /* Core circle */
+  .hero-core {
+    position: relative;
+    z-index: 2;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 2px solid var(--teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--teal);
+    font-family: var(--mono);
+    background: radial-gradient(circle, rgba(68,170,153,0.08) 0%, transparent 70%);
+    animation: core-pulse 4s ease-in-out infinite;
+    margin-bottom: 40px;
+  }
+
+  @keyframes core-pulse {
+    0%, 100% { box-shadow: 0 0 20px var(--teal-dim), 0 0 60px transparent; transform: scale(1); }
+    50%      { box-shadow: 0 0 30px var(--teal-glow), 0 0 80px var(--teal-dim); transform: scale(1.04); }
+  }
+
+  .hero-title {
+    position: relative;
+    z-index: 2;
+    font-size: 3.4rem;
+    font-weight: 200;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+
+  .hero-title strong { font-weight: 700; color: #fff; }
+
+  .hero-subtitle {
+    position: relative;
+    z-index: 2;
+    font-size: 1.15rem;
+    color: var(--text-mid);
+    max-width: 580px;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .hero-tagline {
+    position: relative;
+    z-index: 2;
+    font-size: 0.82rem;
+    color: var(--text-mute);
+    font-style: italic;
+    margin-bottom: 40px;
+  }
+
+  .hero-stats {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 40px;
+  }
+
+  .hero-stat {
+    text-align: center;
+  }
+
+  .hero-stat-val {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: var(--teal);
+  }
+
+  .hero-stat-label {
+    font-size: 0.7rem;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .scroll-cue {
+    position: absolute;
+    bottom: 32px;
+    z-index: 2;
+    animation: float 2s ease-in-out infinite;
+    color: var(--text-mute);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50%      { transform: translateY(8px); opacity: 1; }
+  }
+
+  /* =========================================================================
+     SECTION COMMON
+     ========================================================================= */
+  .section {
+    padding: 100px 0;
+    position: relative;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+  }
+
+  .section-heading {
+    font-size: 2rem;
+    font-weight: 200;
+    letter-spacing: -0.5px;
+    margin-bottom: 16px;
+  }
+
+  .section-heading strong { font-weight: 700; color: #fff; }
+
+  .section-intro {
+    font-size: 1rem;
+    color: var(--text-mid);
+    line-height: 1.75;
+    max-width: 640px;
+    margin-bottom: 48px;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border-lit), transparent);
+    margin: 0 auto;
+    max-width: 700px;
+  }
+
+  /* =========================================================================
+     THE LOOP (Strange Loop Visualization)
+     ========================================================================= */
+  .loop-visual {
+    display: flex;
+    justify-content: center;
+    margin: 60px 0;
+  }
+
+  .loop-ring-container {
+    position: relative;
+    width: 300px;
+    height: 300px;
+  }
+
+  .loop-node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-lit);
+    border-radius: 10px;
+    z-index: 2;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .loop-node:hover { border-color: var(--teal); transform: scale(1.08); }
+
+  .loop-node.top    { top: -10px; left: 50%; transform: translateX(-50%); }
+  .loop-node.right  { top: 50%; right: -20px; transform: translateY(-50%); }
+  .loop-node.bottom { bottom: -10px; left: 50%; transform: translateX(-50%); }
+  .loop-node.left   { top: 50%; left: -20px; transform: translateY(-50%); }
+  .loop-node.top:hover    { transform: translateX(-50%) scale(1.08); }
+  .loop-node.right:hover  { transform: translateY(-50%) scale(1.08); }
+  .loop-node.bottom:hover { transform: translateX(-50%) scale(1.08); }
+  .loop-node.left:hover   { transform: translateY(-50%) scale(1.08); }
+
+  .loop-node-icon { font-size: 22px; }
+  .loop-node-label { font-size: 0.7rem; color: var(--text-dim); }
+
+  .loop-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 2px solid var(--purple);
+    background: var(--purple-dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    animation: center-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes center-glow {
+    0%, 100% { box-shadow: 0 0 15px rgba(139,123,181,0.15); }
+    50%      { box-shadow: 0 0 30px rgba(139,123,181,0.3); }
+  }
+
+  .loop-center-symbol { font-size: 1.5rem; color: var(--purple); }
+  .loop-center-text   { font-size: 0.6rem; color: var(--purple); font-weight: 700; letter-spacing: 0.5px; }
+
+  .loop-svg {
+    position: absolute;
+    inset: 10px;
+    z-index: 1;
+  }
+
+  /* =========================================================================
+     PHASE TIMELINE
+     ========================================================================= */
+  .phases {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 48px 0;
+  }
+
+  .phase-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    max-width: 220px;
+    transition: border-color 0.3s;
+  }
+
+  .phase-card:hover { border-color: var(--teal); }
+  .phase-card.loop-card { border-color: var(--purple); background: var(--purple-dim); }
+  .phase-card.loop-card:hover { border-color: #a99bd5; }
+
+  .phase-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .phase-card.loop-card .phase-num { background: var(--purple); }
+
+  .phase-text strong {
+    display: block;
+    font-size: 0.85rem;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .phase-text span {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* =========================================================================
+     ARCHITECTURE DIAGRAM
+     ========================================================================= */
+  .arch-diagram {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.8;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 40px 0;
+  }
+
+  .arch-diagram .hl  { color: var(--teal); }
+  .arch-diagram .hl2 { color: var(--purple); }
+  .arch-diagram .hl3 { color: var(--amber); }
+
+  /* =========================================================================
+     METRICS CARDS
+     ========================================================================= */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin: 40px 0;
+  }
+
+  .metric-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .metric-card:hover { border-color: var(--teal); transform: translateY(-2px); }
+
+  .metric-val {
+    display: block;
+    font-size: 1.7rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: var(--teal);
+    margin-bottom: 6px;
+  }
+
+  .metric-label {
+    font-size: 0.68rem;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* =========================================================================
+     CANONICALITY GAUGE
+     ========================================================================= */
+  .canon-section {
+    display: flex;
+    gap: 48px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 48px 0;
+  }
+
+  .canon-gauge {
+    flex: 0 0 200px;
+    text-align: center;
+  }
+
+  .canon-gauge svg { width: 180px; }
+
+  .canon-score {
+    font-size: 2.4rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: #fff;
+    margin-top: -4px;
+  }
+
+  .canon-label {
+    font-size: 0.72rem;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-top: 4px;
+  }
+
+  .canon-badge {
+    display: inline-block;
+    padding: 6px 20px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--teal);
+    background: var(--teal-dim);
+    border: 1px solid var(--teal);
+    margin-top: 12px;
+  }
+
+  .canon-details { flex: 1; min-width: 280px; }
+
+  .canon-detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+
+  .canon-detail-row:last-child { border-bottom: none; }
+
+  .canon-detail-key   { color: var(--text-dim); }
+  .canon-detail-val   { color: var(--text); font-family: var(--mono); font-weight: 600; }
+  .canon-detail-check { color: var(--teal); font-weight: 700; }
+
+  /* =========================================================================
+     PROGRESSION SPARKLINE
+     ========================================================================= */
+  .progression {
+    display: flex;
+    gap: 20px;
+    align-items: flex-end;
+    justify-content: center;
+    height: 160px;
+    padding: 24px 0;
+  }
+
+  .prog-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 80px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .prog-bar {
+    width: 48px;
+    border-radius: 6px 6px 0 0;
+    transition: height 1s ease;
+    position: relative;
+  }
+
+  .prog-bar::after {
+    content: attr(data-score);
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  .prog-label {
+    font-size: 0.7rem;
+    color: var(--text-mute);
+    letter-spacing: 0.5px;
+  }
+
+  .prog-verdict {
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* =========================================================================
+     OBSERVATORY INLINE — SVG visualization from the app
+     ========================================================================= */
+  .observatory-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 48px 0;
+  }
+
+  .observatory-svg {
+    width: 100%;
+    max-width: 600px;
+  }
+
+  @keyframes svg-pulse {
+    0%, 100% { opacity: 0.25; }
+    50%      { opacity: 0.5; }
+  }
+
+  @keyframes arc-pulse {
+    0%, 100% { opacity: 0.12; }
+    50%      { opacity: 0.3; }
+  }
+
+  .cross-talk-arc { animation: arc-pulse 3s ease-in-out infinite; }
+
+  /* =========================================================================
+     DIMENSIONAL RIVER — from StrangeLoops.svelte
+     ========================================================================= */
+  .dimensional-river {
+    background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-panel) 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 40px 0;
+  }
+
+  .river-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .river-title {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .live-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    background: rgba(68, 170, 153, 0.2);
+    border: 1px solid var(--teal);
+    border-radius: 10px;
+    color: var(--teal);
+    animation: live-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes live-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .river-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 12px;
+    background: #0a0a0f;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+
+  .dimension-node {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(68, 170, 153, calc(var(--activation) * 0.8));
+    border: 1px solid rgba(68, 170, 153, calc(var(--activation) + 0.2));
+    position: relative;
+    cursor: default;
+    transition: all 0.2s ease;
+  }
+
+  .dimension-node:hover { transform: scale(1.3); z-index: 10; }
+
+  .dimension-node.surprising {
+    background: rgba(229, 192, 123, calc(var(--activation) * 0.9));
+    border-color: var(--amber);
+    box-shadow: 0 0 8px rgba(229, 192, 123, 0.5);
+  }
+
+  .dimension-node .spark {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    font-size: 10px;
+  }
+
+  .river-stats {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    color: #666;
+  }
+
+  .river-stats em { color: var(--teal); font-style: normal; }
+  .river-separator { color: #333; }
+
+  /* =========================================================================
+     CATEGORY BARS — from Observatory .cat-bar pattern
+     ========================================================================= */
+  .cat-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 40px 0;
+    max-width: 500px;
+  }
+
+  .cat-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .cat-bar-label {
+    font-size: 10px;
+    font-weight: 600;
+    width: 80px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .cat-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-hover);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .cat-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+  }
+
+  .cat-bar-val {
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 600;
+    width: 40px;
+    text-align: right;
+  }
+
+  /* =========================================================================
+     MINDS CONSTELLATION
+     ========================================================================= */
+  .minds-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 48px 0;
+  }
+
+  .mind-chip {
+    padding: 6px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: var(--text-mid);
+    transition: all 0.25s;
+    cursor: default;
+  }
+
+  .mind-chip:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+    background: var(--teal-dim);
+    transform: translateY(-2px);
+  }
+
+  .mind-chip.featured {
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  /* Category-colored mind chips — from Observatory 4-category system */
+  .mind-chip.cat-cognitive       { border-color: rgba(224,108,117,0.35); color: var(--red); }
+  .mind-chip.cat-cognitive:hover { border-color: var(--red); background: rgba(224,108,117,0.1); color: var(--red); }
+  .mind-chip.cat-domain          { border-color: rgba(97,175,239,0.35);  color: var(--blue); }
+  .mind-chip.cat-domain:hover    { border-color: var(--blue); background: rgba(97,175,239,0.1); color: var(--blue); }
+  .mind-chip.cat-method          { border-color: rgba(152,195,121,0.35); color: var(--green); }
+  .mind-chip.cat-method:hover    { border-color: var(--green); background: rgba(152,195,121,0.1); color: var(--green); }
+  .mind-chip.cat-impact          { border-color: rgba(198,120,221,0.35); color: var(--magenta); }
+  .mind-chip.cat-impact:hover    { border-color: var(--magenta); background: rgba(198,120,221,0.1); color: var(--magenta); }
+
+  /* Category legend — from Observatory */
+  .cat-legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .cat-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .cat-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  /* =========================================================================
+     SIGNAL TABLE
+     ========================================================================= */
+  .signal-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 40px 0;
+    font-size: 0.82rem;
+  }
+
+  .signal-table th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-mute);
+    border-bottom: 1px solid var(--border-lit);
+  }
+
+  .signal-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-mid);
+  }
+
+  .signal-table tr:hover td { background: var(--bg-card); }
+
+  .signal-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+  }
+
+  /* Signal bar — inline activation bar matching app metric-bar pattern */
+  .signal-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .signal-bar-track {
+    width: 60px;
+    height: 6px;
+    background: var(--bg-hover);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .signal-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+  }
+
+  /* =========================================================================
+     EQUATION BOX
+     ========================================================================= */
+  .equation-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0;
+    padding: 24px 32px;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--text);
+    margin: 32px 0;
+    line-height: 2;
+  }
+
+  .equation-box .comment {
+    color: var(--text-mute);
+    font-size: 0.78rem;
+  }
+
+  /* =========================================================================
+     PARADOX CALLOUT
+     ========================================================================= */
+  .paradox {
+    background: linear-gradient(135deg, var(--purple-dim) 0%, var(--teal-dim) 100%);
+    border: 1px solid rgba(139, 123, 181, 0.3);
+    border-radius: 14px;
+    padding: 28px 32px;
+    margin: 48px 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .paradox::before {
+    content: '';
+    position: absolute;
+    top: -50%; right: -20%;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(139,123,181,0.06), transparent);
+    pointer-events: none;
+  }
+
+  .paradox-label {
+    font-size: 0.65rem;
+    color: var(--purple);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .paradox-text {
+    font-size: 1.1rem;
+    color: #fff;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  .paradox-text em {
+    color: var(--purple);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* =========================================================================
+     FEATURE PREFIXES
+     ========================================================================= */
+  .prefix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 40px 0;
+  }
+
+  .prefix-card {
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color 0.3s;
+  }
+
+  .prefix-card:hover { border-color: var(--teal); }
+
+  .prefix-code {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--teal);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .prefix-desc {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .prefix-count {
+    font-size: 0.65rem;
+    color: var(--text-mute);
+    margin-top: 6px;
+  }
+
+  /* =========================================================================
+     FOOTER
+     ========================================================================= */
+  .footer {
+    padding: 80px 0 40px;
+    text-align: center;
+    color: var(--text-mute);
+    font-size: 0.78rem;
+    line-height: 1.8;
+  }
+
+  .footer-logo {
+    font-size: 1.5rem;
+    font-family: var(--mono);
+    color: var(--teal);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .footer a { color: var(--text-dim); }
+  .footer a:hover { color: var(--teal); }
+
+  /* =========================================================================
+     RESPONSIVE
+     ========================================================================= */
+  @media (max-width: 768px) {
+    .hero-title { font-size: 2.2rem; }
+    .hero-stats { gap: 24px; flex-wrap: wrap; }
+    .orbit-ring { width: 320px; height: 320px; }
+    .orbit-ring.inner { width: 220px; height: 220px; }
+    .canon-section { flex-direction: column; align-items: center; }
+    .phases { flex-direction: column; align-items: center; }
+    .container { padding: 0 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================================================================
+     HERO
+     ====================================================================== -->
+<section class="hero">
+  <div class="orbit-ring">
+    <!-- Outer ring dots — now with category colors from Observatory -->
+    <div class="orbit-dot" style="top:0;left:50%"></div>
+    <div class="orbit-dot red-dot" style="top:4%;left:69%"></div>
+    <div class="orbit-dot purple-dot" style="top:15%;left:85%"></div>
+    <div class="orbit-dot blue-dot" style="top:31%;left:96%"></div>
+    <div class="orbit-dot" style="top:50%;left:100%"></div>
+    <div class="orbit-dot amber-dot" style="top:69%;left:96%"></div>
+    <div class="orbit-dot green-dot" style="top:85%;left:85%"></div>
+    <div class="orbit-dot" style="top:96%;left:69%"></div>
+    <div class="orbit-dot purple-dot" style="top:100%;left:50%"></div>
+    <div class="orbit-dot" style="top:96%;left:31%"></div>
+    <div class="orbit-dot blue-dot" style="top:85%;left:15%"></div>
+    <div class="orbit-dot amber-dot" style="top:69%;left:4%"></div>
+    <div class="orbit-dot" style="top:50%;left:0"></div>
+    <div class="orbit-dot red-dot" style="top:31%;left:4%"></div>
+    <div class="orbit-dot purple-dot" style="top:15%;left:15%"></div>
+    <div class="orbit-dot green-dot" style="top:4%;left:31%"></div>
+  </div>
+  <div class="orbit-ring inner">
+    <div class="orbit-dot" style="top:0;left:50%"></div>
+    <div class="orbit-dot purple-dot" style="top:7%;left:75%"></div>
+    <div class="orbit-dot blue-dot" style="top:25%;left:93%"></div>
+    <div class="orbit-dot amber-dot" style="top:50%;left:100%"></div>
+    <div class="orbit-dot green-dot" style="top:75%;left:93%"></div>
+    <div class="orbit-dot" style="top:93%;left:75%"></div>
+    <div class="orbit-dot red-dot" style="top:100%;left:50%"></div>
+    <div class="orbit-dot" style="top:93%;left:25%"></div>
+    <div class="orbit-dot amber-dot" style="top:75%;left:7%"></div>
+    <div class="orbit-dot" style="top:50%;left:0%"></div>
+    <div class="orbit-dot blue-dot" style="top:25%;left:7%"></div>
+    <div class="orbit-dot purple-dot" style="top:7%;left:25%"></div>
+  </div>
+
+  <div class="hero-core">65</div>
+
+  <h1 class="hero-title">The <strong>65th Mind</strong></h1>
+  <p class="hero-subtitle">
+    64 genius minds engage in Socratic dialogue with a local LLM.
+    The system detects when genuine learning occurs &mdash; and from that signal,
+    an emergent identity assembles itself.
+  </p>
+  <p class="hero-tagline">No target vectors. No pre-defined structure. Only experience.</p>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="hero-stat-val">64</span>
+      <span class="hero-stat-label">Expert Minds</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-val">1,024</span>
+      <span class="hero-stat-label">Feature Probes</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-val">41K</span>
+      <span class="hero-stat-label">Parameters</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-val" style="color:var(--teal)">CANONICAL</span>
+      <span class="hero-stat-label">Verdict</span>
+    </div>
+  </div>
+
+  <div class="scroll-cue">scroll</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     THE STRANGE LOOP
+     ====================================================================== -->
+<section class="section" id="loop">
+  <div class="container">
+    <p class="section-label">The Core Mechanism</p>
+    <h2 class="section-heading">The <strong>Strange Loop</strong></h2>
+    <p class="section-intro">
+      Traditional training: data &rarr; model. Strange loop training: data &rarr; model &rarr;
+      <em>changes what counts as good data</em> &rarr; model.
+      The student becomes the teacher. As the 65th Mind learns from the 64 minds,
+      its emerging preferences shape which responses trigger high dopamine &mdash;
+      changing what it learns next.
+    </p>
+
+    <div class="loop-visual">
+      <div class="loop-ring-container">
+        <svg class="loop-svg" viewBox="0 0 280 280">
+          <defs>
+            <marker id="ah" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#4a9"/>
+            </marker>
+          </defs>
+          <path d="M 140 25 A 115 115 0 0 1 255 140" fill="none" stroke="#4a9" stroke-width="1.5" stroke-opacity="0.5" marker-end="url(#ah)"/>
+          <path d="M 255 140 A 115 115 0 0 1 140 255" fill="none" stroke="#4a9" stroke-width="1.5" stroke-opacity="0.5" marker-end="url(#ah)"/>
+          <path d="M 140 255 A 115 115 0 0 1 25 140" fill="none" stroke="#4a9" stroke-width="1.5" stroke-opacity="0.5" marker-end="url(#ah)"/>
+          <path d="M 25 140 A 115 115 0 0 1 140 25" fill="none" stroke="#4a9" stroke-width="1.5" stroke-opacity="0.5" marker-end="url(#ah)"/>
+        </svg>
+        <div class="loop-node top">
+          <span class="loop-node-icon">&#129504;</span>
+          <span class="loop-node-label">64 Minds</span>
+        </div>
+        <div class="loop-node right">
+          <span class="loop-node-icon">&#128172;</span>
+          <span class="loop-node-label">Discourse</span>
+        </div>
+        <div class="loop-node bottom">
+          <span class="loop-node-icon">&#128200;</span>
+          <span class="loop-node-label">DA Signal</span>
+        </div>
+        <div class="loop-node left">
+          <span class="loop-node-icon">&#9889;</span>
+          <span class="loop-node-label">Training</span>
+        </div>
+        <div class="loop-center">
+          <span class="loop-center-symbol">&#9673;</span>
+          <span class="loop-center-text">65th Mind</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="phases">
+      <div class="phase-card">
+        <div class="phase-num">1</div>
+        <div class="phase-text">
+          <strong>Teach</strong>
+          <span>64 minds present ideas through Socratic dialogue</span>
+        </div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">2</div>
+        <div class="phase-text">
+          <strong>React</strong>
+          <span>Model responds; DA measures learning signal</span>
+        </div>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">3</div>
+        <div class="phase-text">
+          <strong>Absorb</strong>
+          <span>High-DA turns become training candidates</span>
+        </div>
+      </div>
+      <div class="phase-card loop-card">
+        <div class="phase-num">&infin;</div>
+        <div class="phase-text">
+          <strong>Loop</strong>
+          <span>Evolved model shapes future signal weights</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="paradox">
+      <p class="paradox-label">The Hofstadter Twist</p>
+      <p class="paradox-text">
+        The DA signal comes from KV cache activations &mdash; the model's own internal state
+        while generating its own response. There is no external ground truth. The system
+        reinforces whatever the model does well <em>by its own measure</em>.
+        This is not hidden. It is the central epistemic claim.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     ARCHITECTURE
+     ====================================================================== -->
+<section class="section" id="architecture">
+  <div class="container">
+    <p class="section-label">System Design</p>
+    <h2 class="section-heading"><strong>Architecture</strong></h2>
+    <p class="section-intro">
+      Tauri desktop app. Rust backend. Svelte frontend. MLX server for local inference.
+      The entire system runs on a single machine &mdash; no cloud, no API calls.
+    </p>
+
+    <div class="arch-diagram"><span class="hl">                    64 Expert Minds</span> (KV cache snapshots)
+                              |
+                        <span class="hl2">Mind Router</span>
+                     (32-dim dot product)
+                              |
+                              v
+<span class="dim">Svelte UI</span> <-> <span class="dim">Tauri IPC</span> <-> <span class="hl">Rust Commands</span> <-> { <span class="hl3">MLX Server</span>, SQLite, NeurotransmitterModel }
+                              |
+              Discourse: prompt -> generation -> response
+                              |
+              Measurement: KV cache -> signals -> <span class="hl">DA aggregate</span>
+                              |
+              Learning: DA threshold -> candidates -> <span class="hl3">LoRA</span>
+                              |
+                        <span class="hl2">65th Mind evolves</span></div>
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <span class="metric-val">32</span>
+        <span class="metric-label">Mind Vector Dim</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">256</span>
+        <span class="metric-label">Steering Dim</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">25</span>
+        <span class="metric-label">Hot Minds</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">60<span style="font-size:0.8rem">GB</span></span>
+        <span class="metric-label">KV Budget</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">17</span>
+        <span class="metric-label">SQLite Tables</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">1,000</span>
+        <span class="metric-label">Candidate Queue</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     NEUROTRANSMITTER SIGNALS
+     ====================================================================== -->
+<section class="section" id="signals">
+  <div class="container">
+    <p class="section-label">Measurement Infrastructure</p>
+    <h2 class="section-heading">Neurotransmitter <strong>Signals</strong></h2>
+    <p class="section-intro">
+      Six biological analogs mapped to transformer layer zones.
+      The measurement is the thermometer, not the patient &mdash;
+      it's how the system knows learning happened.
+    </p>
+
+    <table class="signal-table">
+      <thead>
+        <tr>
+          <th>Signal</th>
+          <th>Layers</th>
+          <th>Role</th>
+          <th>Activation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="signal-dot" style="background:#56b870"></span>GLU (Glutamate)</td>
+          <td class="mono">0 &ndash; 10</td>
+          <td>Excitatory baseline</td>
+          <td><div class="signal-bar"><div class="signal-bar-track"><div class="signal-bar-fill" style="width:65%;background:#56b870"></div></div></div></td>
+        </tr>
+        <tr>
+          <td><span class="signal-dot" style="background:#e06c75"></span>GABA</td>
+          <td class="mono">10 &ndash; 20</td>
+          <td>Inhibitory regulation</td>
+          <td><div class="signal-bar"><div class="signal-bar-track"><div class="signal-bar-fill" style="width:42%;background:#e06c75"></div></div></div></td>
+        </tr>
+        <tr>
+          <td><span class="signal-dot" style="background:#61afef"></span>ACh (Acetylcholine)</td>
+          <td class="mono">20 &ndash; 50</td>
+          <td>Attention / novelty</td>
+          <td><div class="signal-bar"><div class="signal-bar-track"><div class="signal-bar-fill" style="width:78%;background:#61afef"></div></div></div></td>
+        </tr>
+        <tr>
+          <td><span class="signal-dot" style="background:#e5c07b"></span>NE (Norepinephrine)</td>
+          <td class="mono">50 &ndash; 70</td>
+          <td>Arousal / alertness</td>
+          <td><div class="signal-bar"><div class="signal-bar-track"><div class="signal-bar-fill" style="width:55%;background:#e5c07b"></div></div></div></td>
+        </tr>
+        <tr>
+          <td><span class="signal-dot" style="background:#c678dd"></span>DA (Dopamine)</td>
+          <td class="mono">70 &ndash; 80</td>
+          <td>Reward / quality</td>
+          <td><div class="signal-bar"><div class="signal-bar-track"><div class="signal-bar-fill" style="width:82%;background:#c678dd"></div></div></div></td>
+        </tr>
+        <tr>
+          <td><span class="signal-dot" style="background:#4a9"></span>5-HT (Serotonin)</td>
+          <td class="mono">&mdash;</td>
+          <td>Coherence / stability</td>
+          <td><div class="signal-bar"><div class="signal-bar-track"><div class="signal-bar-fill" style="width:70%;background:#4a9"></div></div></div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="equation-box">
+<span class="teal">DA</span> = 0.5 &times; <span class="amber">quality</span> + 0.25 &times; <span class="purple">novelty</span> + 0.25 &times; coherence
+<span class="comment">
+// quality  = dopamine_peak from aggregated signals, clamped [0, 1]
+// novelty  = ach_peak * 0.5, clamped [0, 1]
+// coherence = serotonin_score
+// Continuous modulation &mdash; every turn contributes. Min floor: 0.05</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     EMERGENCE OBSERVATORY — NEW: inline SVG from EmergentMindVisuals
+     ====================================================================== -->
+<section class="section" id="observatory">
+  <div class="container">
+    <p class="section-label">Living Visualization</p>
+    <h2 class="section-heading">Emergence <strong>Observatory</strong></h2>
+    <p class="section-intro">
+      The Observatory renders the 65th Mind's formation in real time.
+      64 dimensions arranged by category around the outer ring. Minds orbit between.
+      The core pulses with training progress.
+    </p>
+
+    <div class="observatory-wrap">
+      <svg viewBox="0 0 800 800" class="observatory-svg">
+        <defs>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#4a9" stop-opacity="0.7"/>
+            <stop offset="50%" stop-color="#4a9" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#4a9" stop-opacity="0.05"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Background rings -->
+        <circle cx="400" cy="400" r="380" fill="none" stroke="#111" stroke-width="0.5"/>
+        <circle cx="400" cy="400" r="300" fill="none" stroke="#111" stroke-width="0.5"/>
+
+        <!-- Category sector arcs (faint backgrounds) -->
+        <path d="M 400 40 A 360 360 0 0 1 760 400 L 700 400 A 300 300 0 0 0 400 100 Z" fill="#e06c75" opacity="0.03"/>
+        <path d="M 760 400 A 360 360 0 0 1 400 760 L 400 700 A 300 300 0 0 0 700 400 Z" fill="#61afef" opacity="0.03"/>
+        <path d="M 400 760 A 360 360 0 0 1 40 400 L 100 400 A 300 300 0 0 0 400 700 Z" fill="#98c379" opacity="0.03"/>
+        <path d="M 40 400 A 360 360 0 0 1 400 40 L 400 100 A 300 300 0 0 0 100 400 Z" fill="#c678dd" opacity="0.03"/>
+
+        <!-- 64 dimension dots on outer ring (generated) -->
+        <g id="obs-dims"></g>
+
+        <!-- Category labels -->
+        <text x="590" y="75" fill="#e06c75" text-anchor="middle" font-size="10" font-weight="600" font-family="sans-serif" letter-spacing="1" text-transform="uppercase">Cognitive</text>
+        <text x="725" y="590" fill="#61afef" text-anchor="middle" font-size="10" font-weight="600" font-family="sans-serif" letter-spacing="1">Domain</text>
+        <text x="210" y="725" fill="#98c379" text-anchor="middle" font-size="10" font-weight="600" font-family="sans-serif" letter-spacing="1">Method</text>
+        <text x="75" y="210" fill="#c678dd" text-anchor="middle" font-size="10" font-weight="600" font-family="sans-serif" letter-spacing="1">Impact</text>
+
+        <!-- Orbit rings (breathing) -->
+        <circle cx="400" cy="400" r="250" fill="none" stroke="#1a1a24" stroke-width="1" stroke-dasharray="4 4" opacity="0.4">
+          <animate attributeName="opacity" values="0.3;0.5;0.3" dur="6s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="400" cy="400" r="190" fill="none" stroke="#1a1a24" stroke-width="0.5" stroke-dasharray="2 6" opacity="0.2"/>
+
+        <!-- Cross-talk arcs -->
+        <path d="M 520 65 Q 430 300 170 310" fill="none" stroke="#e06c75" stroke-width="1.5" opacity="0.15" stroke-dasharray="4 6" class="cross-talk-arc"/>
+        <path d="M 735 510 Q 450 380 250 680" fill="none" stroke="#61afef" stroke-width="1.2" opacity="0.12" stroke-dasharray="4 6" class="cross-talk-arc"/>
+        <path d="M 85 320 Q 350 350 630 130" fill="none" stroke="#c678dd" stroke-width="1" opacity="0.10" stroke-dasharray="4 6" class="cross-talk-arc"/>
+
+        <!-- Mind nodes in orbit -->
+        <g id="obs-minds"></g>
+
+        <!-- Core: The 65th Mind -->
+        <circle cx="400" cy="400" r="95" fill="none" stroke="#4a9" stroke-width="1" opacity="0.25">
+          <animate attributeName="r" values="90;100;90" dur="4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.2;0.45;0.2" dur="4s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="400" cy="400" r="70" fill="none" stroke="#4a9" stroke-width="3" opacity="0.5"/>
+        <circle cx="400" cy="400" r="60" fill="url(#coreGrad)" filter="url(#glow)"/>
+        <circle cx="400" cy="400" r="35" fill="#4a9" opacity="0.5">
+          <animate attributeName="opacity" values="0.35;0.65;0.35" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <text x="400" y="395" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-size="24" font-weight="bold">&#9673;</text>
+        <text x="400" y="430" fill="#4a9" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="1" font-family="sans-serif">65TH MIND</text>
+      </svg>
+    </div>
+
+    <!-- Category strength bars — from Observatory metrics panel -->
+    <div class="cat-bars" style="margin:0 auto">
+      <div class="cat-bar">
+        <span class="cat-bar-label" style="color:var(--red)">Cognitive</span>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:72%;background:var(--red)"></div></div>
+        <span class="cat-bar-val" style="color:var(--red)">72%</span>
+      </div>
+      <div class="cat-bar">
+        <span class="cat-bar-label" style="color:var(--blue)">Domain</span>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:61%;background:var(--blue)"></div></div>
+        <span class="cat-bar-val" style="color:var(--blue)">61%</span>
+      </div>
+      <div class="cat-bar">
+        <span class="cat-bar-label" style="color:var(--green)">Method</span>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:58%;background:var(--green)"></div></div>
+        <span class="cat-bar-val" style="color:var(--green)">58%</span>
+      </div>
+      <div class="cat-bar">
+        <span class="cat-bar-label" style="color:var(--magenta)">Impact</span>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:45%;background:var(--magenta)"></div></div>
+        <span class="cat-bar-val" style="color:var(--magenta)">45%</span>
+      </div>
+    </div>
+
+    <!-- Dimensional River — from StrangeLoops.svelte -->
+    <div class="dimensional-river">
+      <div class="river-header">
+        <span class="river-title">Dimensional Awakening</span>
+        <span class="live-badge">SHOWCASE</span>
+      </div>
+      <div class="river-flow" id="river-flow"></div>
+      <div class="river-stats">
+        <span>Active: 39/64 dimensions</span>
+        <span class="river-separator">|</span>
+        <span>Surprising: 7</span>
+        <span class="river-separator">|</span>
+        <span>Cross-talk: <em>cognitive &#8596; method</em></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     GENOTYPE MATRIX
+     ====================================================================== -->
+<section class="section" id="genotype">
+  <div class="container">
+    <p class="section-label">Coordinate System</p>
+    <h2 class="section-heading">The <strong>Genotype Matrix</strong></h2>
+    <p class="section-intro">
+      1,024 behavioral probes form a coordinate system. Each mind's responses are scored,
+      producing a 1,024-dimensional fingerprint. Questions ARE the geometry.
+      The response matrix <strong>R &isin; &#8477;<sup>1024&times;64</sup></strong> encodes
+      everything the system knows about the 64 minds.
+    </p>
+
+    <!-- Canonicality Gauge -->
+    <div class="canon-section">
+      <div class="canon-gauge">
+        <svg viewBox="0 0 120 75">
+          <path d="M 10 65 A 50 50 0 0 1 110 65" fill="none" stroke="#1a1a24" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 10 65 A 50 50 0 0 1 110 65" fill="none" stroke="#4a9" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="100.5 157" stroke-dashoffset="0"/>
+        </svg>
+        <div class="canon-score">64.2%</div>
+        <div class="canon-label">Canonicality Score</div>
+        <div class="canon-badge">CANONICAL</div>
+      </div>
+      <div class="canon-details">
+        <div class="canon-detail-row">
+          <span class="canon-detail-key">Effective Rank</span>
+          <span class="canon-detail-val">63 / 64 <span class="canon-detail-check">PASS</span></span>
+        </div>
+        <div class="canon-detail-row">
+          <span class="canon-detail-key">Effective Dimensionality</span>
+          <span class="canon-detail-val">39.37</span>
+        </div>
+        <div class="canon-detail-row">
+          <span class="canon-detail-key">Redundant Pairs</span>
+          <span class="canon-detail-val">3,966 / 524K <span style="color:var(--text-mute)">(0.76%)</span> <span class="canon-detail-check">PASS</span></span>
+        </div>
+        <div class="canon-detail-row">
+          <span class="canon-detail-key">Min Discrimination</span>
+          <span class="canon-detail-val">0.0109 <span class="canon-detail-check">PASS</span></span>
+        </div>
+        <div class="canon-detail-row">
+          <span class="canon-detail-key">Min Separation</span>
+          <span class="canon-detail-val">0.124 <span class="canon-detail-check">PASS</span></span>
+        </div>
+        <div class="canon-detail-row">
+          <span class="canon-detail-key">Low Discrimination Features</span>
+          <span class="canon-detail-val">0 <span class="canon-detail-check">PASS</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progression -->
+    <div style="text-align:center;margin-top:48px">
+      <p class="section-label" style="margin-bottom:24px">Iteration History</p>
+    </div>
+    <div class="progression">
+      <div class="prog-col">
+        <div class="prog-bar" style="height:55%;background:var(--amber)" data-score="V1"></div>
+        <span class="prog-label">V1</span>
+        <span class="prog-verdict dim">Baseline</span>
+      </div>
+      <div class="prog-col">
+        <div class="prog-bar" style="height:62%;background:var(--amber)" data-score="V2"></div>
+        <span class="prog-label">V2</span>
+        <span class="prog-verdict dim">Improved</span>
+      </div>
+      <div class="prog-col">
+        <div class="prog-bar" style="height:72%;background:#f90" data-score="V3"></div>
+        <span class="prog-label">V3</span>
+        <span class="prog-verdict" style="color:#f90">ADEQUATE</span>
+      </div>
+      <div class="prog-col">
+        <div class="prog-bar" style="height:80%;background:var(--teal)" data-score="Final"></div>
+        <span class="prog-label">Final</span>
+        <span class="prog-verdict teal">CANONICAL</span>
+      </div>
+    </div>
+
+    <!-- Feature Prefixes -->
+    <div style="margin-top:64px">
+      <p class="section-label">1,024 Feature Probes</p>
+      <h3 class="section-heading" style="font-size:1.4rem">Feature <strong>Categories</strong></h3>
+    </div>
+
+    <div class="prefix-grid">
+      <div class="prefix-card">
+        <div class="prefix-code">TRAD.*</div>
+        <div class="prefix-desc">Intellectual traditions (algebraic, geometric, empirical, mechanical, statistical)</div>
+      </div>
+      <div class="prefix-card">
+        <div class="prefix-code">SRC.*</div>
+        <div class="prefix-desc">Source domain &mdash; where insights originate (biology, physics, mathematics, engineering)</div>
+      </div>
+      <div class="prefix-card">
+        <div class="prefix-code">DEPTH.*</div>
+        <div class="prefix-desc">Depth of expertise &mdash; surface familiarity vs. foundational contribution</div>
+      </div>
+      <div class="prefix-card">
+        <div class="prefix-code">SEP.*</div>
+        <div class="prefix-desc">Separating probes &mdash; designed to discriminate between specific mind pairs</div>
+      </div>
+      <div class="prefix-card">
+        <div class="prefix-code">TRANS.*</div>
+        <div class="prefix-desc">Transmission vectors &mdash; how knowledge propagates (teaching, writing, building)</div>
+      </div>
+      <div class="prefix-card">
+        <div class="prefix-code">ANC.*</div>
+        <div class="prefix-desc">Ancestral influence &mdash; intellectual lineage and acknowledged debts</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     THE 64 MINDS
+     ====================================================================== -->
+<section class="section" id="minds">
+  <div class="container">
+    <p class="section-label">The Teachers</p>
+    <h2 class="section-heading"><strong>64</strong> Expert Minds</h2>
+    <p class="section-intro">
+      Each mind is a 32-dimensional parameter vector in a routing matrix, backed by a KV cache snapshot.
+      Together they span the cognitive space from ancient philosophy to modern deep learning.
+    </p>
+
+    <!-- Category legend — from Observatory 4-category system -->
+    <div class="cat-legend">
+      <span class="cat-legend-item"><span class="cat-legend-dot" style="background:var(--red)"></span> Cognitive</span>
+      <span class="cat-legend-item"><span class="cat-legend-dot" style="background:var(--blue)"></span> Domain</span>
+      <span class="cat-legend-item"><span class="cat-legend-dot" style="background:var(--green)"></span> Method</span>
+      <span class="cat-legend-item"><span class="cat-legend-dot" style="background:var(--magenta)"></span> Impact</span>
+    </div>
+
+    <div class="minds-cloud">
+      <span class="mind-chip cat-domain">Claude Shannon</span>
+      <span class="mind-chip cat-cognitive">Richard Feynman</span>
+      <span class="mind-chip cat-method">Alan Turing</span>
+      <span class="mind-chip cat-impact">Douglas Hofstadter</span>
+      <span class="mind-chip cat-cognitive">John von Neumann</span>
+      <span class="mind-chip cat-impact">Ada Lovelace</span>
+      <span class="mind-chip cat-impact">Alan Kay</span>
+      <span class="mind-chip cat-cognitive">Albert Einstein</span>
+      <span class="mind-chip cat-domain">Andrej Karpathy</span>
+      <span class="mind-chip cat-cognitive">B.F. Skinner</span>
+      <span class="mind-chip cat-method">Bjarne Stroustrup</span>
+      <span class="mind-chip cat-method">Brendan Gregg</span>
+      <span class="mind-chip cat-impact">Buckminster Fuller</span>
+      <span class="mind-chip cat-method">Casey Muratori</span>
+      <span class="mind-chip cat-method">Chris Lattner</span>
+      <span class="mind-chip cat-impact">Christopher Alexander</span>
+      <span class="mind-chip cat-cognitive">Daniel Dennett</span>
+      <span class="mind-chip cat-cognitive">Dave Ferrucci</span>
+      <span class="mind-chip cat-cognitive">David Marr</span>
+      <span class="mind-chip cat-domain">Demis Hassabis</span>
+      <span class="mind-chip cat-method">Dennis Ritchie</span>
+      <span class="mind-chip cat-cognitive">Donald Hebb</span>
+      <span class="mind-chip cat-method">Donald Knuth</span>
+      <span class="mind-chip cat-domain">Edward Hu</span>
+      <span class="mind-chip cat-impact">Elon Musk</span>
+      <span class="mind-chip cat-cognitive">Eric Kandel</span>
+      <span class="mind-chip cat-method">Fabrice Bellard</span>
+      <span class="mind-chip cat-domain">Fei-Fei Li</span>
+      <span class="mind-chip cat-domain">Geoffrey Hinton</span>
+      <span class="mind-chip cat-method">George Hotz</span>
+      <span class="mind-chip cat-impact">Grace Hopper</span>
+      <span class="mind-chip cat-method">Guido van Rossum</span>
+      <span class="mind-chip cat-cognitive">Herbert Simon</span>
+      <span class="mind-chip cat-domain">Ilya Sutskever</span>
+      <span class="mind-chip cat-cognitive">Ivan Pavlov</span>
+      <span class="mind-chip cat-impact">J. Robert Oppenheimer</span>
+      <span class="mind-chip cat-method">Jeff Dean</span>
+      <span class="mind-chip cat-impact">Jensen Huang</span>
+      <span class="mind-chip cat-method">John Carmack</span>
+      <span class="mind-chip cat-cognitive">John McCarthy</span>
+      <span class="mind-chip cat-cognitive">John Nash</span>
+      <span class="mind-chip cat-cognitive">Karl Friston</span>
+      <span class="mind-chip cat-method">Ken Thompson</span>
+      <span class="mind-chip cat-cognitive">Kurt G&ouml;del</span>
+      <span class="mind-chip cat-impact">Leonardo da Vinci</span>
+      <span class="mind-chip cat-method">Linus Torvalds</span>
+      <span class="mind-chip cat-domain">Marie Curie</span>
+      <span class="mind-chip cat-method">Martin Thompson</span>
+      <span class="mind-chip cat-cognitive">Marvin Minsky</span>
+      <span class="mind-chip cat-cognitive">Michael Hasselmo</span>
+      <span class="mind-chip cat-method">Mike Acton</span>
+      <span class="mind-chip cat-impact">Mikhail Bakhtin</span>
+      <span class="mind-chip cat-domain">Nikola Tesla</span>
+      <span class="mind-chip cat-cognitive">Norbert Wiener</span>
+      <span class="mind-chip cat-impact">Paulo Freire</span>
+      <span class="mind-chip cat-cognitive">Santiago Ram&oacute;n y Cajal</span>
+      <span class="mind-chip cat-method">Seymour Cray</span>
+      <span class="mind-chip cat-impact">Socrates</span>
+      <span class="mind-chip cat-impact">Steve Jobs</span>
+      <span class="mind-chip cat-domain">Terrence Sejnowski</span>
+      <span class="mind-chip cat-cognitive">Thomas Kuhn</span>
+      <span class="mind-chip cat-cognitive">Warren McCulloch</span>
+      <span class="mind-chip cat-domain">Yann LeCun</span>
+      <span class="mind-chip cat-domain">Yoshua Bengio</span>
+    </div>
+
+    <div class="metrics-row" style="max-width:700px;margin:24px auto">
+      <div class="metric-card">
+        <span class="metric-val">14</span>
+        <span class="metric-label">Domain Groups</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">100+</span>
+        <span class="metric-label">Notable Interactions</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val">200+</span>
+        <span class="metric-label">Keyword Mappings</span>
+      </div>
+    </div>
+
+    <div class="paradox" style="background: linear-gradient(135deg, var(--amber-dim), var(--teal-dim)); border-color: rgba(229,192,123,0.3);">
+      <p class="paradox-label" style="color:var(--amber)">Productive Tension</p>
+      <p class="paradox-text">
+        Disagreement between minds is not a failure mode &mdash; it is the mechanism
+        of Socratic learning. <em style="color:var(--amber)">Casey Muratori + Bjarne Stroustrup</em> generate
+        tension (&minus;0.4), while <em style="color:var(--amber)">Ken Thompson + Dennis Ritchie</em> produce synergy (+0.9).
+        Both are pedagogically valuable.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     THE CLAIM
+     ====================================================================== -->
+<section class="section" id="claim">
+  <div class="container" style="text-align:center; max-width: 720px;">
+    <p class="section-label">The Philosophical Claim</p>
+    <h2 class="section-heading" style="font-size:2.2rem;line-height:1.4">
+      This is how minds actually form: not by being told what to think,
+      but by <strong>discovering what works</strong> through experience.
+    </h2>
+    <p style="color:var(--text-dim);line-height:1.8;margin-top:24px;font-size:0.95rem;">
+      There is no target vector. There is no pre-defined structure.
+      The 65th Mind is what the system becomes through learning.
+      Concepts and dimensions emerge entirely from discourse.
+      The system learns which configurations produce good responses
+      by generating them and receiving feedback.
+    </p>
+
+    <div style="margin-top:56px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap">
+      <div style="text-align:center;padding:24px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;width:200px;">
+        <div style="font-size:2rem;margin-bottom:8px">Turn 0</div>
+        <div class="mono dim" style="font-size:0.82rem;line-height:2">
+          Concepts: 0<br>
+          Dimensions: 0<br>
+          Identity: &empty;
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;font-size:2rem;color:var(--teal)">&rarr;&rarr;&rarr;</div>
+      <div style="text-align:center;padding:24px;background:var(--teal-dim);border:1px solid var(--teal);border-radius:12px;width:200px;">
+        <div style="font-size:2rem;margin-bottom:8px">Turn 100+</div>
+        <div class="mono teal" style="font-size:0.82rem;line-height:2">
+          Concepts: 50+<br>
+          Dimensions: 10+<br>
+          Identity: Emerging
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ======================================================================
+     FOOTER
+     ====================================================================== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-logo">&#9673; 65</div>
+    <p>
+      Socratic Tuner &mdash; Tauri + Rust + Svelte + MLX<br>
+      Architecture by Douglas Hofstadter. Self-reference made visible.<br>
+      <span class="dim">The mind that assembles itself.</span>
+    </p>
+  </div>
+</footer>
+
+<!-- ======================================================================
+     SCRIPTS — Generate Observatory SVG elements + Dimensional River
+     ====================================================================== -->
+<script>
+  // Generate 64 dimension dots on the Observatory outer ring
+  (function() {
+    const g = document.getElementById('obs-dims');
+    if (!g) return;
+    const colors = {
+      cognitive: '#e06c75', domain: '#61afef', method: '#98c379', impact: '#c678dd'
+    };
+    const cats = ['cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive','cognitive',
+                  'domain','domain','domain','domain','domain','domain','domain','domain','domain','domain','domain','domain','domain','domain','domain','domain',
+                  'method','method','method','method','method','method','method','method','method','method','method','method','method','method','method','method',
+                  'impact','impact','impact','impact','impact','impact','impact','impact','impact','impact','impact','impact','impact','impact','impact','impact'];
+
+    for (let i = 0; i < 64; i++) {
+      const angle = (i / 64) * 360 - 90;
+      const rad = angle * Math.PI / 180;
+      const x = 400 + 360 * Math.cos(rad);
+      const y = 400 + 360 * Math.sin(rad);
+      const v = 0.15 + Math.random() * 0.55 + (i % 7 === 0 ? 0.3 : 0);
+      const color = colors[cats[i]];
+
+      // Glow for activated dims
+      if (v > 0.35) {
+        const glow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        glow.setAttribute('cx', x); glow.setAttribute('cy', y);
+        glow.setAttribute('r', 6 + v * 8);
+        glow.setAttribute('fill', color);
+        glow.setAttribute('opacity', 0.12 + v * 0.15);
+        glow.setAttribute('filter', 'url(#softGlow)');
+        g.appendChild(glow);
+      }
+
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y);
+      c.setAttribute('r', v > 0.5 ? 5 : 4);
+      c.setAttribute('fill', v > 0.15 ? color : '#333');
+      g.appendChild(c);
+    }
+  })();
+
+  // Generate mind nodes in the Observatory orbit
+  (function() {
+    const g = document.getElementById('obs-minds');
+    if (!g) return;
+    const minds = [
+      { initials: 'CS', color: '#61afef', angle: 40 },
+      { initials: 'RF', color: '#e06c75', angle: 75 },
+      { initials: 'AT', color: '#98c379', angle: 110 },
+      { initials: 'DH', color: '#c678dd', angle: 145 },
+      { initials: 'GH', color: '#e06c75', angle: 175 },
+      { initials: 'YL', color: '#61afef', angle: 205 },
+      { initials: 'YB', color: '#61afef', angle: 235 },
+      { initials: 'So', color: '#c678dd', angle: 265 },
+      { initials: 'LT', color: '#98c379', angle: 295 },
+      { initials: 'DF', color: '#e06c75', angle: 325 },
+      { initials: 'KT', color: '#98c379', angle: 355 },
+      { initials: 'IS', color: '#c678dd', angle: 15 }
+    ];
+
+    minds.forEach(function(m, i) {
+      const rad = (m.angle - 90) * Math.PI / 180;
+      const r = 220 + (i % 3) * 30;
+      const x = 400 + r * Math.cos(rad);
+      const y = 400 + r * Math.sin(rad);
+
+      // Aura
+      const aura = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      aura.setAttribute('cx', x); aura.setAttribute('cy', y);
+      aura.setAttribute('r', 18); aura.setAttribute('fill', m.color); aura.setAttribute('opacity', '0.05');
+      g.appendChild(aura);
+
+      // Circle
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y);
+      c.setAttribute('r', 14); c.setAttribute('fill', '#12121a');
+      c.setAttribute('stroke', m.color); c.setAttribute('stroke-width', '2');
+      g.appendChild(c);
+
+      // Initials
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', x); t.setAttribute('y', y);
+      t.setAttribute('fill', m.color); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('dominant-baseline', 'middle');
+      t.setAttribute('font-size', '10'); t.setAttribute('font-weight', 'bold');
+      t.setAttribute('font-family', 'sans-serif');
+      t.textContent = m.initials;
+      g.appendChild(t);
+
+      // Tension line to core
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x); line.setAttribute('y1', y);
+      line.setAttribute('x2', '400'); line.setAttribute('y2', '400');
+      line.setAttribute('stroke', m.color); line.setAttribute('stroke-width', '0.4');
+      line.setAttribute('opacity', '0.08');
+      g.insertBefore(line, g.firstChild); // behind nodes
+    });
+  })();
+
+  // Generate dimensional river nodes
+  (function() {
+    const container = document.getElementById('river-flow');
+    if (!container) return;
+    for (let i = 0; i < 64; i++) {
+      const activation = 0.1 + Math.random() * 0.65 + (i % 9 === 0 ? 0.25 : 0);
+      const isSurprising = i % 9 === 0;
+      const node = document.createElement('div');
+      node.className = 'dimension-node' + (isSurprising ? ' surprising' : '');
+      node.style.setProperty('--activation', activation.toFixed(2));
+      node.title = 'Dimension ' + i + ': ' + Math.round(activation * 100) + '%';
+      if (isSurprising) {
+        const spark = document.createElement('span');
+        spark.className = 'spark';
+        spark.textContent = '\u26A1';
+        node.appendChild(spark);
+      }
+      container.appendChild(node);
+    }
+  })();
+</script>
+
+</body>
+</html>

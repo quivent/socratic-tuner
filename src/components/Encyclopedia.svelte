@@ -80,7 +80,11 @@
 
             {#if showDiagram}
               <div class="diagram-container">
-                <pre class="diagram">{diagram}</pre>
+                {#if diagram.trim().startsWith('<svg')}
+                  <div class="diagram-svg">{@html diagram}</div>
+                {:else}
+                  <pre class="diagram">{diagram}</pre>
+                {/if}
               </div>
             {/if}
           </div>
@@ -331,6 +335,16 @@
   .diagram-container {
     padding: 16px;
     overflow-x: auto;
+  }
+
+  .diagram-svg {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0;
+  }
+  .diagram-svg :global(svg) {
+    max-width: 100%;
+    height: auto;
   }
 
   .diagram {

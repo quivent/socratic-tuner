@@ -1,9 +1,9 @@
 //! Emergent Identity Model Commands
 //!
 //! Tauri commands for interacting with the emergent identity model.
-//! Now using TensorModel with fixed-size tensors for GPU-friendly operations.
+//! Now using NeurotransmitterModel with fixed-size tensors for GPU-friendly operations.
 
-use emergent_mind::{TensorModel, TensorSteering, TurnLog, STEERING_DIM, MAX_CONCEPTS, MAX_DIMENSIONS, MAX_VOCAB};
+use emergent_mind::{NeurotransmitterModel, NeurotransmitterSteering, TurnLog, STEERING_DIM, MAX_CONCEPTS, MAX_DIMENSIONS, MAX_VOCAB};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// State for the emergent identity model
 pub struct EmergentState {
     /// The tensor-based model
-    pub model: Mutex<TensorModel>,
+    pub model: Mutex<NeurotransmitterModel>,
     /// Turn log for history (JSONL format)
     pub turn_log: Mutex<TurnLog>,
     pub session_id: Mutex<String>,
@@ -26,8 +26,8 @@ impl EmergentState {
         let log_path = format!("{}/emergent_turns.jsonl", data_dir);
 
         // Try to load existing model or create new one
-        let model = TensorModel::load(&model_path).unwrap_or_else(|_| {
-            TensorModel::new()
+        let model = NeurotransmitterModel::load(&model_path).unwrap_or_else(|_| {
+            NeurotransmitterModel::new()
         });
 
         let turn_log = TurnLog::open(&log_path)
@@ -56,8 +56,8 @@ pub struct SteeringResponse {
     pub active_dimensions: usize,
 }
 
-impl From<TensorSteering> for SteeringResponse {
-    fn from(steering: TensorSteering) -> Self {
+impl From<NeurotransmitterSteering> for SteeringResponse {
+    fn from(steering: NeurotransmitterSteering) -> Self {
         Self {
             values: steering.values.to_vec(),
             confidence: steering.confidence,
@@ -189,7 +189,7 @@ pub fn emergent_stats(
         concept_count: stats.concept_count,
         dimension_count: stats.dimension_count,
         connection_count: stats.connection_count,
-        // Backward compat: no interaction_count in TensorModel
+        // Backward compat: no interaction_count in NeurotransmitterModel
         turn_count: stats.turn_count,
         steering_size: STEERING_DIM,
     })
@@ -235,7 +235,7 @@ pub fn emergent_replay(
     let turns = turn_log.load_all().map_err(|e| e.to_string())?;
 
     // Create fresh model and replay all turns
-    let mut new_model = TensorModel::new();
+    let mut new_model = NeurotransmitterModel::new();
     for turn in &turns {
         new_model.process_turn(&turn.prompt, turn.feedback);
     }
@@ -259,10 +259,10 @@ pub fn emergent_replay(
 #[tauri::command]
 pub fn emergent_reset(
     state: tauri::State<EmergentState>,
-    _steering_size: Option<usize>,  // Ignored - TensorModel has fixed STEERING_DIM
+    _steering_size: Option<usize>,  // Ignored - NeurotransmitterModel has fixed STEERING_DIM
 ) -> Result<(), String> {
     let mut model = state.model.lock().map_err(|e| e.to_string())?;
-    *model = TensorModel::new();
+    *model = NeurotransmitterModel::new();
     Ok(())
 }
 
@@ -401,7 +401,7 @@ pub fn emergent_list_concepts(
             concepts.push(ConceptInfo {
                 id: c as u64,
                 tokens,
-                occurrence_count: 0,  // TensorModel doesn't track per-concept occurrence
+                occurrence_count: 0,  // NeurotransmitterModel doesn't track per-concept occurrence
                 embedding_size: emergent_mind::EMBED_DIM,
             });
         }
@@ -431,9 +431,9 @@ pub fn emergent_list_dimensions(
         if model.dimension_active[d] {
             dimensions.push(DimensionInfo {
                 id: d as u64,
-                confidence: 1.0,  // TensorModel doesn't track per-dimension confidence
-                average_feedback: 0.0,  // TensorModel doesn't track this
-                usage_count: 0,  // TensorModel doesn't track this
+                confidence: 1.0,  // NeurotransmitterModel doesn't track per-dimension confidence
+                average_feedback: 0.0,  // NeurotransmitterModel doesn't track this
+                usage_count: 0,  // NeurotransmitterModel doesn't track this
                 direction_size: STEERING_DIM,
             });
         }
@@ -452,10 +452,10 @@ pub struct DimensionInfo {
     pub direction_size: usize,
 }
 
-// REMOVED COMMANDS (not supported by TensorModel):
-// - emergent_prune: TensorModel uses fixed-size tensors with masks
-// - emergent_orthogonalize: Not implemented in TensorModel
-// - emergent_set_exploration_rate: TensorModel uses temperature instead
+// REMOVED COMMANDS (not supported by NeurotransmitterModel):
+// - emergent_prune: NeurotransmitterModel uses fixed-size tensors with masks
+// - emergent_orthogonalize: Not implemented in NeurotransmitterModel
+// - emergent_set_exploration_rate: NeurotransmitterModel uses temperature instead
 
 /// Get model hyperparameters
 #[tauri::command]
@@ -683,6 +683,30 @@ pub fn emergent_get_connection_weights(
     }
 
     Ok(result)
+}
+
+/// Read a genotype JSON file from docs/65th-mind/
+/// Whitelisted filenames only to prevent path traversal
+#[tauri::command]
+pub fn read_genotype_json(filename: String) -> Result<String, String> {
+    const ALLOWED: &[&str] = &[
+        "GENOTYPE_AUDIT.json",
+        "GENOTYPE_AUDIT_V2.json",
+        "GENOTYPE_AUDIT_V3.json",
+        "GENOTYPE_AUDIT_FINAL.json",
+        "GENOTYPE_FEATURES.json",
+        "GENOTYPE_MATRIX.json",
+    ];
+    if !ALLOWED.contains(&filename.as_str()) {
+        return Err(format!("File not allowed: {}", filename));
+    }
+    // Resolve relative to the project root (where Cargo.toml lives)
+    let mut path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    path.pop(); // src-tauri -> project root
+    path.push("docs/65th-mind");
+    path.push(&filename);
+    std::fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read {}: {}", filename, e))
 }
 
 /// Get current steering vector for visualization

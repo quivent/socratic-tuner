@@ -25,6 +25,17 @@ pub struct ParamDimension {
     pub high_label: &'static str,
 }
 
+macro_rules! domain_dim {
+    ($name:literal, $desc:literal, $short:literal) => {
+        ParamDimension {
+            name: concat!("domain_", $name),
+            description: $desc,
+            low_label: concat!("Not ", $short),
+            high_label: concat!("Core ", $short),
+        }
+    };
+}
+
 /// All 32 parameter dimensions
 pub const PARAM_DIMENSIONS: [ParamDimension; 32] = [
     // === Cognitive Style Parameters (0-4) ===
@@ -59,178 +70,43 @@ pub const PARAM_DIMENSIONS: [ParamDimension; 32] = [
         high_label: "Builder/Creator",
     },
     // === Domain Embeddings (5-31) ===
-    ParamDimension {
-        name: "domain_physics",
-        description: "Physics and physical sciences",
-        low_label: "Not physics",
-        high_label: "Core physics",
-    },
-    ParamDimension {
-        name: "domain_mathematics",
-        description: "Mathematics and formal systems",
-        low_label: "Not math",
-        high_label: "Core math",
-    },
-    ParamDimension {
-        name: "domain_computer_science",
-        description: "Computer science theory",
-        low_label: "Not CS",
-        high_label: "Core CS",
-    },
-    ParamDimension {
-        name: "domain_ai_ml",
-        description: "AI and machine learning",
-        low_label: "Not AI/ML",
-        high_label: "Core AI/ML",
-    },
-    ParamDimension {
-        name: "domain_neuroscience",
-        description: "Neuroscience and brain science",
-        low_label: "Not neuro",
-        high_label: "Core neuro",
-    },
-    ParamDimension {
-        name: "domain_psychology",
-        description: "Psychology and cognitive science",
-        low_label: "Not psych",
-        high_label: "Core psych",
-    },
-    ParamDimension {
-        name: "domain_philosophy",
-        description: "Philosophy and epistemology",
-        low_label: "Not philosophy",
-        high_label: "Core philosophy",
-    },
-    ParamDimension {
-        name: "domain_engineering",
-        description: "Engineering and applied science",
-        low_label: "Not engineering",
-        high_label: "Core engineering",
-    },
-    ParamDimension {
-        name: "domain_systems",
-        description: "Systems programming and OS",
-        low_label: "Not systems",
-        high_label: "Core systems",
-    },
-    ParamDimension {
-        name: "domain_programming_languages",
-        description: "Programming languages and compilers",
-        low_label: "Not PL",
-        high_label: "Core PL",
-    },
-    ParamDimension {
-        name: "domain_graphics",
-        description: "3D graphics and visualization",
-        low_label: "Not graphics",
-        high_label: "Core graphics",
-    },
-    ParamDimension {
-        name: "domain_performance",
-        description: "Performance engineering and optimization",
-        low_label: "Not perf",
-        high_label: "Core perf",
-    },
-    ParamDimension {
-        name: "domain_education",
-        description: "Education and pedagogy",
-        low_label: "Not education",
-        high_label: "Core education",
-    },
-    ParamDimension {
-        name: "domain_information_theory",
-        description: "Information theory and communication",
-        low_label: "Not info theory",
-        high_label: "Core info theory",
-    },
-    ParamDimension {
-        name: "domain_game_theory",
-        description: "Game theory and economics",
-        low_label: "Not game theory",
-        high_label: "Core game theory",
-    },
-    ParamDimension {
-        name: "domain_biology",
-        description: "Biology and life sciences",
-        low_label: "Not biology",
-        high_label: "Core biology",
-    },
-    ParamDimension {
-        name: "domain_chemistry",
-        description: "Chemistry and materials",
-        low_label: "Not chemistry",
-        high_label: "Core chemistry",
-    },
-    ParamDimension {
-        name: "domain_design",
-        description: "Design and architecture",
-        low_label: "Not design",
-        high_label: "Core design",
-    },
-    ParamDimension {
-        name: "domain_business",
-        description: "Business and entrepreneurship",
-        low_label: "Not business",
-        high_label: "Core business",
-    },
-    ParamDimension {
-        name: "domain_open_source",
-        description: "Open source and community",
-        low_label: "Not open source",
-        high_label: "Core open source",
-    },
-    ParamDimension {
-        name: "domain_cybernetics",
-        description: "Cybernetics and control systems",
-        low_label: "Not cybernetics",
-        high_label: "Core cybernetics",
-    },
-    ParamDimension {
-        name: "domain_logic",
-        description: "Logic and formal reasoning",
-        low_label: "Not logic",
-        high_label: "Core logic",
-    },
-    ParamDimension {
-        name: "domain_linguistics",
-        description: "Linguistics and language",
-        low_label: "Not linguistics",
-        high_label: "Core linguistics",
-    },
-    ParamDimension {
-        name: "domain_art",
-        description: "Art and creativity",
-        low_label: "Not art",
-        high_label: "Core art",
-    },
-    ParamDimension {
-        name: "domain_vision",
-        description: "Computer vision and perception",
-        low_label: "Not vision",
-        high_label: "Core vision",
-    },
-    ParamDimension {
-        name: "domain_nlp",
-        description: "Natural language processing",
-        low_label: "Not NLP",
-        high_label: "Core NLP",
-    },
-    ParamDimension {
-        name: "domain_hardware",
-        description: "Hardware and architecture",
-        low_label: "Not hardware",
-        high_label: "Core hardware",
-    },
+    domain_dim!("physics", "Physics and physical sciences", "physics"),
+    domain_dim!("mathematics", "Mathematics and formal systems", "math"),
+    domain_dim!("computer_science", "Computer science theory", "CS"),
+    domain_dim!("ai_ml", "AI and machine learning", "AI/ML"),
+    domain_dim!("neuroscience", "Neuroscience and brain science", "neuro"),
+    domain_dim!("psychology", "Psychology and cognitive science", "psych"),
+    domain_dim!("philosophy", "Philosophy and epistemology", "philosophy"),
+    domain_dim!("engineering", "Engineering and applied science", "engineering"),
+    domain_dim!("systems", "Systems programming and OS", "systems"),
+    domain_dim!("programming_languages", "Programming languages and compilers", "PL"),
+    domain_dim!("graphics", "3D graphics and visualization", "graphics"),
+    domain_dim!("performance", "Performance engineering and optimization", "perf"),
+    domain_dim!("education", "Education and pedagogy", "education"),
+    domain_dim!("information_theory", "Information theory and communication", "info theory"),
+    domain_dim!("game_theory", "Game theory and economics", "game theory"),
+    domain_dim!("biology", "Biology and life sciences", "biology"),
+    domain_dim!("chemistry", "Chemistry and materials", "chemistry"),
+    domain_dim!("design", "Design and architecture", "design"),
+    domain_dim!("business", "Business and entrepreneurship", "business"),
+    domain_dim!("open_source", "Open source and community", "open source"),
+    domain_dim!("cybernetics", "Cybernetics and control systems", "cybernetics"),
+    domain_dim!("logic", "Logic and formal reasoning", "logic"),
+    domain_dim!("linguistics", "Linguistics and language", "linguistics"),
+    domain_dim!("art", "Art and creativity", "art"),
+    domain_dim!("vision", "Computer vision and perception", "vision"),
+    domain_dim!("nlp", "Natural language processing", "NLP"),
+    domain_dim!("hardware", "Hardware and architecture", "hardware"),
 ];
 
-/// All 69 mind IDs
-pub const MIND_IDS: [MindId; 69] = [
+/// All 64 mind IDs
+pub const MIND_IDS: [MindId; 64] = [
     "ada-lovelace",
     "alan-kay",
     "alan-turing",
     "albert-einstein",
     "andrej-karpathy",
-    "andrew-ng",
+
     "bf-skinner",
     "bjarne-stroustrup",
     "brendan-gregg",
@@ -257,11 +133,11 @@ pub const MIND_IDS: [MindId; 69] = [
     "grace-hopper",
     "guido-van-rossum",
     "herbert-simon",
-    "hugo-touvron",
+
     "ilya-sutskever",
     "ivan-pavlov",
     "j-robert-oppenheimer",
-    "james-gosling",
+
     "jeff-dean",
     "jensen-huang",
     "john-carmack",
@@ -273,7 +149,7 @@ pub const MIND_IDS: [MindId; 69] = [
     "kurt-godel",
     "leonardo-da-vinci",
     "linus-torvalds",
-    "llama-collective",
+
     "marie-curie",
     "martin-thompson",
     "marvin-minsky",
@@ -289,14 +165,14 @@ pub const MIND_IDS: [MindId; 69] = [
     "socrates",
     "steve-jobs",
     "terrence-sejnowski",
-    "the-assembler",
+
     "thomas-kuhn",
     "warren-mcculloch",
     "yann-lecun",
     "yoshua-bengio",
 ];
 
-/// 32-dimensional vectors for all 69 minds.
+/// 32-dimensional vectors for all 64 minds.
 ///
 /// Format: [
 ///   empirical_theoretical, concrete_abstract, questioning_declarative,
@@ -306,7 +182,7 @@ pub const MIND_IDS: [MindId; 69] = [
 ///   biology, chemistry, design, business, open_source, cybernetics, logic,
 ///   linguistics, art, vision, nlp, hardware
 /// ]
-pub const MIND_VECTORS: [(MindId, MindVector); 69] = [
+pub const MIND_VECTORS: [(MindId, MindVector); 64] = [
     // === Information Theory & Computing Pioneers ===
     ("ada-lovelace", [
         -0.3, -0.4, -0.2, 0.2, 0.3,  // cognitive
@@ -346,14 +222,6 @@ pub const MIND_VECTORS: [(MindId, MindVector); 69] = [
         0.2, 0.5, 0.0, 0.3, 0.9, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.4, 0.6, 0.0, 0.2,
         0.0, 0.0, 0.8, 0.5, 0.3
-    ]),
-
-    ("andrew-ng", [
-        0.3, 0.6, 0.0, 0.2, 0.5,
-        0.0, 0.5, 0.5, 0.9, 0.1, 0.2, 0.0, 0.4,
-        0.1, 0.3, 0.0, 0.0, 0.95, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.7, 0.5, 0.0, 0.1,
-        0.0, 0.0, 0.4, 0.3, 0.2
     ]),
 
     ("bf-skinner", [
@@ -564,14 +432,6 @@ pub const MIND_VECTORS: [(MindId, MindVector); 69] = [
         0.0, 0.0, 0.0, 0.2, 0.0
     ]),
 
-    ("hugo-touvron", [
-        0.6, 0.6, -0.2, -0.1, 0.7,
-        0.0, 0.4, 0.5, 0.95, 0.0, 0.0, 0.0, 0.4,
-        0.0, 0.2, 0.0, 0.5, 0.3, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.2, 0.7, 0.0, 0.1,
-        0.0, 0.0, 0.2, 0.5, 0.0
-    ]),
-
     ("ilya-sutskever", [
         0.3, 0.3, 0.1, 0.2, 0.5,
         0.0, 0.6, 0.5, 0.95, 0.2, 0.2, 0.2, 0.3,
@@ -594,14 +454,6 @@ pub const MIND_VECTORS: [(MindId, MindVector); 69] = [
         0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.1,
         0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.2,
         0.4, 0.3, 0.0, 0.0, 0.0
-    ]),
-
-    ("james-gosling", [
-        0.4, 0.8, -0.3, -0.1, 0.9,
-        0.0, 0.2, 0.8, 0.1, 0.0, 0.0, 0.0, 0.6,
-        0.4, 0.95, 0.0, 0.4, 0.3, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.3, 0.3, 0.0, 0.2,
-        0.0, 0.0, 0.0, 0.0, 0.0
     ]),
 
     ("jeff-dean", [
@@ -690,14 +542,6 @@ pub const MIND_VECTORS: [(MindId, MindVector); 69] = [
         0.95, 0.4, 0.0, 0.4, 0.2, 0.0, 0.0,
         0.0, 0.0, 0.1, 0.2, 0.95, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.0, 0.1
-    ]),
-
-    ("llama-collective", [
-        0.5, 0.5, 0.0, 0.3, 0.7,
-        0.0, 0.4, 0.5, 0.95, 0.1, 0.1, 0.1, 0.4,
-        0.1, 0.2, 0.0, 0.4, 0.4, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.2, 0.8, 0.0, 0.1,
-        0.0, 0.0, 0.2, 0.6, 0.0
     ]),
 
     ("marie-curie", [
@@ -820,14 +664,6 @@ pub const MIND_VECTORS: [(MindId, MindVector); 69] = [
         0.0, 0.0, 0.3, 0.0, 0.0
     ]),
 
-    ("the-assembler", [
-        0.0, 0.0, 0.3, 0.9, 0.1,
-        0.1, 0.2, 0.3, 0.4, 0.3, 0.3, 0.5, 0.2,
-        0.2, 0.2, 0.1, 0.1, 0.4, 0.2, 0.2,
-        0.2, 0.1, 0.3, 0.2, 0.3, 0.2, 0.3,
-        0.2, 0.1, 0.2, 0.3, 0.1
-    ]),
-
     ("thomas-kuhn", [
         -0.4, -0.6, 0.4, 0.5, -0.6,
         0.3, 0.1, 0.1, 0.0, 0.0, 0.3, 0.9, 0.0,
@@ -936,8 +772,8 @@ mod tests {
 
     #[test]
     fn test_mind_count() {
-        assert_eq!(MIND_IDS.len(), 69);
-        assert_eq!(MIND_VECTORS.len(), 69);
+        assert_eq!(MIND_IDS.len(), 64);
+        assert_eq!(MIND_VECTORS.len(), 64);
     }
 
     #[test]

@@ -643,7 +643,7 @@ pub fn calculate_percentiles(values: &[f64], percentiles: &[f64]) -> HashMap<Str
     }
 
     for &p in percentiles {
-        let index = ((p / 100.0) * (sorted.len() - 1) as f64).round() as usize;
+        let index = ((p / 100.0) * (sorted.len() - 1) as f64).floor() as usize;
         let index = index.min(sorted.len() - 1);
         results.insert(format!("p{}", p as i32), sorted[index]);
     }

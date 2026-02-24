@@ -33,13 +33,14 @@
     sendPromptStreaming,
     createDiscourse
   } from '../lib/api.js';
-  import EmergentMindVisuals from './EmergentMindVisuals.svelte';
-  import StrangeLoops from './StrangeLoops.svelte';
-  import CrossDomainExpertise from './CrossDomainExpertise.svelte';
-  import EmergentCapabilities from './EmergentCapabilities.svelte';
-  import CurriculumWeights from './CurriculumWeights.svelte';
-  import MindComposition from './MindComposition.svelte';
-  import GapAnalysis from './GapAnalysis.svelte';
+  import EmergentMindVisuals from './emergent-mind/EmergentMindVisuals.svelte';
+  import StrangeLoops from './emergent-mind/StrangeLoops.svelte';
+  import CrossDomainExpertise from './emergent-mind/CrossDomainExpertise.svelte';
+  import EmergentCapabilities from './emergent-mind/EmergentCapabilities.svelte';
+  import CurriculumWeights from './emergent-mind/CurriculumWeights.svelte';
+  import MindComposition from './emergent-mind/MindComposition.svelte';
+  import GapAnalysis from './emergent-mind/GapAnalysis.svelte';
+  import GenotypeExplorer from './emergent-mind/GenotypeExplorer.svelte';
 
   const dispatch = createEventDispatcher();
 
@@ -605,6 +606,9 @@
     </button>
     <button class="tab strange-loops-tab" class:active={activeTab === 'loops'} on:click={() => activeTab = 'loops'}>
       <span class="tab-icon">◉</span> Strange Loops
+    </button>
+    <button class="tab genotype-tab" class:active={activeTab === 'genotype'} on:click={() => activeTab = 'genotype'}>
+      <span class="tab-icon">🧬</span> Genotype
     </button>
   </nav>
 
@@ -1221,6 +1225,10 @@
       {:else if activeTab === 'loops'}
         <div class="loops-tab">
           <StrangeLoops />
+        </div>
+      {:else if activeTab === 'genotype'}
+        <div class="genotype-tab">
+          <GenotypeExplorer />
         </div>
       {/if}
     </div>
@@ -2502,6 +2510,29 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+  }
+
+  .genotype-tab {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .tab.genotype-tab-btn {
+    border-color: #6b9b55;
+  }
+
+  .tab.genotype-tab:hover {
+    border-color: #8bbb75;
+    color: #8bbb75;
+  }
+
+  .tab.genotype-tab.active {
+    background: rgba(107, 155, 85, 0.15);
+    border-color: #8bbb75;
+    color: #8bbb75;
   }
 
   @media (max-width: 768px) {

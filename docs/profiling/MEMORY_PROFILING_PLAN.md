@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This application manages LLM inference state across 69 "minds" with a tiered KV cache system. The memory architecture is ambitious: 60 GB hot tier budget for 25 minds, int8 quantized KV caches, LRU eviction to NVMe. Before optimizing, we need to measure. This plan identifies hotspots, recommends tools, and provides a step-by-step protocol.
+This application manages LLM inference state across 64 "minds" with a tiered KV cache system. The memory architecture is ambitious: 60 GB hot tier budget for 25 minds, int8 quantized KV caches, LRU eviction to NVMe. Before optimizing, we need to measure. This plan identifies hotspots, recommends tools, and provides a step-by-step protocol.
 
 **Key finding:** The codebase has multiple Vec<Vec<...>> patterns that create fragmented allocations. The 4D attention tensor `Vec<Vec<Vec<Vec<f32>>>>` is the most concerning structure for memory fragmentation and cache efficiency.
 

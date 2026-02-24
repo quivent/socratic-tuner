@@ -11,7 +11,7 @@
  *             If minds represent genuine cognitive configurations, signals should diverge.
  */
 
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../invoke.js';
 import { NEUROTRANSMITTERS } from '../neurotransmitters.js';
 
 // =============================================================================

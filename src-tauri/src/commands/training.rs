@@ -230,6 +230,7 @@ pub async fn trigger_consolidation(
                     total_delta: t.signals.consolidation_weight,
                 },
                 weight: t.weight,
+                steering: None,
             })
             .collect(),
         base_adapter: parent_adapter_id.clone(),
@@ -238,7 +239,9 @@ pub async fn trigger_consolidation(
             learning_rate: config.learning_rate,
             iterations: config.max_iters as i32,
             lora_rank: config.lora_rank as i32,
+            ..Default::default()
         },
+        projection: None,
     };
 
     let training_result: crate::mlx::TrainingResult = crate::mlx::socratic_post("/v1/train/socratic", &training_request, 300, "Training request").await?;

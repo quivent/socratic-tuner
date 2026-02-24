@@ -252,7 +252,7 @@ export const PARAM_DIMENSIONS = [
 ];
 
 /**
- * 32-dimensional vectors for all 69 minds.
+ * 32-dimensional vectors for all 64 minds.
  *
  * Format: [
  *   empirical_theoretical, concrete_abstract, questioning_declarative,
@@ -305,14 +305,6 @@ export const MIND_VECTORS = {
     0.2, 0.5, 0.0, 0.3, 0.9, 0.0, 0.0,  // education heavy
     0.0, 0.0, 0.0, 0.4, 0.6, 0.0, 0.2,  // open source, business
     0.0, 0.0, 0.8, 0.5, 0.3  // vision, NLP
-  ],
-
-  'andrew-ng': [
-    0.3, 0.6, 0.0, 0.2, 0.5,  // empirical, concrete, balanced teaching, builder
-    0.0, 0.5, 0.5, 0.9, 0.1, 0.2, 0.0, 0.4,  // AI/ML
-    0.1, 0.3, 0.0, 0.0, 0.95, 0.0, 0.0,  // education heavy
-    0.0, 0.0, 0.0, 0.7, 0.5, 0.0, 0.1,  // business
-    0.0, 0.0, 0.4, 0.3, 0.2
   ],
 
   'bf-skinner': [
@@ -523,14 +515,6 @@ export const MIND_VECTORS = {
     0.0, 0.0, 0.0, 0.2, 0.0
   ],
 
-  'hugo-touvron': [
-    0.6, 0.6, -0.2, -0.1, 0.7,  // empirical, concrete, builder
-    0.0, 0.4, 0.5, 0.95, 0.0, 0.0, 0.0, 0.4,  // AI
-    0.0, 0.2, 0.0, 0.5, 0.3, 0.0, 0.0,  // performance
-    0.0, 0.0, 0.0, 0.2, 0.7, 0.0, 0.1,  // open source
-    0.0, 0.0, 0.2, 0.5, 0.0
-  ],
-
   'ilya-sutskever': [
     0.3, 0.3, 0.1, 0.2, 0.5,  // balanced
     0.0, 0.6, 0.5, 0.95, 0.2, 0.2, 0.2, 0.3,  // AI, math
@@ -553,14 +537,6 @@ export const MIND_VECTORS = {
     0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.1,
     0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.2,  // leadership
     0.4, 0.3, 0.0, 0.0, 0.0
-  ],
-
-  'james-gosling': [
-    0.4, 0.8, -0.3, -0.1, 0.9,  // empirical, very concrete, builder
-    0.0, 0.2, 0.8, 0.1, 0.0, 0.0, 0.0, 0.6,  // CS, engineering
-    0.4, 0.95, 0.0, 0.4, 0.3, 0.0, 0.0,  // systems, PL
-    0.0, 0.0, 0.0, 0.3, 0.3, 0.0, 0.2,
-    0.0, 0.0, 0.0, 0.0, 0.0
   ],
 
   'jeff-dean': [
@@ -649,14 +625,6 @@ export const MIND_VECTORS = {
     0.95, 0.4, 0.0, 0.4, 0.2, 0.0, 0.0,  // systems
     0.0, 0.0, 0.1, 0.2, 0.95, 0.0, 0.0,  // open source
     0.0, 0.0, 0.0, 0.0, 0.1
-  ],
-
-  'llama-collective': [
-    0.5, 0.5, 0.0, 0.3, 0.7,  // balanced
-    0.0, 0.4, 0.5, 0.95, 0.1, 0.1, 0.1, 0.4,  // AI
-    0.1, 0.2, 0.0, 0.4, 0.4, 0.0, 0.0,
-    0.0, 0.0, 0.0, 0.2, 0.8, 0.0, 0.1,  // open source
-    0.0, 0.0, 0.2, 0.6, 0.0  // NLP
   ],
 
   'marie-curie': [
@@ -777,14 +745,6 @@ export const MIND_VECTORS = {
     0.0, 0.0, 0.0, 0.1, 0.4, 0.0, 0.0,
     0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2,
     0.0, 0.0, 0.3, 0.0, 0.0
-  ],
-
-  'the-assembler': [
-    0.0, 0.0, 0.3, 0.9, 0.1,  // neutral cognitive, holistic, meta
-    0.1, 0.2, 0.3, 0.4, 0.3, 0.3, 0.5, 0.2,  // balanced across domains
-    0.2, 0.2, 0.1, 0.1, 0.4, 0.2, 0.2,
-    0.2, 0.1, 0.3, 0.2, 0.3, 0.2, 0.3,
-    0.2, 0.1, 0.2, 0.3, 0.1
   ],
 
   'thomas-kuhn': [

@@ -11,7 +11,7 @@
  * - Queryability: "Show all 70B runs where p < 0.05"
  */
 
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../invoke.js';
 import { getExperiment, FALSIFICATION_EXPERIMENTS, V7_EXPERIMENTS } from './experiments.js';
 
 /**

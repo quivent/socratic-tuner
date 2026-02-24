@@ -9,7 +9,7 @@
  * - Architectural (per-head, attention vs MLP, residual stream)
  */
 
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '../invoke.js';
 
 // =============================================================================
 // TYPE DEFINITIONS (matching Rust structs)

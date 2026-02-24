@@ -4,8 +4,12 @@
 
 import { writable, derived } from 'svelte/store';
 
-// Current view/tab - default to Emergent Mind (The 65th Mind)
-export const currentView = writable('emergent-mind');
+// Current view/tab - persists across reloads via sessionStorage
+const storedView = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('currentView');
+export const currentView = writable(storedView || 'emergent-mind');
+currentView.subscribe(v => {
+  if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('currentView', v);
+});
 
 // Active discourse
 export const activeDiscourse = writable(null);

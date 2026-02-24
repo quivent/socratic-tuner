@@ -13,33 +13,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use tokio::sync::mpsc;
 
-/// Neurotransmitter signals from a generation step
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct NeurotransmitterSignals {
-    pub turn_idx: i32,
-    pub token_idx: i32,
-
-    // Raw scores
-    pub gaba: f64,      // Clarity, calm
-    pub dopamine: f64,  // Insight, improvement
-    pub ne: f64,        // Focus, efficiency
-    pub glutamate: f64, // Raw activation
-    pub ach: f64,       // Retrieval, attention
-    pub serotonin: f64, // Stability
-
-    // Derived metrics
-    pub entropy: f64,
-    pub perplexity: f64,
-    pub attention_sparsity: f64,
-}
-
-/// Layer distribution data
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct LayerDistribution {
-    pub percentages: Vec<f64>, // 80 layers
-    pub top_10_layers: Vec<(i32, f64)>,
-    pub total_delta: f64,
-}
+// Signal types from eigen-pipeline crate
+pub use eigen_pipeline::{NeurotransmitterSignals, AggregatedSignals, LayerDistribution};
 
 /// Response from a generation turn
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,18 +26,6 @@ pub struct TurnResponse {
     pub aggregated: AggregatedSignals,
     pub layer_dist: LayerDistribution,
     pub delta: f64,
-}
-
-/// Aggregated signals for a turn
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AggregatedSignals {
-    pub gaba_mean: f64,
-    pub dopamine_peak: f64,
-    pub ne_mean: f64,
-    pub ach_peak: f64,
-    pub glutamate_mean: f64,
-    pub serotonin_score: f64,
-    pub consolidation_weight: f64,
 }
 
 /// Python process state

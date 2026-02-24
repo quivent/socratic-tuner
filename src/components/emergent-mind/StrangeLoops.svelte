@@ -17,7 +17,7 @@
     emergentStats,
     trainingLoopStatus,
     trainingLoopTrainLora
-  } from '../lib/api.js';
+  } from '../../lib/api.js';
 
   // State from backend
   let emergentIdentity = {

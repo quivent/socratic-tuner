@@ -1,0 +1,14 @@
+{
+  "effective_rank": 63,
+  "d_eff": 39.365506125786474,
+  "rho_max": 1.0,
+  "redundant_pairs": 3966,
+  "redundant_fraction": 0.0075719391495601175,
+  "d_min": 0.010927734374999998,
+  "d_median": 0.04105072021484375,
+  "s_min": 0.12400974949071504,
+  "s_mean": 0.32180089631666825,
+  "C_score": 0.6416532148844686,
+  "verdict": "CANONICAL",
+  "low_disc_count": 0
+}

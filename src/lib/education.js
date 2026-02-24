@@ -22,126 +22,426 @@
 
 export const DIAGRAMS = {
 
-  transformer_overview: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     TRANSFORMER ARCHITECTURE (70B)                          │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   INPUT TOKENS                                                              │
-│        │                                                                    │
-│        ▼                                                                    │
-│   ┌─────────┐                                                               │
-│   │ EMBED   │  Vocabulary → Vectors (128,256 tokens → 8192-dim)             │
-│   └────┬────┘                                                               │
-│        │                                                                    │
-│        ▼                                                                    │
-│   ╔═════════════════════════════════════════════════════════════════════╗   │
-│   ║                      TRANSFORMER BLOCKS                              ║   │
-│   ║                         (80 layers)                                  ║   │
-│   ║  ┌─────────────────────────────────────────────────────────────┐    ║   │
-│   ║  │  Layer 0-9:   Glutamate Zone (raw encoding, +1.6%)          │    ║   │
-│   ║  └─────────────────────────────────────────────────────────────┘    ║   │
-│   ║  ┌─────────────────────────────────────────────────────────────┐    ║   │
-│   ║  │  Layer 10-19: GABA Zone (inhibition, -2.5%)  ◄─ NEGATIVE!   │    ║   │
-│   ║  └─────────────────────────────────────────────────────────────┘    ║   │
-│   ║  ┌─────────────────────────────────────────────────────────────┐    ║   │
-│   ║  │  Layer 20-49: ACh Zone (learning/processing, +26%)          │    ║   │
-│   ║  └─────────────────────────────────────────────────────────────┘    ║   │
-│   ║  ┌─────────────────────────────────────────────────────────────┐    ║   │
-│   ║  │  Layer 50-69: NE Zone (amplification, +38%)                 │    ║   │
-│   ║  └─────────────────────────────────────────────────────────────┘    ║   │
-│   ║  ┌─────────────────────────────────────────────────────────────┐    ║   │
-│   ║  │  Layer 70-79: DA Zone (output, +36%) ◄─ BEHAVIORAL CHANGE   │    ║   │
-│   ║  └─────────────────────────────────────────────────────────────┘    ║   │
-│   ╚═════════════════════════════════════════════════════════════════════╝   │
-│        │                                                                    │
-│        ▼                                                                    │
-│   ┌─────────┐                                                               │
-│   │ OUTPUT  │  Vectors → Vocabulary (predict next token)                    │
-│   └─────────┘                                                               │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
+  transformer_overview: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" font-family="Menlo, Monaco, monospace">
+  <defs>
+    <linearGradient id="topFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="frontFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="rightFace" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0a0f1a" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#050810" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="zoneSyntax" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="zoneSemantics" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A9999" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#4A9999" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="zoneTask" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="flowGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A9999" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#4A9999" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#4A9999" stop-opacity="0.9"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <filter id="shadow3d" x="-5%" y="-5%" width="115%" height="115%">
+      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <marker id="arrowDown" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto">
+      <path d="M0,0 L4,6 L8,0" fill="#4A9999" fill-opacity="0.8"/>
+    </marker>
+  </defs>
+  <g filter="url(#glow)">
+    <text x="260" y="22" text-anchor="middle" fill="#E2E8F0" font-size="10" font-weight="bold" letter-spacing="2">INPUT TOKENS</text>
+    <text x="260" y="34" text-anchor="middle" fill="#64748B" font-size="7">128,256 context window</text>
+  </g>
+  <line x1="260" y1="38" x2="260" y2="50" stroke="#4A9999" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrowDown)"/>
+  <g filter="url(#shadow3d)">
+    <path d="M130,55 L390,55 L390,80 L130,80 Z" fill="url(#frontFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+    <path d="M130,55 L145,46 L405,46 L390,55 Z" fill="url(#topFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+    <path d="M390,55 L405,46 L405,71 L390,80 Z" fill="url(#rightFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+    <text x="260" y="70" text-anchor="middle" fill="#E2E8F0" font-size="9" font-weight="bold">EMBED</text>
+    <text x="260" y="64" text-anchor="middle" fill="#4A9999" font-size="6">tokens → 8192-dim</text>
+  </g>
+  <line x1="260" y1="82" x2="260" y2="92" stroke="#4A9999" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrowDown)"/>
+  <path d="M150,96 L370,96 L370,163 L150,163 Z" fill="url(#zoneSyntax)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <path d="M150,96 L162,88 L382,88 L370,96 Z" fill="url(#topFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <path d="M370,96 L382,88 L382,155 L370,163 Z" fill="url(#rightFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <g stroke="rgba(255,255,255,0.04)" stroke-width="0.3">
+    <line x1="150" y1="100.2" x2="370" y2="100.2"/><line x1="150" y1="104.4" x2="370" y2="104.4"/>
+    <line x1="150" y1="108.6" x2="370" y2="108.6"/><line x1="150" y1="112.8" x2="370" y2="112.8"/>
+    <line x1="150" y1="117" x2="370" y2="117"/><line x1="150" y1="121.2" x2="370" y2="121.2"/>
+    <line x1="150" y1="125.4" x2="370" y2="125.4"/><line x1="150" y1="129.6" x2="370" y2="129.6"/>
+    <line x1="150" y1="133.8" x2="370" y2="133.8"/><line x1="150" y1="138" x2="370" y2="138"/>
+    <line x1="150" y1="142.2" x2="370" y2="142.2"/><line x1="150" y1="146.4" x2="370" y2="146.4"/>
+    <line x1="150" y1="150.6" x2="370" y2="150.6"/><line x1="150" y1="154.8" x2="370" y2="154.8"/>
+    <line x1="150" y1="159" x2="370" y2="159"/>
+  </g>
+  <text x="140" y="132" text-anchor="end" fill="#22d3ee" font-size="7" font-weight="bold" opacity="0.8">EARLY</text>
+  <text x="140" y="140" text-anchor="end" fill="#22d3ee" font-size="5.5" opacity="0.5">L0–L15</text>
+  <text x="140" y="148" text-anchor="end" fill="#64748B" font-size="5.5">syntax</text>
+  <text x="140" y="155" text-anchor="end" fill="#64748B" font-size="5.5">grammar</text>
+  <g opacity="0.7">
+    <rect x="168" y="106" width="80" height="10" rx="1" fill="none" stroke="#22d3ee" stroke-width="0.4" stroke-opacity="0.4"/>
+    <text x="208" y="113" text-anchor="middle" fill="#94A3B8" font-size="4.5">RMSNorm→MHA→Res</text>
+    <rect x="168" y="118" width="80" height="10" rx="1" fill="none" stroke="#22d3ee" stroke-width="0.4" stroke-opacity="0.4"/>
+    <text x="208" y="125" text-anchor="middle" fill="#94A3B8" font-size="4.5">RMSNorm→FFN→Res</text>
+  </g>
+  <path d="M150,163 L370,163 L370,363 L150,363 Z" fill="url(#zoneSemantics)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <path d="M370,163 L382,155 L382,355 L370,363 Z" fill="url(#rightFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <g stroke="rgba(255,255,255,0.035)" stroke-width="0.3">
+    <line x1="150" y1="169.25" x2="370" y2="169.25"/><line x1="150" y1="175.5" x2="370" y2="175.5"/>
+    <line x1="150" y1="181.75" x2="370" y2="181.75"/><line x1="150" y1="188" x2="370" y2="188"/>
+    <line x1="150" y1="194.25" x2="370" y2="194.25"/><line x1="150" y1="200.5" x2="370" y2="200.5"/>
+    <line x1="150" y1="206.75" x2="370" y2="206.75"/><line x1="150" y1="213" x2="370" y2="213"/>
+    <line x1="150" y1="219.25" x2="370" y2="219.25"/><line x1="150" y1="225.5" x2="370" y2="225.5"/>
+    <line x1="150" y1="231.75" x2="370" y2="231.75"/><line x1="150" y1="238" x2="370" y2="238"/>
+    <line x1="150" y1="244.25" x2="370" y2="244.25"/><line x1="150" y1="250.5" x2="370" y2="250.5"/>
+    <line x1="150" y1="256.75" x2="370" y2="256.75"/><line x1="150" y1="263" x2="370" y2="263"/>
+    <line x1="150" y1="269.25" x2="370" y2="269.25"/><line x1="150" y1="275.5" x2="370" y2="275.5"/>
+    <line x1="150" y1="281.75" x2="370" y2="281.75"/><line x1="150" y1="288" x2="370" y2="288"/>
+    <line x1="150" y1="294.25" x2="370" y2="294.25"/><line x1="150" y1="300.5" x2="370" y2="300.5"/>
+    <line x1="150" y1="306.75" x2="370" y2="306.75"/><line x1="150" y1="313" x2="370" y2="313"/>
+    <line x1="150" y1="319.25" x2="370" y2="319.25"/><line x1="150" y1="325.5" x2="370" y2="325.5"/>
+    <line x1="150" y1="331.75" x2="370" y2="331.75"/><line x1="150" y1="338" x2="370" y2="338"/>
+    <line x1="150" y1="344.25" x2="370" y2="344.25"/><line x1="150" y1="350.5" x2="370" y2="350.5"/>
+    <line x1="150" y1="356.75" x2="370" y2="356.75"/>
+  </g>
+  <text x="140" y="255" text-anchor="end" fill="#4A9999" font-size="7" font-weight="bold" opacity="0.8">MIDDLE</text>
+  <text x="140" y="263" text-anchor="end" fill="#4A9999" font-size="5.5" opacity="0.5">L16–L47</text>
+  <text x="140" y="271" text-anchor="end" fill="#64748B" font-size="5.5">semantics</text>
+  <text x="140" y="278" text-anchor="end" fill="#64748B" font-size="5.5">meaning</text>
+  <g>
+    <rect x="165" y="210" width="190" height="72" rx="2" fill="rgba(74,153,153,0.04)" stroke="#4A9999" stroke-width="0.5" stroke-opacity="0.3"/>
+    <text x="260" y="220" text-anchor="middle" fill="#4A9999" font-size="5.5" font-weight="bold" opacity="0.7">TRANSFORMER BLOCK (×80)</text>
+    <rect x="175" y="225" width="170" height="12" rx="1" fill="rgba(74,153,153,0.06)" stroke="#4A9999" stroke-width="0.3" stroke-opacity="0.4"/>
+    <text x="182" y="233" fill="#94A3B8" font-size="5">RMSNorm</text>
+    <text x="216" y="233" fill="#64748B" font-size="5">→</text>
+    <text x="226" y="233" fill="#E2E8F0" font-size="5" font-weight="bold">Multi-Head Attn</text>
+    <text x="290" y="233" fill="#64748B" font-size="5">→</text>
+    <text x="300" y="233" fill="#94A3B8" font-size="5">+ Residual</text>
+    <path d="M175,231 L170,231 L170,238 L175,238" fill="none" stroke="#4A9999" stroke-width="0.3" stroke-opacity="0.3" stroke-dasharray="1,1"/>
+    <text x="260" y="245" text-anchor="middle" fill="#64748B" font-size="4.5">64 heads × 128 dim | GQA 8 KV heads | RoPE</text>
+    <rect x="175" y="250" width="170" height="12" rx="1" fill="rgba(74,153,153,0.06)" stroke="#4A9999" stroke-width="0.3" stroke-opacity="0.4"/>
+    <text x="182" y="258" fill="#94A3B8" font-size="5">RMSNorm</text>
+    <text x="216" y="258" fill="#64748B" font-size="5">→</text>
+    <text x="226" y="258" fill="#E2E8F0" font-size="5" font-weight="bold">Feed-Forward</text>
+    <text x="278" y="258" fill="#64748B" font-size="5">→</text>
+    <text x="288" y="258" fill="#94A3B8" font-size="5">+ Residual</text>
+    <text x="260" y="270" text-anchor="middle" fill="#64748B" font-size="4.5">SwiGLU | 8192→28672→8192 | 3 weight matrices</text>
+    <path d="M175,256 L170,256 L170,263 L175,263" fill="none" stroke="#4A9999" stroke-width="0.3" stroke-opacity="0.3" stroke-dasharray="1,1"/>
+  </g>
+  <path d="M150,363 L370,363 L370,430 L150,430 Z" fill="url(#zoneTask)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <path d="M370,363 L382,355 L382,422 L370,430 Z" fill="url(#rightFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <path d="M150,430 L162,422 L382,422 L370,430 Z" fill="rgba(5,8,16,0.6)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+  <g stroke="rgba(255,255,255,0.035)" stroke-width="0.3">
+    <line x1="150" y1="367.2" x2="370" y2="367.2"/><line x1="150" y1="371.4" x2="370" y2="371.4"/>
+    <line x1="150" y1="375.6" x2="370" y2="375.6"/><line x1="150" y1="379.8" x2="370" y2="379.8"/>
+    <line x1="150" y1="384" x2="370" y2="384"/><line x1="150" y1="388.2" x2="370" y2="388.2"/>
+    <line x1="150" y1="392.4" x2="370" y2="392.4"/><line x1="150" y1="396.6" x2="370" y2="396.6"/>
+    <line x1="150" y1="400.8" x2="370" y2="400.8"/><line x1="150" y1="405" x2="370" y2="405"/>
+    <line x1="150" y1="409.2" x2="370" y2="409.2"/><line x1="150" y1="413.4" x2="370" y2="413.4"/>
+    <line x1="150" y1="417.6" x2="370" y2="417.6"/><line x1="150" y1="421.8" x2="370" y2="421.8"/>
+    <line x1="150" y1="426" x2="370" y2="426"/>
+  </g>
+  <text x="140" y="393" text-anchor="end" fill="#a78bfa" font-size="7" font-weight="bold" opacity="0.8">LATE</text>
+  <text x="140" y="401" text-anchor="end" fill="#a78bfa" font-size="5.5" opacity="0.5">L48–L79</text>
+  <text x="140" y="409" text-anchor="end" fill="#64748B" font-size="5.5">task-specific</text>
+  <text x="140" y="416" text-anchor="end" fill="#64748B" font-size="5.5">output</text>
+  <line x1="260" y1="96" x2="260" y2="430" stroke="url(#flowGrad)" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>
+  <g opacity="0.6">
+    <line x1="260" y1="158" x2="260" y2="168" stroke="#4A9999" stroke-width="1.2" marker-end="url(#arrowDown)"/>
+    <line x1="260" y1="358" x2="260" y2="368" stroke="#4A9999" stroke-width="1.2" marker-end="url(#arrowDown)"/>
+  </g>
+  <g fill="#64748B" font-size="5">
+    <text x="392" y="108" fill="#94A3B8" font-size="5.5">80 layers</text>
+    <text x="392" y="116">8192 hidden dim</text>
+    <text x="392" y="124">64 attn heads</text>
+    <text x="392" y="132">8 KV heads (GQA)</text>
+    <text x="392" y="146" fill="#94A3B8" font-size="5.5">~70B params</text>
+    <text x="392" y="154">BF16: ~140 GB</text>
+    <text x="392" y="162">Q4: ~40 GB</text>
+  </g>
+  <line x1="150" y1="163" x2="370" y2="163" stroke="rgba(255,255,255,0.12)" stroke-width="0.5"/>
+  <line x1="150" y1="363" x2="370" y2="363" stroke="rgba(255,255,255,0.12)" stroke-width="0.5"/>
+  <text x="386" y="163" fill="#64748B" font-size="4.5" opacity="0.6">20%</text>
+  <text x="386" y="363" fill="#64748B" font-size="4.5" opacity="0.6">60%</text>
+  <text x="386" y="430" fill="#64748B" font-size="4.5" opacity="0.6">100%</text>
+  <line x1="260" y1="432" x2="260" y2="448" stroke="#4A9999" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrowDown)"/>
+  <g filter="url(#shadow3d)">
+    <path d="M130,455 L390,455 L390,480 L130,480 Z" fill="url(#frontFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+    <path d="M130,455 L145,447 L405,447 L390,455 Z" fill="url(#topFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+    <path d="M390,455 L405,447 L405,472 L390,480 Z" fill="url(#rightFace)" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>
+    <text x="260" y="470" text-anchor="middle" fill="#E2E8F0" font-size="9" font-weight="bold">OUTPUT</text>
+    <text x="260" y="464" text-anchor="middle" fill="#4A9999" font-size="6">8192-dim → logits → softmax</text>
+  </g>
+  <line x1="260" y1="482" x2="260" y2="496" stroke="#4A9999" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrowDown)"/>
+  <g filter="url(#glow)">
+    <text x="260" y="510" text-anchor="middle" fill="#E2E8F0" font-size="8" font-weight="bold" letter-spacing="1">NEXT TOKEN</text>
+  </g>
+  <text x="392" y="502" text-anchor="end" fill="#64748B" font-size="4.5" opacity="0.4">Transformer Architecture (70B)</text>
+</svg>`,
 
-  attention_mechanism: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     MULTI-HEAD ATTENTION                                    │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   Input: Hidden state (8192 dimensions for 70B)                             │
-│                                                                             │
-│   ┌───────────────────────────────────────────────────────────────────┐     │
-│   │                    QUERY, KEY, VALUE                               │     │
-│   │                                                                    │     │
-│   │    Q = input × W_q     K = input × W_k     V = input × W_v        │     │
-│   │    (what I seek)       (what I offer)      (my content)           │     │
-│   │                                                                    │     │
-│   └───────────────────────────────────────────────────────────────────┘     │
-│                                                                             │
-│   Split into 8 KV heads (for 70B):                                          │
-│                                                                             │
-│   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐  │
-│   │Head 0│ │Head 1│ │Head 2│ │Head 3│ │Head 4│ │Head 5│ │Head 6│ │Head 7│  │
-│   │128dim│ │128dim│ │128dim│ │128dim│ │128dim│ │128dim│ │128dim│ │128dim│  │
-│   └──┬───┘ └──┬───┘ └──┬───┘ └──┬───┘ └──┬───┘ └──┬───┘ └──┬───┘ └──┬───┘  │
-│      │        │        │        │        │        │        │        │       │
-│      └────────┴────────┴────────┴────────┴────────┴────────┴────────┘       │
-│                                   │                                         │
-│                                   ▼                                         │
-│   ┌───────────────────────────────────────────────────────────────────┐     │
-│   │              ATTENTION COMPUTATION                                 │     │
-│   │                                                                    │     │
-│   │    Attention = softmax(Q × K^T / √d_k) × V                        │     │
-│   │                                                                    │     │
-│   │    "How much should each past token influence the current one?"   │     │
-│   │                                                                    │     │
-│   └───────────────────────────────────────────────────────────────────┘     │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
+  attention_mechanism: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 480">
+  <defs>
+    <pattern id="stipple" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.4" fill="#8B7355" opacity="0.3"/>
+      <circle cx="3" cy="3" r="0.3" fill="#8B7355" opacity="0.2"/>
+    </pattern>
+    <pattern id="crosshatch" width="6" height="6" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="6" y2="6" stroke="#8B7355" stroke-width="0.3" opacity="0.25"/>
+      <line x1="6" y1="0" x2="0" y2="6" stroke="#8B7355" stroke-width="0.2" opacity="0.15"/>
+    </pattern>
+    <pattern id="fineStipple" width="3" height="3" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.25" fill="#C4956A" opacity="0.2"/>
+    </pattern>
+    <radialGradient id="headGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D4A574" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#D4A574" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vesselQ" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4A574" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#C4956A" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="vesselK" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C4956A" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#8B7355" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="vesselV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5E6D3" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#D4A574" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="mergeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4A574" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#D4A574" stop-opacity="0.8"/>
+    </linearGradient>
+  </defs>
+  <text x="280" y="18" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#F5E6D3" opacity="0.85" letter-spacing="2">ANATOMIA DELL'ATTENZIONE</text>
+  <text x="280" y="30" text-anchor="middle" font-family="Georgia, serif" font-size="7.5" fill="#C4956A" opacity="0.6" font-style="italic">Multi-Head Scaled Dot-Product Attention</text>
+  <line x1="140" y1="34" x2="420" y2="34" stroke="#8B7355" stroke-width="0.4" opacity="0.4"/>
+  <rect x="230" y="42" width="100" height="22" rx="3" fill="url(#crosshatch)" stroke="#D4A574" stroke-width="0.8" opacity="0.9"/>
+  <rect x="230" y="42" width="100" height="22" rx="3" fill="none" stroke="#D4A574" stroke-width="0.8"/>
+  <text x="280" y="55" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#F5E6D3" opacity="0.9">Hidden State</text>
+  <line x1="332" y1="53" x2="365" y2="53" stroke="#8B7355" stroke-width="0.4" opacity="0.5"/>
+  <circle cx="365" cy="53" r="1" fill="#C4956A" opacity="0.5"/>
+  <text x="369" y="50" font-family="Menlo, monospace" font-size="6" fill="#C4956A" opacity="0.7">d_model</text>
+  <text x="369" y="57" font-family="Menlo, monospace" font-size="6" fill="#D4A574" opacity="0.8">= 8192</text>
+  <line x1="280" y1="64" x2="280" y2="82" stroke="#D4A574" stroke-width="1.2" opacity="0.7"/>
+  <circle cx="280" cy="84" r="2.5" fill="#8B7355" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <path d="M 280,84 C 280,92 160,92 160,108" fill="none" stroke="url(#vesselQ)" stroke-width="1.3"/>
+  <path d="M 280,84 C 280,92 280,96 280,108" fill="none" stroke="url(#vesselK)" stroke-width="1.3"/>
+  <path d="M 280,84 C 280,92 400,92 400,108" fill="none" stroke="url(#vesselV)" stroke-width="1.3"/>
+  <rect x="122" y="108" width="76" height="26" rx="2" fill="url(#fineStipple)" stroke="#D4A574" stroke-width="0.7"/>
+  <text x="160" y="119" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" fill="#D4A574" font-weight="bold">Q</text>
+  <text x="160" y="129" text-anchor="middle" font-family="Georgia, serif" font-size="6" fill="#F5E6D3" opacity="0.7" font-style="italic">what I seek</text>
+  <rect x="242" y="108" width="76" height="26" rx="2" fill="url(#fineStipple)" stroke="#C4956A" stroke-width="0.7"/>
+  <text x="280" y="119" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" fill="#C4956A" font-weight="bold">K</text>
+  <text x="280" y="129" text-anchor="middle" font-family="Georgia, serif" font-size="6" fill="#F5E6D3" opacity="0.7" font-style="italic">what I offer</text>
+  <rect x="362" y="108" width="76" height="26" rx="2" fill="url(#fineStipple)" stroke="#F5E6D3" stroke-width="0.7" opacity="0.8"/>
+  <text x="400" y="119" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" fill="#F5E6D3" opacity="0.9" font-weight="bold">V</text>
+  <text x="400" y="129" text-anchor="middle" font-family="Georgia, serif" font-size="6" fill="#F5E6D3" opacity="0.7" font-style="italic">my content</text>
+  <line x1="120" y1="121" x2="82" y2="115" stroke="#8B7355" stroke-width="0.3" opacity="0.5"/>
+  <text x="30" y="112" font-family="Menlo, monospace" font-size="5.5" fill="#8B7355" opacity="0.6">W_Q: 8192x1024</text>
+  <text x="30" y="119" font-family="Menlo, monospace" font-size="5.5" fill="#8B7355" opacity="0.6">W_K: 8192x1024</text>
+  <text x="30" y="126" font-family="Menlo, monospace" font-size="5.5" fill="#8B7355" opacity="0.6">W_V: 8192x1024</text>
+  <text x="280" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="6.5" fill="#8B7355" opacity="0.6" letter-spacing="1.5">EIGHT PARALLEL HEADS</text>
+  <line x1="200" y1="155" x2="360" y2="155" stroke="#8B7355" stroke-width="0.3" opacity="0.3"/>
+  <line x1="140" y1="134" x2="140" y2="150" stroke="#D4A574" stroke-width="0.6" opacity="0.5"/>
+  <line x1="160" y1="134" x2="160" y2="150" stroke="#D4A574" stroke-width="0.6" opacity="0.5"/>
+  <line x1="180" y1="134" x2="180" y2="150" stroke="#D4A574" stroke-width="0.6" opacity="0.5"/>
+  <line x1="260" y1="134" x2="260" y2="150" stroke="#C4956A" stroke-width="0.6" opacity="0.5"/>
+  <line x1="280" y1="134" x2="280" y2="150" stroke="#C4956A" stroke-width="0.6" opacity="0.5"/>
+  <line x1="300" y1="134" x2="300" y2="150" stroke="#C4956A" stroke-width="0.6" opacity="0.5"/>
+  <line x1="380" y1="134" x2="380" y2="150" stroke="#F5E6D3" stroke-width="0.6" opacity="0.4"/>
+  <line x1="400" y1="134" x2="400" y2="150" stroke="#F5E6D3" stroke-width="0.6" opacity="0.4"/>
+  <line x1="420" y1="134" x2="420" y2="150" stroke="#F5E6D3" stroke-width="0.6" opacity="0.4"/>
+  <ellipse cx="68" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="68" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_0</text>
+  <text x="68" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="129" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="129" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_1</text>
+  <text x="129" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="190" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="190" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_2</text>
+  <text x="190" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="251" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="251" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_3</text>
+  <text x="251" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="312" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="312" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_4</text>
+  <text x="312" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="373" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="373" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_5</text>
+  <text x="373" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="434" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="434" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_6</text>
+  <text x="434" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <ellipse cx="495" cy="192" rx="22" ry="18" fill="url(#headGlow)" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="495" y="189" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#F5E6D3" opacity="0.85">h_7</text>
+  <text x="495" y="198" text-anchor="middle" font-family="Menlo, monospace" font-size="4.5" fill="#C4956A" opacity="0.6">128d</text>
+  <line x1="518" y1="192" x2="540" y2="185" stroke="#8B7355" stroke-width="0.3" opacity="0.5"/>
+  <text x="527" y="182" font-family="Menlo, monospace" font-size="5" fill="#8B7355" opacity="0.6">d_k = d_v</text>
+  <text x="527" y="189" font-family="Menlo, monospace" font-size="5" fill="#8B7355" opacity="0.6">= 1024/8</text>
+  <text x="527" y="196" font-family="Menlo, monospace" font-size="5" fill="#D4A574" opacity="0.7">= 128</text>
+  <rect x="48" y="220" width="468" height="72" rx="4" fill="url(#crosshatch)" stroke="#D4A574" stroke-width="0.5" opacity="0.6"/>
+  <text x="280" y="234" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#8B7355" opacity="0.7" letter-spacing="1">SCALED DOT-PRODUCT ATTENTION</text>
+  <text x="280" y="252" text-anchor="middle" font-family="Menlo, monospace" font-size="9" fill="#D4A574" opacity="0.9">softmax( Q x K^T / sqrt(d_k) ) x V</text>
+  <line x1="156" y1="256" x2="156" y2="264" stroke="#8B7355" stroke-width="0.3" opacity="0.4"/>
+  <text x="156" y="271" text-anchor="middle" font-family="Georgia, serif" font-size="5.5" fill="#C4956A" opacity="0.6" font-style="italic">similarity</text>
+  <line x1="280" y1="256" x2="280" y2="264" stroke="#8B7355" stroke-width="0.3" opacity="0.4"/>
+  <text x="280" y="271" text-anchor="middle" font-family="Georgia, serif" font-size="5.5" fill="#C4956A" opacity="0.6" font-style="italic">normalize</text>
+  <line x1="365" y1="256" x2="365" y2="264" stroke="#8B7355" stroke-width="0.3" opacity="0.4"/>
+  <text x="365" y="271" text-anchor="middle" font-family="Georgia, serif" font-size="5.5" fill="#C4956A" opacity="0.6" font-style="italic">scale</text>
+  <line x1="435" y1="256" x2="435" y2="264" stroke="#8B7355" stroke-width="0.3" opacity="0.4"/>
+  <text x="435" y="271" text-anchor="middle" font-family="Georgia, serif" font-size="5.5" fill="#C4956A" opacity="0.6" font-style="italic">attend</text>
+  <text x="365" y="288" text-anchor="middle" font-family="Menlo, monospace" font-size="5" fill="#8B7355" opacity="0.5">1/sqrt(128) = 0.0884</text>
+  <line x1="68" y1="210" x2="68" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="129" y1="210" x2="129" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="190" y1="210" x2="190" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="251" y1="210" x2="251" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="312" y1="210" x2="312" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="373" y1="210" x2="373" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="434" y1="210" x2="434" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="495" y1="210" x2="495" y2="220" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <path d="M 82,300 C 78,300 76,304 76,308 C 76,312 78,316 82,316" fill="none" stroke="#8B7355" stroke-width="0.4" opacity="0.4"/>
+  <path d="M 478,300 C 482,300 484,304 484,308 C 484,312 482,316 478,316" fill="none" stroke="#8B7355" stroke-width="0.4" opacity="0.4"/>
+  <text x="280" y="310" text-anchor="middle" font-family="Georgia, serif" font-size="7.5" fill="#F5E6D3" opacity="0.75" font-style="italic">"How much should each past token influence the current one?"</text>
+  <line x1="68" y1="292" x2="68" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="129" y1="292" x2="129" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="190" y1="292" x2="190" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="251" y1="292" x2="251" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="312" y1="292" x2="312" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="373" y1="292" x2="373" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="434" y1="292" x2="434" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <line x1="495" y1="292" x2="495" y2="330" stroke="#D4A574" stroke-width="0.5" opacity="0.4"/>
+  <circle cx="68" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="129" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="190" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="251" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="312" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="373" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="434" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <circle cx="495" cy="330" r="2" fill="#D4A574" opacity="0.5"/>
+  <path d="M 68,332 C 68,352 280,348 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.35"/>
+  <path d="M 129,332 C 129,350 280,348 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.4"/>
+  <path d="M 190,332 C 190,350 280,350 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.45"/>
+  <path d="M 251,332 C 251,350 280,355 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.5"/>
+  <path d="M 312,332 C 312,350 280,355 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.5"/>
+  <path d="M 373,332 C 373,350 280,350 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.45"/>
+  <path d="M 434,332 C 434,350 280,348 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.4"/>
+  <path d="M 495,332 C 495,352 280,348 280,368" fill="none" stroke="#D4A574" stroke-width="0.6" opacity="0.35"/>
+  <circle cx="280" cy="370" r="3" fill="#8B7355" stroke="#D4A574" stroke-width="0.6" opacity="0.8"/>
+  <text x="280" y="360" text-anchor="middle" font-family="Georgia, serif" font-size="6" fill="#8B7355" opacity="0.6" letter-spacing="1">CONCATENATE</text>
+  <line x1="284" y1="370" x2="328" y2="370" stroke="#8B7355" stroke-width="0.3" opacity="0.4"/>
+  <text x="332" y="367" font-family="Menlo, monospace" font-size="5" fill="#8B7355" opacity="0.6">8 x 128</text>
+  <text x="332" y="374" font-family="Menlo, monospace" font-size="5" fill="#D4A574" opacity="0.7">= 1024</text>
+  <line x1="280" y1="373" x2="280" y2="390" stroke="url(#mergeGrad)" stroke-width="1.2"/>
+  <rect x="230" y="390" width="100" height="22" rx="2" fill="url(#fineStipple)" stroke="#D4A574" stroke-width="0.7"/>
+  <text x="280" y="403" text-anchor="middle" font-family="Georgia, serif" font-size="7.5" fill="#F5E6D3" opacity="0.9">W_O Projection</text>
+  <line x1="332" y1="401" x2="365" y2="401" stroke="#8B7355" stroke-width="0.3" opacity="0.4"/>
+  <text x="369" y="398" font-family="Menlo, monospace" font-size="5" fill="#8B7355" opacity="0.6">W_O: 1024x8192</text>
+  <text x="369" y="405" font-family="Georgia, serif" font-size="5" fill="#C4956A" opacity="0.5" font-style="italic">restore dimensionality</text>
+  <line x1="280" y1="412" x2="280" y2="428" stroke="#D4A574" stroke-width="1.2" opacity="0.7"/>
+  <rect x="230" y="428" width="100" height="22" rx="3" fill="url(#crosshatch)" stroke="#D4A574" stroke-width="0.8" opacity="0.9"/>
+  <rect x="230" y="428" width="100" height="22" rx="3" fill="none" stroke="#D4A574" stroke-width="0.8"/>
+  <text x="280" y="442" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#F5E6D3" opacity="0.9">Output</text>
+  <line x1="332" y1="439" x2="365" y2="439" stroke="#8B7355" stroke-width="0.4" opacity="0.5"/>
+  <circle cx="365" cy="439" r="1" fill="#C4956A" opacity="0.5"/>
+  <text x="369" y="436" font-family="Menlo, monospace" font-size="6" fill="#C4956A" opacity="0.7">d_model</text>
+  <text x="369" y="443" font-family="Menlo, monospace" font-size="6" fill="#D4A574" opacity="0.8">= 8192</text>
+  <text x="14" y="195" font-family="Georgia, serif" font-size="5" fill="#8B7355" opacity="0.45" font-style="italic" transform="rotate(-90, 14, 195)">As branching vessels carry vital humours</text>
+  <text x="548" y="260" font-family="Georgia, serif" font-size="5" fill="#8B7355" opacity="0.45" font-style="italic" transform="rotate(90, 548, 260)">each head attends to different aspects of form</text>
+  <line x1="160" y1="462" x2="400" y2="462" stroke="#8B7355" stroke-width="0.3" opacity="0.3"/>
+  <text x="280" y="472" text-anchor="middle" font-family="Georgia, serif" font-size="5.5" fill="#8B7355" opacity="0.4" font-style="italic">Study of the Attention Mechanism -- after Vaswani et al., 2017</text>
+  <text x="20" y="472" font-family="Menlo, monospace" font-size="4.5" fill="#8B7355" opacity="0.35">params: 4 x 8192 x 1024 = 33,554,432</text>
+</svg>`,
 
-  kv_cache: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     KV CACHE - THE MEMORY                                   │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   During generation, we cache K and V so we don't recompute them:           │
-│                                                                             │
-│   CONVERSATION: "The cat sat on the mat. It was"                            │
-│                                                                             │
-│   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  KV CACHE STRUCTURE (per layer)                                      │   │
-│   │                                                                      │   │
-│   │  Token 0: "The"   ──► K₀[128] V₀[128]                               │   │
-│   │  Token 1: "cat"   ──► K₁[128] V₁[128]                               │   │
-│   │  Token 2: "sat"   ──► K₂[128] V₂[128]                               │   │
-│   │  Token 3: "on"    ──► K₃[128] V₃[128]                               │   │
-│   │  Token 4: "the"   ──► K₄[128] V₄[128]                               │   │
-│   │  Token 5: "mat"   ──► K₅[128] V₅[128]                               │   │
-│   │  Token 6: "."     ──► K₆[128] V₆[128]                               │   │
-│   │  Token 7: "It"    ──► K₇[128] V₇[128]                               │   │
-│   │  Token 8: "was"   ──► K₈[128] V₈[128]  ◄── NEW (only compute this)  │   │
-│   │                                                                      │   │
-│   └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-│   MEMORY REQUIREMENTS (70B @ 2K context):                                   │
-│                                                                             │
-│   Cache Size = layers × heads × head_dim × seq_len × 2 × bytes              │
-│              = 80 × 8 × 128 × 2048 × 2 × 2 (fp16)                           │
-│              = ~655 MB                                                      │
-│                                                                             │
-│   ┌────────────┬────────────┬────────────┐                                  │
-│   │  Model     │  @ 2K ctx  │  @ 8K ctx  │                                  │
-│   ├────────────┼────────────┼────────────┤                                  │
-│   │  1B        │  65 MB     │  260 MB    │                                  │
-│   │  3B        │  115 MB    │  460 MB    │                                  │
-│   │  70B       │  655 MB    │  2.6 GB    │                                  │
-│   └────────────┴────────────┴────────────┘                                  │
-│                                                                             │
-│   KV CACHE IS WHERE SIGNALS LIVE - it's the model's "working memory"        │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
+  kv_cache: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 440">
+  <style>
+    .heading { font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; fill: #F8FAFC; font-weight: 600; }
+    .label { font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; fill: #94A3B8; font-weight: 400; }
+    .dim { font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; fill: #475569; font-weight: 400; }
+    .mono { font-family: Menlo, monospace; fill: #94A3B8; }
+    .mono-bright { font-family: Menlo, monospace; fill: #F8FAFC; }
+    .accent-text { font-family: Menlo, monospace; fill: #4A9999; }
+  </style>
+  <text x="250" y="28" text-anchor="middle" class="heading" font-size="15" letter-spacing="0.5">KV Cache</text>
+  <text x="250" y="46" text-anchor="middle" class="dim" font-size="9" letter-spacing="0.3">How transformers remember what they've already seen</text>
+  <text x="32" y="78" class="label" font-size="9" letter-spacing="0.2">Token sequence</text>
+  <rect x="32" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="58" y="107" text-anchor="middle" class="mono-bright" font-size="9">The</text>
+  <text x="58" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="58" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="90" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="116" y="107" text-anchor="middle" class="mono-bright" font-size="9">cat</text>
+  <text x="116" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="116" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="148" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="174" y="107" text-anchor="middle" class="mono-bright" font-size="9">sat</text>
+  <text x="174" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="174" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="206" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="232" y="107" text-anchor="middle" class="mono-bright" font-size="9">on</text>
+  <text x="232" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="232" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="264" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="290" y="107" text-anchor="middle" class="mono-bright" font-size="9">the</text>
+  <text x="290" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="290" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="322" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="348" y="107" text-anchor="middle" class="mono-bright" font-size="9">mat.</text>
+  <text x="348" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="348" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="380" y="88" width="52" height="50" rx="8" fill="none" stroke="#334155" stroke-width="0.5"/>
+  <text x="406" y="107" text-anchor="middle" class="mono-bright" font-size="9">It</text>
+  <text x="406" y="121" text-anchor="middle" class="dim" font-size="6">K[128]</text>
+  <text x="406" y="131" text-anchor="middle" class="dim" font-size="6">V[128]</text>
+  <rect x="440" y="86" width="56" height="54" rx="8" fill="none" stroke="#4A9999" stroke-width="0.8"/>
+  <text x="468" y="93" text-anchor="middle" class="accent-text" font-size="5.5" letter-spacing="1.5" font-weight="600">NEW</text>
+  <text x="468" y="109" text-anchor="middle" class="accent-text" font-size="10" font-weight="600">was</text>
+  <text x="468" y="123" text-anchor="middle" class="accent-text" font-size="6" opacity="0.7">K[128]</text>
+  <text x="468" y="133" text-anchor="middle" class="accent-text" font-size="6" opacity="0.7">V[128]</text>
+  <line x1="32" y1="148" x2="432" y2="148" stroke="#334155" stroke-width="0.5" stroke-dasharray="2,3"/>
+  <text x="232" y="163" text-anchor="middle" class="dim" font-size="7" letter-spacing="1.5">CACHED</text>
+  <line x1="468" y1="140" x2="468" y2="183" stroke="#4A9999" stroke-width="0.5" opacity="0.5"/>
+  <polygon points="465,183 468,189 471,183" fill="#4A9999" opacity="0.5"/>
+  <rect x="32" y="182" width="436" height="52" rx="10" fill="none" stroke="#4A9999" stroke-width="0.5" opacity="0.25"/>
+  <text x="250" y="204" text-anchor="middle" class="label" font-size="9">Only the new token runs through the model.</text>
+  <text x="250" y="220" text-anchor="middle" class="dim" font-size="7.5">All 7 previous K/V pairs are read from cache. O(1) per step, not O(n).</text>
+  <line x1="32" y1="252" x2="468" y2="252" stroke="#1E293B" stroke-width="0.5"/>
+  <text x="32" y="278" class="heading" font-size="11" letter-spacing="0.3">Memory footprint</text>
+  <text x="44" y="300" class="dim" font-size="7" letter-spacing="1">MODEL</text>
+  <text x="172" y="300" class="dim" font-size="7" letter-spacing="1">CONTEXT</text>
+  <text x="320" y="300" class="dim" font-size="7" letter-spacing="1">KV CACHE</text>
+  <line x1="44" y1="306" x2="420" y2="306" stroke="#1E293B" stroke-width="0.5"/>
+  <text x="44" y="324" class="mono" font-size="8.5">1B</text>
+  <text x="172" y="324" class="mono" font-size="8.5">2K tokens</text>
+  <text x="320" y="324" class="mono-bright" font-size="8.5">65 MB</text>
+  <text x="44" y="344" class="mono" font-size="8.5">3B</text>
+  <text x="172" y="344" class="mono" font-size="8.5">2K tokens</text>
+  <text x="320" y="344" class="mono-bright" font-size="8.5">115 MB</text>
+  <text x="44" y="364" class="mono" font-size="8.5">70B</text>
+  <text x="172" y="364" class="mono" font-size="8.5">2K tokens</text>
+  <text x="320" y="364" class="mono-bright" font-size="8.5">655 MB</text>
+  <text x="44" y="384" class="mono" font-size="8.5">70B</text>
+  <text x="172" y="384" class="mono" font-size="8.5">8K tokens</text>
+  <text x="320" y="384" class="accent-text" font-size="8.5" font-weight="500">2.6 GB</text>
+  <line x1="32" y1="402" x2="468" y2="402" stroke="#1E293B" stroke-width="0.5"/>
+  <text x="250" y="426" text-anchor="middle" class="mono" font-size="7.5" opacity="0.6">layers  ×  heads  ×  head_dim  ×  seq_len  ×  2  ×  bytes</text>
+</svg>`,
 
   speculative_decoding: `
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -195,8 +495,6 @@ export const DIAGRAMS = {
 │   Without spec decoding: 5 tokens × 100ms = 500ms                           │
 │   With spec decoding:    25ms (draft) + 100ms (verify) = 125ms              │
 │   Speedup: 4x (when 3/5 accepted = 60% acceptance rate)                     │
-│                                                                             │
-│   HYPOTHESIS: Socratic-finetuned draft → better acceptance → more speedup  │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 `,
@@ -318,109 +616,288 @@ export const DIAGRAMS = {
 └─────────────────────────────────────────────────────────────────────────────┘
 `,
 
-  quantization: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     QUANTIZATION                                            │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   PROBLEM: 70B parameters × 2 bytes (FP16) = 140 GB ← Doesn't fit!          │
-│   SOLUTION: Use fewer bits per parameter                                    │
-│                                                                             │
-│   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  PRECISION LEVELS                                                    │   │
-│   │                                                                      │   │
-│   │  FP32:  ████████████████████████████████  32 bits  (280 GB for 70B) │   │
-│   │  FP16:  ████████████████                  16 bits  (140 GB)          │   │
-│   │  INT8:  ████████                           8 bits  (70 GB)           │   │
-│   │  INT4:  ████                               4 bits  (35 GB)           │   │
-│   │  INT2:  ██                                 2 bits  (17.5 GB)         │   │
-│   │                                                                      │   │
-│   └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-│   HOW IT WORKS (INT4 Example):                                              │
-│                                                                             │
-│   Original FP16: [-0.234, 0.891, -0.012, 0.456, ...]                        │
-│                           │                                                 │
-│                           ▼ quantize                                        │
-│   INT4 (0-15):   [   3,     14,      7,     11,   ...]                      │
-│   + Scale:       0.0625                                                     │
-│   + Zero point:  8                                                          │
-│                                                                             │
-│   Reconstruct: (int4 - zero) × scale ≈ original                             │
-│                (3 - 8) × 0.0625 = -0.3125 ≈ -0.234                          │
-│                                                                             │
-│   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  QUALITY vs SIZE TRADEOFF                                            │   │
-│   │                                                                      │   │
-│   │  FP16:  ████████████████████  Quality: 100%   Size: 140 GB          │   │
-│   │  INT8:  ███████████████████   Quality: ~99%   Size: 70 GB           │   │
-│   │  INT4:  █████████████████     Quality: ~95%   Size: 35 GB           │   │
-│   │  INT2:  ████████████          Quality: ~80%   Size: 17.5 GB         │   │
-│   │                                                                      │   │
-│   └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-│   MLX QUANTIZATION:                                                         │
-│   • Group quantization: different scale per group of weights                │
-│   • 4-bit is the sweet spot for M4 (fits 70B in 128GB unified memory)       │
-│   • Quantize weights, keep activations in higher precision                  │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
+  quantization: `<svg viewBox="0 0 520 480" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>text { font-family: Menlo, Monaco, monospace; }</style>
+    <radialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#94A3B8" stroke-width="0.15" stroke-opacity="0.2"/>
+    </pattern>
+  </defs>
+  <rect width="520" height="480" fill="url(#grid)" opacity="0.4"/>
+  <text x="260" y="28" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="bold" letter-spacing="3">QUANTIZATION</text>
+  <text x="260" y="42" text-anchor="middle" fill="#94A3B8" font-size="7.5" letter-spacing="1.5">GEOMETRIC COMPRESSION OF NEURAL WEIGHTS</text>
+  <line x1="120" y1="48" x2="400" y2="48" stroke="#3B82F6" stroke-width="0.5" stroke-opacity="0.4"/>
+  <text x="260" y="68" text-anchor="middle" fill="#94A3B8" font-size="7" letter-spacing="1">THE PROBLEM</text>
+  <text x="260" y="82" text-anchor="middle" fill="#CBD5E1" font-size="9">70B params × 2 bytes = <tspan fill="#ef4444" font-weight="bold">140 GB</tspan></text>
+  <text x="260" y="94" text-anchor="middle" fill="#94A3B8" font-size="7">( exceeds consumer GPU memory )</text>
+  <line x1="50" y1="120" x2="480" y2="120" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.3"/>
+  <polygon points="480,120 474,117 474,123" fill="#94A3B8" opacity="0.4"/>
+  <text x="265" y="115" text-anchor="middle" fill="#94A3B8" font-size="6.5" letter-spacing="2">MORE COMPRESSION →</text>
+  <text x="60" y="133" text-anchor="start" fill="#94A3B8" font-size="6" opacity="0.5">complex geometry</text>
+  <text x="460" y="133" text-anchor="end" fill="#94A3B8" font-size="6" opacity="0.5">minimal geometry</text>
+  <g transform="translate(80, 195)">
+    <polygon points="0,-52 27,-45 45,-27 52,0 45,27 27,45 0,52 -27,45 -45,27 -52,0 -45,-27 -27,-45" fill="none" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.5"/>
+    <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="none" stroke="#94A3B8" stroke-width="0.4" stroke-opacity="0.35"/>
+    <polygon points="0,-22 19,11 -19,11" fill="none" stroke="#94A3B8" stroke-width="0.3" stroke-opacity="0.25"/>
+    <text x="0" y="72" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="bold">FP32</text>
+    <text x="0" y="83" text-anchor="middle" fill="#94A3B8" font-size="7">32 bits</text>
+    <text x="0" y="94" text-anchor="middle" fill="#94A3B8" font-size="8">280 GB</text>
+  </g>
+  <g transform="translate(205, 195)">
+    <polygon points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23" fill="none" stroke="#60A5FA" stroke-width="0.7" stroke-opacity="0.6"/>
+    <polygon points="0,-28 24,-14 24,14 0,28 -24,14 -24,-14" fill="none" stroke="#60A5FA" stroke-width="0.5" stroke-opacity="0.4"/>
+    <polygon points="0,-16 14,8 -14,8" fill="none" stroke="#60A5FA" stroke-width="0.4" stroke-opacity="0.3"/>
+    <text x="0" y="72" text-anchor="middle" fill="#60A5FA" font-size="10" font-weight="bold">FP16</text>
+    <text x="0" y="83" text-anchor="middle" fill="#60A5FA" font-size="7">16 bits</text>
+    <text x="0" y="94" text-anchor="middle" fill="#60A5FA" font-size="8">140 GB</text>
+  </g>
+  <g transform="translate(330, 195)">
+    <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="none" stroke="#3B82F6" stroke-width="0.8" stroke-opacity="0.7"/>
+    <polygon points="0,-22 19,11 -19,11" fill="none" stroke="#3B82F6" stroke-width="0.5" stroke-opacity="0.4"/>
+    <text x="0" y="72" text-anchor="middle" fill="#3B82F6" font-size="10" font-weight="bold">INT8</text>
+    <text x="0" y="83" text-anchor="middle" fill="#3B82F6" font-size="7">8 bits</text>
+    <text x="0" y="94" text-anchor="middle" fill="#3B82F6" font-size="8">70 GB</text>
+  </g>
+  <g transform="translate(445, 195)">
+    <circle cx="0" cy="0" r="55" fill="url(#goldGlow)"/>
+    <polygon points="0,-36 31,18 -31,18" fill="none" stroke="#FBBF24" stroke-width="1" stroke-opacity="0.85"/>
+    <circle cx="0" cy="-36" r="2.5" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="31" cy="18" r="2.5" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="-31" cy="18" r="2.5" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="0" cy="0" r="1.5" fill="#FBBF24" opacity="0.5"/>
+    <line x1="0" y1="-36" x2="0" y2="0" stroke="#FBBF24" stroke-width="0.4" stroke-opacity="0.3"/>
+    <line x1="31" y1="18" x2="0" y2="0" stroke="#FBBF24" stroke-width="0.4" stroke-opacity="0.3"/>
+    <line x1="-31" y1="18" x2="0" y2="0" stroke="#FBBF24" stroke-width="0.4" stroke-opacity="0.3"/>
+    <rect x="-26" y="30" width="52" height="14" rx="2" fill="#FBBF24" fill-opacity="0.12" stroke="#FBBF24" stroke-width="0.5" stroke-opacity="0.4"/>
+    <text x="0" y="40" text-anchor="middle" fill="#FBBF24" font-size="7" font-weight="bold">SWEET SPOT</text>
+    <text x="0" y="62" text-anchor="middle" fill="#FBBF24" font-size="10" font-weight="bold">INT4</text>
+    <text x="0" y="73" text-anchor="middle" fill="#FBBF24" font-size="7">4 bits</text>
+    <text x="0" y="84" text-anchor="middle" fill="#FBBF24" font-size="8">35 GB</text>
+  </g>
+  <line x1="20" y1="315" x2="500" y2="315" stroke="#3B82F6" stroke-width="0.3" stroke-opacity="0.3"/>
+  <text x="260" y="332" text-anchor="middle" fill="#CBD5E1" font-size="8" letter-spacing="1.5">RECONSTRUCTION</text>
+  <g transform="translate(260, 365)">
+    <g transform="translate(-185, 0)">
+      <polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9" fill="none" stroke="#60A5FA" stroke-width="0.6" stroke-opacity="0.5"/>
+      <text x="0" y="4" text-anchor="middle" fill="#60A5FA" font-size="7.5">0.0437</text>
+      <text x="0" y="-24" text-anchor="middle" fill="#94A3B8" font-size="6">original</text>
+    </g>
+    <line x1="-155" y1="0" x2="-115" y2="0" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.4"/>
+    <polygon points="-115,0 -121,-2.5 -121,2.5" fill="#94A3B8" opacity="0.5"/>
+    <text x="-135" y="-8" text-anchor="middle" fill="#94A3B8" font-size="5.5">quantize</text>
+    <g transform="translate(-80, 0)">
+      <polygon points="0,-14 12,7 -12,7" fill="none" stroke="#3B82F6" stroke-width="0.6" stroke-opacity="0.5"/>
+      <text x="0" y="3" text-anchor="middle" fill="#3B82F6" font-size="6.5">scale</text>
+      <text x="0" y="-20" text-anchor="middle" fill="#94A3B8" font-size="6">0.003</text>
+    </g>
+    <text x="-45" y="4" text-anchor="middle" fill="#94A3B8" font-size="11">+</text>
+    <g transform="translate(-10, 0)">
+      <polygon points="0,-14 14,0 0,14 -14,0" fill="none" stroke="#3B82F6" stroke-width="0.6" stroke-opacity="0.5"/>
+      <text x="0" y="4" text-anchor="middle" fill="#3B82F6" font-size="6.5">zero</text>
+      <text x="0" y="-20" text-anchor="middle" fill="#94A3B8" font-size="6">8</text>
+    </g>
+    <text x="25" y="4" text-anchor="middle" fill="#94A3B8" font-size="11">+</text>
+    <g transform="translate(60, 0)">
+      <polygon points="0,-14 12,7 -12,7" fill="none" stroke="#FBBF24" stroke-width="0.7" stroke-opacity="0.6"/>
+      <circle cx="0" cy="-14" r="1.5" fill="#FBBF24" opacity="0.7"/>
+      <circle cx="12" cy="7" r="1.5" fill="#FBBF24" opacity="0.7"/>
+      <circle cx="-12" cy="7" r="1.5" fill="#FBBF24" opacity="0.7"/>
+      <text x="0" y="3" text-anchor="middle" fill="#FBBF24" font-size="7">int4</text>
+      <text x="0" y="-20" text-anchor="middle" fill="#94A3B8" font-size="6">7</text>
+    </g>
+    <line x1="85" y1="0" x2="125" y2="0" stroke="#94A3B8" stroke-width="0.5" stroke-opacity="0.4"/>
+    <polygon points="125,0 119,-2.5 119,2.5" fill="#94A3B8" opacity="0.5"/>
+    <text x="105" y="-8" text-anchor="middle" fill="#94A3B8" font-size="5.5">rebuild</text>
+    <g transform="translate(160, 0)">
+      <polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9" fill="none" stroke="#60A5FA" stroke-width="0.6" stroke-opacity="0.5" stroke-dasharray="3,1.5"/>
+      <text x="0" y="4" text-anchor="middle" fill="#60A5FA" font-size="7.5">0.0450</text>
+      <text x="0" y="-24" text-anchor="middle" fill="#94A3B8" font-size="6">≈ original</text>
+    </g>
+  </g>
+  <text x="260" y="405" text-anchor="middle" fill="#CBD5E1" font-size="8.5">
+    <tspan fill="#FBBF24">(int4</tspan>
+    <tspan fill="#94A3B8"> - </tspan>
+    <tspan fill="#3B82F6">zero</tspan>
+    <tspan fill="#94A3B8">) × </tspan>
+    <tspan fill="#3B82F6">scale</tspan>
+    <tspan fill="#94A3B8"> ≈ </tspan>
+    <tspan fill="#60A5FA">original</tspan>
+  </text>
+  <line x1="20" y1="420" x2="500" y2="420" stroke="#3B82F6" stroke-width="0.3" stroke-opacity="0.3"/>
+  <text x="260" y="437" text-anchor="middle" fill="#CBD5E1" font-size="8" letter-spacing="1.5">STRUCTURAL EFFICIENCY</text>
+  <g transform="translate(45, 452)">
+    <rect x="0" y="0" width="100" height="6" rx="1" fill="#60A5FA" fill-opacity="0.2"/>
+    <text x="-5" y="6" text-anchor="end" fill="#60A5FA" font-size="6.5">FP16</text>
+    <text x="105" y="6" text-anchor="start" fill="#60A5FA" font-size="6.5">100%</text>
+    <text x="155" y="6" text-anchor="start" fill="#94A3B8" font-size="6">140 GB</text>
+    <rect x="0" y="14" width="99" height="6" rx="1" fill="#3B82F6" fill-opacity="0.25"/>
+    <text x="-5" y="20" text-anchor="end" fill="#3B82F6" font-size="6.5">INT8</text>
+    <text x="105" y="20" text-anchor="start" fill="#3B82F6" font-size="6.5">≈99%</text>
+    <text x="155" y="20" text-anchor="start" fill="#94A3B8" font-size="6">70 GB</text>
+    <rect x="0" y="28" width="95" height="6" rx="1" fill="#FBBF24" fill-opacity="0.2"/>
+    <text x="-5" y="34" text-anchor="end" fill="#FBBF24" font-size="6.5" font-weight="bold">INT4</text>
+    <text x="105" y="34" text-anchor="start" fill="#FBBF24" font-size="6.5" font-weight="bold">≈95%</text>
+    <text x="155" y="34" text-anchor="start" fill="#FBBF24" font-size="6" font-weight="bold">35 GB</text>
+  </g>
+  <g transform="translate(310, 452)">
+    <text x="0" y="6" fill="#94A3B8" font-size="6.5">quality retained</text>
+    <text x="0" y="20" fill="#94A3B8" font-size="6.5">per byte removed:</text>
+    <polygon points="100,2 108,17 92,17" fill="none" stroke="#FBBF24" stroke-width="0.6" stroke-opacity="0.5"/>
+    <text x="140" y="6" fill="#FBBF24" font-size="7">INT4: 95% quality</text>
+    <text x="140" y="17" fill="#FBBF24" font-size="7">at 25% size</text>
+    <text x="140" y="30" fill="#94A3B8" font-size="6.5">= <tspan fill="#FBBF24" font-weight="bold">4× efficiency</tspan></text>
+  </g>
+  <line x1="20" y1="470" x2="500" y2="470" stroke="#3B82F6" stroke-width="0.2" stroke-opacity="0.2"/>
+</svg>`,
 
-  lora_detailed: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     LoRA: LOW-RANK ADAPTATION                               │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   PROBLEM: Full finetuning 70B = updating 70 billion parameters             │
-│            Needs 100s of GB of optimizer state + gradients                  │
-│                                                                             │
-│   INSIGHT: Weight updates have low intrinsic rank                           │
-│            ΔW can be approximated by A × B where A, B are small             │
-│                                                                             │
-│   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  ORIGINAL WEIGHT MATRIX                                              │   │
-│   │                                                                      │   │
-│   │  W_q: [8192 × 8192] = 67 million parameters (frozen)                 │   │
-│   │                                                                      │   │
-│   │  ┌──────────────────────────────────────────────────────────────┐    │   │
-│   │  │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│    │   │
-│   │  │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│    │   │
-│   │  │░░░░░░░░░░░░░░░░░░ 67M FROZEN PARAMS ░░░░░░░░░░░░░░░░░░░░░░░░░│    │   │
-│   │  │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│    │   │
-│   │  │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│    │   │
-│   │  └──────────────────────────────────────────────────────────────┘    │   │
-│   └─────────────────────────────────────────────────────────────────────┘   │
-│                              │                                              │
-│                              ▼                                              │
-│   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  LoRA DECOMPOSITION                                                  │   │
-│   │                                                                      │   │
-│   │  W_new = W_frozen + α × (A × B)                                      │   │
-│   │                                                                      │   │
-│   │  ┌────┐         ┌──────────────────────────────────────────────┐     │   │
-│   │  │    │    A    │                                              │     │   │
-│   │  │    │ [8192   │    B [16 × 8192] = 131K trainable            │     │   │
-│   │  │    │  × 16]  │                                              │     │   │
-│   │  │    │         └──────────────────────────────────────────────┘     │   │
-│   │  │    │  131K                                                        │   │
-│   │  │    │trainable                                                     │   │
-│   │  │    │         Result: [8192 × 8192] = full-rank update!            │   │
-│   │  │    │                                                              │   │
-│   │  └────┘                                                              │   │
-│   │                                                                      │   │
-│   │  Total trainable: 131K + 131K = 262K per layer                       │   │
-│   │  vs Original: 67M per layer                                          │   │
-│   │  Reduction: 99.6%!                                                   │   │
-│   └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-│   KEY PARAMETERS:                                                           │
-│   • rank (r): Size of inner dimension (8, 16, 32, 64)                       │
-│   • alpha (α): Scaling factor (usually α = r or 2r)                         │
-│   • target_modules: Which weights to adapt (q_proj, v_proj, etc.)          │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
+  lora_detailed: `<svg viewBox="0 0 540 420" xmlns="http://www.w3.org/2000/svg" font-family="Menlo, monospace">
+  <defs>
+    <linearGradient id="frozen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2D333B"/>
+      <stop offset="100%" stop-color="#22272E"/>
+    </linearGradient>
+  </defs>
+  <text x="24" y="22" fill="#94A3B8" font-size="10" letter-spacing="0.5">LoRA: Low-Rank Adaptation of Large Language Models</text>
+  <line x1="24" y1="27" x2="516" y2="27" stroke="#334155" stroke-width="0.5"/>
+  <text x="24" y="46" fill="#64748B" font-size="9">Full finetuning 70B model = updating 70,000,000,000 parameters</text>
+  <text x="24" y="59" fill="#475569" font-size="8.5">Insight: weight updates have low intrinsic rank.  ΔW ≈ A × B</text>
+  <rect x="28" y="80" width="180" height="180" rx="1" fill="url(#frozen)" opacity="0.85"/>
+  <text x="118" y="96" fill="#475569" font-size="9.5" text-anchor="middle" font-style="italic">W</text>
+  <text x="118" y="110" fill="#334155" font-size="7.5" text-anchor="middle">8192 × 8192</text>
+  <text x="118" y="123" fill="#334155" font-size="7" text-anchor="middle">67,108,864 params</text>
+  <text x="118" y="175" fill="#475569" font-size="11" text-anchor="middle" font-weight="bold" letter-spacing="3">FROZEN</text>
+  <text x="19" y="172" fill="#3B4252" font-size="6.5" text-anchor="end" transform="rotate(-90, 19, 172)">8192</text>
+  <text x="118" y="270" fill="#3B4252" font-size="6.5" text-anchor="middle">8192</text>
+  <text x="232" y="148" fill="#94A3B8" font-size="10" text-anchor="middle" font-style="italic">W</text>
+  <text x="242" y="143" fill="#7A8BA0" font-size="6.5">new</text>
+  <text x="258" y="148" fill="#64748B" font-size="10" text-anchor="middle">=</text>
+  <text x="274" y="148" fill="#475569" font-size="10" text-anchor="middle" font-style="italic">W</text>
+  <text x="289" y="148" fill="#64748B" font-size="10" text-anchor="middle">+</text>
+  <text x="302" y="148" fill="#64748B" font-size="9" text-anchor="middle">α</text>
+  <text x="312" y="148" fill="#64748B" font-size="8" text-anchor="middle">(</text>
+  <text x="321" y="148" fill="#4A9999" font-size="10" text-anchor="middle" font-style="italic">A</text>
+  <text x="330" y="148" fill="#64748B" font-size="8" text-anchor="middle">×</text>
+  <text x="339" y="148" fill="#4A9999" font-size="10" text-anchor="middle" font-style="italic">B</text>
+  <text x="348" y="148" fill="#64748B" font-size="8" text-anchor="middle">)</text>
+  <rect x="380" y="80" width="6" height="180" rx="0.5" fill="#4A9999" opacity="0.9"/>
+  <text x="383" y="73" fill="#4A9999" font-size="8" text-anchor="middle" font-style="italic">A</text>
+  <text x="396" y="100" fill="#4A9999" font-size="7">8192 × 16</text>
+  <text x="396" y="112" fill="#3D8585" font-size="6.5">131,072 trainable</text>
+  <line x1="383" y1="264" x2="383" y2="282" stroke="#3D8585" stroke-width="0.5" stroke-dasharray="2,2"/>
+  <text x="383" y="278" fill="#3D8585" font-size="6" text-anchor="middle">r = 16</text>
+  <rect x="380" y="288" width="140" height="4" rx="0.5" fill="#4A9999" opacity="0.9"/>
+  <text x="372" y="292" fill="#4A9999" font-size="8" text-anchor="end" font-style="italic">B</text>
+  <text x="396" y="305" fill="#4A9999" font-size="7">16 × 8192</text>
+  <text x="396" y="317" fill="#3D8585" font-size="6.5">131,072 trainable</text>
+  <text x="372" y="172" fill="#3B4252" font-size="6" text-anchor="end" transform="rotate(-90, 372, 172)">8192</text>
+  <text x="383" y="266" fill="#3B4252" font-size="6" text-anchor="middle">16</text>
+  <text x="372" y="286" fill="#3B4252" font-size="6" text-anchor="end">16</text>
+  <text x="450" y="300" fill="#3B4252" font-size="6" text-anchor="middle">8192</text>
+  <line x1="28" y1="340" x2="516" y2="340" stroke="#334155" stroke-width="0.5"/>
+  <rect x="28" y="353" width="400" height="3" fill="#2D333B" rx="0.5"/>
+  <text x="434" y="357" fill="#475569" font-size="7">67,108,864  frozen per layer</text>
+  <rect x="28" y="365" width="1.6" height="3" fill="#4A9999" rx="0.5"/>
+  <text x="35" y="369" fill="#4A9999" font-size="7">262,144  trainable per layer</text>
+  <text x="28" y="387" fill="#94A3B8" font-size="9.5">99.6% reduction</text>
+  <text x="130" y="387" fill="#64748B" font-size="8">— 262K of 67M parameters per attention layer</text>
+  <line x1="28" y1="397" x2="516" y2="397" stroke="#1E293B" stroke-width="0.3"/>
+  <text x="28" y="412" fill="#475569" font-size="7.5">r = 16</text>
+  <text x="80" y="412" fill="#475569" font-size="7.5">α = 32</text>
+  <text x="134" y="412" fill="#475569" font-size="7.5">α/r = 2.0</text>
+  <text x="206" y="412" fill="#475569" font-size="7.5">target_modules: [q_proj, v_proj, k_proj, o_proj]</text>
+</svg>`,
+
+  finetuning_pipeline: `<svg viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg" font-family="Menlo, monospace">
+  <defs>
+    <linearGradient id="pipeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0.95"/>
+    </linearGradient>
+    <marker id="pipeArrow" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+      <path d="M0,0 L7,2.5 L0,5" fill="#4A9999" fill-opacity="0.8"/>
+    </marker>
+    <marker id="loopArrow" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+      <path d="M0,0 L7,2.5 L0,5" fill="#a78bfa" fill-opacity="0.7"/>
+    </marker>
+  </defs>
+
+  <text x="280" y="18" text-anchor="middle" fill="#E2E8F0" font-size="10" font-weight="bold" letter-spacing="1">SOCRATIC FINETUNING PIPELINE</text>
+
+  <!-- Step 1: Discourse -->
+  <rect x="20" y="36" width="100" height="50" rx="6" fill="url(#pipeGrad)" stroke="#4A9999" stroke-width="0.8"/>
+  <text x="70" y="56" text-anchor="middle" fill="#4A9999" font-size="8" font-weight="bold">DISCOURSE</text>
+  <text x="70" y="72" text-anchor="middle" fill="#94A3B8" font-size="6.5">prompt + response</text>
+
+  <line x1="120" y1="61" x2="148" y2="61" stroke="#4A9999" stroke-width="1" marker-end="url(#pipeArrow)"/>
+
+  <!-- Step 2: Signal Extraction -->
+  <rect x="150" y="36" width="100" height="50" rx="6" fill="url(#pipeGrad)" stroke="#22d3ee" stroke-width="0.8"/>
+  <text x="200" y="53" text-anchor="middle" fill="#22d3ee" font-size="8" font-weight="bold">KV SIGNALS</text>
+  <text x="200" y="65" text-anchor="middle" fill="#94A3B8" font-size="6">GLU GABA ACh NE DA</text>
+  <text x="200" y="77" text-anchor="middle" fill="#64748B" font-size="5.5">/v1/generation_internals</text>
+
+  <line x1="250" y1="61" x2="278" y2="61" stroke="#4A9999" stroke-width="1" marker-end="url(#pipeArrow)"/>
+
+  <!-- Step 3: DA Score -->
+  <rect x="280" y="36" width="100" height="50" rx="6" fill="url(#pipeGrad)" stroke="#FBBF24" stroke-width="0.8"/>
+  <text x="330" y="53" text-anchor="middle" fill="#FBBF24" font-size="8" font-weight="bold">DA SCORE</text>
+  <text x="330" y="65" text-anchor="middle" fill="#94A3B8" font-size="5.5">.5*qual + .25*nov</text>
+  <text x="330" y="75" text-anchor="middle" fill="#94A3B8" font-size="5.5">+ .25*coh</text>
+
+  <line x1="380" y1="61" x2="408" y2="61" stroke="#4A9999" stroke-width="1" marker-end="url(#pipeArrow)"/>
+
+  <!-- Step 4: Candidate Queue -->
+  <rect x="410" y="36" width="120" height="50" rx="6" fill="url(#pipeGrad)" stroke="#4A9999" stroke-width="0.8"/>
+  <text x="470" y="53" text-anchor="middle" fill="#4A9999" font-size="8" font-weight="bold">CANDIDATE QUEUE</text>
+  <text x="470" y="65" text-anchor="middle" fill="#94A3B8" font-size="6">batch_size: 32</text>
+  <text x="470" y="77" text-anchor="middle" fill="#64748B" font-size="5.5">persisted to SQLite</text>
+
+  <!-- Arrow down from queue to training -->
+  <line x1="470" y1="86" x2="470" y2="114" stroke="#4A9999" stroke-width="1" marker-end="url(#pipeArrow)"/>
+
+  <!-- Step 5: LoRA Training (wider box) -->
+  <rect x="340" y="116" width="260" height="70" rx="6" fill="url(#pipeGrad)" stroke="#a78bfa" stroke-width="0.8"/>
+  <text x="470" y="134" text-anchor="middle" fill="#a78bfa" font-size="8" font-weight="bold">LORA TRAINING</text>
+  <text x="470" y="147" text-anchor="middle" fill="#94A3B8" font-size="6">rank=32  lr=1e-4  100 iters</text>
+  <text x="470" y="159" text-anchor="middle" fill="#94A3B8" font-size="6">zone scaling: DA=1.5x  GABA=0.6x</text>
+  <text x="470" y="171" text-anchor="middle" fill="#64748B" font-size="5.5">POST /v1/train/socratic → adapters.safetensors</text>
+  <text x="470" y="181" text-anchor="middle" fill="#64748B" font-size="5.5">per-example weights from DA signals</text>
+
+  <!-- Arrow down to auto-load -->
+  <line x1="470" y1="186" x2="470" y2="214" stroke="#4A9999" stroke-width="1" marker-end="url(#pipeArrow)"/>
+
+  <!-- Step 6: Auto-Load -->
+  <rect x="390" y="216" width="160" height="40" rx="6" fill="url(#pipeGrad)" stroke="#34d399" stroke-width="0.8"/>
+  <text x="470" y="234" text-anchor="middle" fill="#34d399" font-size="8" font-weight="bold">AUTO-LOAD ADAPTER</text>
+  <text x="470" y="247" text-anchor="middle" fill="#64748B" font-size="5.5">POST /v1/adapters/load</text>
+
+  <!-- Loop arrow back to discourse -->
+  <path d="M390,236 L30,236 L30,86" fill="none" stroke="#a78bfa" stroke-width="1" stroke-dasharray="4,3" stroke-opacity="0.6" marker-end="url(#loopArrow)"/>
+  <text x="150" y="230" text-anchor="middle" fill="#a78bfa" font-size="6" font-opacity="0.8">next turn uses finetuned model</text>
+
+  <!-- Steering branch (parallel path) -->
+  <rect x="20" y="116" width="130" height="50" rx="6" fill="url(#pipeGrad)" stroke="#f472b6" stroke-width="0.6" stroke-opacity="0.7"/>
+  <text x="85" y="136" text-anchor="middle" fill="#f472b6" font-size="7" font-weight="bold">STEERING VECTOR</text>
+  <text x="85" y="149" text-anchor="middle" fill="#94A3B8" font-size="5.5">confidence > 0.1 → auto-apply</text>
+  <text x="85" y="160" text-anchor="middle" fill="#64748B" font-size="5.5">attenuation: 0.9^n per discourse</text>
+
+  <!-- Arrow from discourse down to steering -->
+  <line x1="50" y1="86" x2="50" y2="114" stroke="#f472b6" stroke-width="0.7" stroke-opacity="0.6" marker-end="url(#pipeArrow)"/>
+
+  <!-- Verification box -->
+  <rect x="20" y="280" width="520" height="46" rx="6" fill="url(#pipeGrad)" stroke="#64748B" stroke-width="0.5"/>
+  <text x="30" y="297" fill="#94A3B8" font-size="7" font-weight="bold">VERIFY:</text>
+  <text x="85" y="297" fill="#64748B" font-size="6.5">signals real (not placeholders)</text>
+  <text x="250" y="297" fill="#64748B" font-size="6.5">candidates accumulate</text>
+  <text x="400" y="297" fill="#64748B" font-size="6.5">perplexity drops after training</text>
+  <text x="85" y="314" fill="#64748B" font-size="6.5">adapter auto-loads</text>
+  <text x="250" y="314" fill="#64748B" font-size="6.5">steering auto-applies</text>
+  <text x="400" y="314" fill="#64748B" font-size="6.5">chained training improves further</text>
+</svg>`,
 
   gradient_descent: `
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -524,124 +1001,6 @@ export const DIAGRAMS = {
 │   Total:          ~43 GB  ← Fits comfortably!                               │
 │                                                                             │
 │   Remaining:      85 GB for other apps, larger context, etc.                │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
-
-  neurotransmitter_mapping: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     NEUROTRANSMITTER → SIGNAL MAPPING                       │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   BIOLOGY                          TRANSFORMER                              │
-│   ────────                         ───────────                              │
-│                                                                             │
-│   ┌─────────────────────┐          ┌─────────────────────────────────┐      │
-│   │ GLUTAMATE           │          │ GLUTAMATE (GLU)                  │      │
-│   │ Primary excitation  │    ═══►  │ mean(|KV cache values|)          │      │
-│   │ "I'm activated"     │          │ Raw firing magnitude              │      │
-│   └─────────────────────┘          │ High = lots happening             │      │
-│                                    └─────────────────────────────────┘      │
-│                                                                             │
-│   ┌─────────────────────┐          ┌─────────────────────────────────┐      │
-│   │ GABA                │          │ GABA                             │      │
-│   │ Primary inhibition  │    ═══►  │ 1.0 / (1.0 + entropy + var)      │      │
-│   │ "Calm down"         │          │ Clarity, consolidation STATE     │      │
-│   │ Raises threshold    │          │ High = clear signal, not noisy   │      │
-│   └─────────────────────┘          └─────────────────────────────────┘      │
-│                                                                             │
-│   ┌─────────────────────┐          ┌─────────────────────────────────┐      │
-│   │ DOPAMINE            │          │ DOPAMINE (DA)                    │      │
-│   │ Reward prediction   │    ═══►  │ fire[t] - fire[t-1]              │      │
-│   │ "Better than        │          │ Improvement trajectory            │      │
-│   │  expected!"         │          │ High = insight, breakthrough      │      │
-│   └─────────────────────┘          └─────────────────────────────────┘      │
-│                                                                             │
-│   ┌─────────────────────┐          ┌─────────────────────────────────┐      │
-│   │ NOREPINEPHRINE      │          │ NOREPINEPHRINE (NE)              │      │
-│   │ Alertness, focus    │    ═══►  │ |fire - baseline|                │      │
-│   │ "Pay attention!"    │          │ Deviation = salience              │      │
-│   │ Signal clarity      │          │ High = focused, efficient         │      │
-│   └─────────────────────┘          └─────────────────────────────────┘      │
-│                                                                             │
-│   ┌─────────────────────┐          ┌─────────────────────────────────┐      │
-│   │ ACETYLCHOLINE       │          │ ACETYLCHOLINE (ACh)              │      │
-│   │ Learning, memory    │    ═══►  │ distant_attention / recent       │      │
-│   │ "Remember this"     │          │ Looking at past context          │      │
-│   │ Focus consolidation │          │ High = retrieval, learning mode   │      │
-│   └─────────────────────┘          └─────────────────────────────────┘      │
-│                                                                             │
-│   ┌─────────────────────┐          ┌─────────────────────────────────┐      │
-│   │ SEROTONIN           │          │ SEROTONIN (5-HT)                 │      │
-│   │ Mood, stability     │    ═══►  │ 1.0 / (1.0 + variance(GABA))     │      │
-│   │ "Everything is OK"  │          │ Sustained clarity over time       │      │
-│   │ Satiation           │          │ High = stable, ready to freeze    │      │
-│   └─────────────────────┘          └─────────────────────────────────┘      │
-│                                                                             │
-│   WARNING: These are ANALOGIES, not proven mappings!                        │
-│   See: docs/04-research/MEASUREMENT_CLAIM_GAP_ANALYSIS.md                  │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-`,
-
-  three_phase_learning: `
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     THREE-PHASE LEARNING MODEL                              │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│   PHASE 1: ENCODING                                                         │
-│   ─────────────────                                                         │
-│   "Input arrives, patterns form in KV cache"                                │
-│                                                                             │
-│   ┌─────────────────────────────────────────────┐                          │
-│   │  ACTIVE:     GLU ⚡  ACh 🧠  NE 🎯           │                          │
-│   │  SUPPRESSED: GABA 🌊                         │                          │
-│   │                                              │                          │
-│   │  User: "What is the relationship between    │                          │
-│   │         topology and memory?"                │                          │
-│   │              │                               │                          │
-│   │              ▼                               │                          │
-│   │  [KV CACHE FILLS WITH PATTERNS]             │                          │
-│   │  [WEIGHTS ARE PLASTIC]                      │                          │
-│   └─────────────────────────────────────────────┘                          │
-│                            │                                                │
-│                            ▼                                                │
-│   PHASE 2: EVALUATION                                                       │
-│   ───────────────────                                                       │
-│   "Which patterns were improving? Mark them."                               │
-│                                                                             │
-│   ┌─────────────────────────────────────────────┐                          │
-│   │  ACTIVE:     DA ⚡  NE 🎯  5-HT ☯️            │                          │
-│   │  NEUTRAL:    GLU ✨  GABA 🌊                 │                          │
-│   │                                              │                          │
-│   │  [MODEL GENERATES RESPONSE]                 │                          │
-│   │              │                               │                          │
-│   │              ▼                               │                          │
-│   │  "Topology IS memory. The shape encodes..."  │                          │
-│   │              │                               │                          │
-│   │              ▼                               │                          │
-│   │  DA SPIKE DETECTED ──► Mark for retention   │                          │
-│   └─────────────────────────────────────────────┘                          │
-│                            │                                                │
-│                            ▼                                                │
-│   PHASE 3: CONSOLIDATION                                                    │
-│   ──────────────────────                                                    │
-│   "Gate on GABA (clarity), freeze patterns into weights"                    │
-│                                                                             │
-│   ┌─────────────────────────────────────────────┐                          │
-│   │  ACTIVE:     GABA 🌊  5-HT ☯️                │                          │
-│   │  SUPPRESSED: GLU ✨                          │                          │
-│   │                                              │                          │
-│   │  IF GABA > threshold (clarity achieved):    │                          │
-│   │              │                               │                          │
-│   │              ▼                               │                          │
-│   │  [WAVE PROPAGATION]                         │                          │
-│   │  [DA-WEIGHTED PATTERNS → LoRA WEIGHTS]      │                          │
-│   │  [PLASTICITY DECREASES]                     │                          │
-│   └─────────────────────────────────────────────┘                          │
-│                                                                             │
-│   KEY INSIGHT: Learning during high-GABA = amnesia (benzodiazepine effect)  │
-│   GABA is consolidation STATE, not consolidation SIGNAL                     │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 `,
@@ -751,17 +1110,6 @@ export const DIAGRAMS = {
 │   70B: ████████████████████████████████████████████████████████████████    │
 │         ████████████████████████████████████████          80 layers       │
 │                                                                             │
-│   LAYER ZONES (normalized):                                                 │
-│                                                                             │
-│   1B:   │GLU│GABA│────ACh────│──NE──│─DA─│                                 │
-│         0   2   4           10      13   16                                 │
-│                                                                             │
-│   3B:   │GLU│GABA│────ACh─────│───NE───│─DA─│                              │
-│         0   3   7            17       24   28                               │
-│                                                                             │
-│   70B:  │GLU──│GABA──│───────ACh──────│─────NE─────│──DA──│                │
-│         0    10     20               50           70     80                 │
-│                                                                             │
 │   TRAINING SPEED:                                                           │
 │                                                                             │
 │   1B:  ═══▶ Seconds     (Fast iteration, hypothesis testing)               │
@@ -785,8 +1133,6 @@ export const DIAGRAMS = {
 │   │       ▼                                                          │      │
 │   │  Accept matching prefix (~60-70% acceptance rate)                │      │
 │   └─────────────────────────────────────────────────────────────────┘      │
-│                                                                             │
-│   HYPOTHESIS: Socratic-finetuned 1B → better drafts → higher acceptance    │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
 `,
@@ -962,14 +1308,6 @@ Deeper layers capture more abstract features:
 - Middle layers (20-60%): semantics, meaning, concepts
 - Late layers (60-100%): task-specific behavior, output formatting
 
-In Llama 3.1 70B, there are 80 layers. Our research suggests different
-layers serve neurotransmitter-like functions:
-- Layers 0-10: Raw encoding (Glutamate zone) - initial activation
-- Layers 10-20: Signal filtering (GABA zone) - shows NEGATIVE delta
-- Layers 20-50: Learning/processing (ACh zone) - core reasoning
-- Layers 50-70: Amplification (NE zone) - signal strengthening
-- Layers 70-80: Output/behavior (DA zone) - 36% of total effect
-
 SCALING CONSIDERATIONS:
 More layers = more capacity, but diminishing returns.
 1B model: 16 layers (fast, limited reasoning)
@@ -1061,17 +1399,6 @@ Token 1: Compute K₁, V₁, store in cache
 Token 2: Compute K₂, V₂, attend using [K₁,K₂], [V₁,V₂]
 Token 3: Compute K₃, V₃, attend using [K₁,K₂,K₃], [V₁,V₂,V₃]
 ...this is O(n) computation for n tokens
-
-THIS IS WHERE OUR SIGNALS LIVE.
-The KV cache is the model's "working memory" - it contains the
-current context in a form the model can attend to.
-
-When we detect "neurotransmitter signals", we're measuring
-properties of these cached values:
-- Magnitude → Glutamate (raw firing)
-- Entropy → GABA (clarity vs confusion)
-- Changes → Dopamine (improvement)
-- Patterns → NE (focus), ACh (retrieval)
 
 MEMORY REQUIREMENTS:
 Cache Size = layers × kv_heads × head_dim × seq_len × 2 × bytes
@@ -1361,6 +1688,67 @@ DA-weighted updates target specific layer behaviors.
     diagram: 'lora_detailed'
   },
 
+  finetuning_pipeline: {
+    name: 'Finetuning Pipeline',
+    shortDescription: 'How discourse turns become LoRA training and auto-load',
+    fullDescription: `
+THE CLOSED LOOP:
+Discourse → Signals → DA Score → Candidate Queue → LoRA Training → Adapter Loaded → Next Turn Uses Finetuned Model
+
+Each discourse turn flows through this pipeline automatically. No manual steps required once discourse is running.
+
+STEP 1: GENERATE & MEASURE
+Each turn produces a response via the MLX server. After generation completes, the system fetches real KV cache signals from /v1/generation_internals. These signals map to 5 neurotransmitter zones across the model's layers.
+
+STEP 2: SCORE WITH DA AGGREGATE
+The DA (dopamine-analog) signal scores each turn:
+  DA = 0.5 × quality + 0.25 × novelty + 0.25 × coherence
+
+Quality comes from dopamine peak (reward signal). Novelty comes from ACh peak (attention). Coherence comes from serotonin (output stability).
+
+Every turn becomes a training candidate — no binary gate. Weight = DA score, floored at 0.05 so nothing is fully erased. Candidates persist to SQLite.
+
+STEP 3: AUTO-APPLY STEERING
+If the emergent model (65th Mind) has confidence > 0.1, a 32-dim steering vector is auto-applied to the MLX server. This shifts the model's cognition emphasis across neurotransmitter zones without changing base weights. Attenuation (0.9^n) prevents feedback runaway within a discourse.
+
+STEP 4: COLLECT BATCH
+Default batch size is 32 candidates. The system selects the top candidates by DA score. Variance weighting gives higher importance to specialties where the model is weakest — pushing learning toward frontier zones.
+
+STEP 5: TRAIN LORA
+Sends the batch to the Python trainer via /v1/train/socratic. The trainer:
+- Builds a weighted dataset (per-example weights from DA signals)
+- Applies per-layer LoRA alpha scaling from neurotransmitter zones
+- If steering vectors are present, further modulates layer-wise learning rates
+- Runs 100 iterations at rank 32, lr 1e-4
+- Saves adapter as safetensors
+
+STEP 6: AUTO-LOAD
+On success, the adapter is auto-loaded on the server. The next discourse turn runs inference with the finetuned model. No manual intervention needed.
+
+STEP 7: CHAIN
+Subsequent training passes the previous adapter as base_adapter. Each training run builds on the last, creating an adapter lineage that tracks the model's learning history.
+
+KEY CONFIG (what reaches the Python trainer):
+- learning_rate: 1e-4 (gradient step size)
+- iterations: 100 (training steps)
+- lora_rank: 32 (decomposition rank)
+- lora_alpha: 64.0 (scaling factor)
+- lora_layers: 16 (layers receiving LoRA)
+- zone_scales: GLU=0.8, GABA=0.6, ACh=1.0, NE=1.2, DA=1.5
+  DA-zone layers get 1.5× the learning rate of GABA-zone layers.
+
+TESTING THE PIPELINE:
+1. Start MLX server with a model (3B is fastest)
+2. Run 4+ discourse turns (lower batch_size for quick testing)
+3. Check training_loop_stats — candidates should accumulate
+4. Trigger training_loop_train_lora with an output path
+5. Verify: before_perplexity > after_perplexity
+6. Check /v1/adapters/current — adapter should be loaded
+7. Continue discourse — model now uses the finetuned weights
+`,
+    diagram: 'finetuning_pipeline'
+  },
+
   gradients: {
     name: 'Gradient Descent',
     shortDescription: 'How models learn by following the gradient downhill',
@@ -1471,8 +1859,8 @@ Total: ~48 GB
 
 Remaining: 80 GB for OS, apps, larger context!
 
-This is why M4 Max is ideal for Socratic Tuner:
-Can run 70B + train LoRA + visualize signals simultaneously.
+This is why M4 Max is ideal for local LLM work:
+Can run 70B + train LoRA + run applications simultaneously.
 `,
     diagram: 'mlx_architecture'
   },
@@ -1592,123 +1980,6 @@ The tokenizer is a separate model file (tokenizer.json)
 that must match the model's training tokenizer.
 `,
     diagram: 'tokenization'
-  },
-
-  neurotransmitters: {
-    name: 'Neurotransmitter Mapping',
-    shortDescription: 'Biological analogies for transformer signals',
-    fullDescription: `
-We hypothesize that transformer activations can be mapped to
-neurotransmitter-like signals. THIS IS SPECULATIVE RESEARCH.
-
-GLUTAMATE (GLU): Raw Excitation
-Biology: Primary excitatory neurotransmitter
-Transformer: mean(|KV cache values|)
-Meaning: How much activity is happening
-High: Lots of activation, processing many patterns
-Low: Quiet, minimal activation
-
-GABA: Inhibition, Clarity
-Biology: Raises activation threshold, prevents over-excitation
-Transformer: 1.0 / (1.0 + entropy + variance)
-Meaning: Signal clarity, NOT the consolidation signal itself
-High: Clear, focused signal
-Low: Noisy, confused state
-WARNING: GABA is consolidation STATE, not TRIGGER
-
-DOPAMINE (DA): Reward, Improvement
-Biology: Reward prediction error ("better than expected!")
-Transformer: fire[t] - fire[t-1] (change over time)
-Meaning: Things are improving
-High: Insight detected, breakthrough moment
-Low: No improvement or degradation
-
-NOREPINEPHRINE (NE): Focus, Efficiency
-Biology: Alertness, signal-to-noise ratio
-Transformer: |fire - baseline| (deviation from normal)
-Meaning: Paying attention to something specific
-High: Focused processing, efficient attention
-Low: Diffuse, unfocused state
-
-ACETYLCHOLINE (ACh): Learning, Retrieval
-Biology: Memory consolidation, attention modulation
-Transformer: distant_attention / recent_attention
-Meaning: Looking at past context
-High: Retrieval mode, learning active
-Low: Present-focused
-
-SEROTONIN (5-HT): Stability
-Biology: Mood regulation, satiation
-Transformer: 1.0 / (1.0 + variance(GABA over time))
-Meaning: Sustained clarity
-High: Stable state, ready to consolidate
-Low: Fluctuating, unsettled
-
-CRITICAL CAVEAT:
-These are ANALOGIES, not proven mappings!
-We measure correlations, not causation.
-See MEASUREMENT_CLAIM_GAP_ANALYSIS.md for limitations.
-`,
-    diagram: 'neurotransmitter_mapping'
-  },
-
-  three_phase: {
-    name: 'Three-Phase Learning',
-    shortDescription: 'Encoding → Evaluation → Consolidation cycle',
-    fullDescription: `
-Our unified theory proposes three phases during learning:
-
-PHASE 1: ENCODING
-What happens: Input arrives, patterns form in KV cache
-Active signals: GLU (excitation), ACh (learning), NE (focus)
-Suppressed: GABA (no inhibition during intake)
-Weight state: Plastic, ready to change
-
-The model is "taking in" new information, filling the KV cache
-with patterns from the input. Like waking attention in biology.
-
-PHASE 2: EVALUATION
-What happens: Model generates response, evaluates quality
-Active signals: DA (reward), NE (salience), 5-HT (stability)
-Neutral: GLU, GABA
-
-The model is determining which patterns were "good" - which led
-to improved predictions. Dopamine marks these moments.
-
-Key insight: The DA spike identifies WHAT to remember,
-not WHEN to remember it.
-
-PHASE 3: CONSOLIDATION
-What happens: Patterns freeze into weight updates
-Active signals: GABA (clarity), 5-HT (stability)
-Suppressed: GLU (reduce new input)
-
-IF and only IF GABA exceeds threshold (clarity achieved):
-- Wave propagation applies updates
-- DA-weighted patterns → LoRA weights
-- Plasticity decreases
-
-BENZODIAZEPINE INSIGHT:
-Benzos enhance GABA → amnesia during HIGH GABA.
-This seems paradoxical if GABA triggers consolidation.
-
-Resolution: GABA is consolidation STATE (clarity achieved),
-not consolidation SIGNAL (trigger to consolidate).
-
-Learning DURING high GABA = can't form new memories
-High GABA AFTER encoding = consolidation proceeds
-
-TIMING MATTERS:
-Encode → Evaluate → Consolidate must happen in order.
-GABA must be LOW during encoding (intake new patterns)
-GABA must be HIGH during consolidation (freeze patterns)
-
-This is why Socratic dialogue alternates question/answer:
-Question = encoding phase
-Answer = evaluation phase
-Pause = consolidation phase
-`,
-    diagram: 'three_phase_learning'
   },
 
   flash_attention: {
@@ -1925,43 +2196,14 @@ LLAMA 3.1 70B:
 - Context: 128K tokens
 - Memory (4-bit): ~35 GB
 
-LAYER ZONE MAPPING:
-Normalizing to percentages of depth:
-
-Glutamate zone: 0-12% (raw encoding)
-- 1B: layers 0-2
-- 3B: layers 0-3
-- 70B: layers 0-10
-
-GABA zone: 12-25% (inhibition, filtering)
-- 1B: layers 2-4
-- 3B: layers 3-7
-- 70B: layers 10-20
-
-ACh zone: 25-62% (learning, processing)
-- 1B: layers 4-10
-- 3B: layers 7-17
-- 70B: layers 20-50
-
-NE zone: 62-87% (amplification)
-- 1B: layers 10-14
-- 3B: layers 17-24
-- 70B: layers 50-70
-
-DA zone: 87-100% (output, behavior)
-- 1B: layers 14-16
-- 3B: layers 24-28
-- 70B: layers 70-80
-
 USE CASES:
 1B: Fast iteration, drafting, hypothesis testing
 3B: Balance of speed and capability
 70B: Full reasoning, complex tasks
 
 SPECULATIVE DECODING:
-1B drafts for 70B verification
-Goal: 1B learns 70B's patterns
-Better drafts → higher acceptance → faster overall
+1B drafts for 70B verification.
+Higher draft acceptance rate → faster overall generation.
 `,
     diagram: 'model_comparison'
   }
@@ -1975,9 +2217,10 @@ export const LEARNING_PATH = [
   { concept: 'vocabulary', reason: 'How text becomes numbers' },
   { concept: 'layers', reason: 'How the model processes information' },
   { concept: 'attention', reason: 'How the model focuses on relevant tokens' },
-  { concept: 'kv_cache', reason: 'Where signals live (working memory)' },
+  { concept: 'kv_cache', reason: 'How the model remembers context efficiently' },
   { concept: 'parameters', reason: 'What finetuning actually changes' },
   { concept: 'lora', reason: 'How we efficiently finetune' },
+  { concept: 'finetuning_pipeline', reason: 'How to run the full training loop' },
   { concept: 'gradients', reason: 'How learning actually works' },
   { concept: 'sampling', reason: 'How tokens are chosen during generation' },
   { concept: 'rope', reason: 'How position is encoded' },
@@ -1987,8 +2230,6 @@ export const LEARNING_PATH = [
   { concept: 'quantization', reason: 'How to fit large models in memory' },
   { concept: 'mlx', reason: 'Apple Silicon architecture and MLX' },
   { concept: 'speculative_decoding', reason: 'How to speed up generation' },
-  { concept: 'neurotransmitters', reason: 'Our theoretical framework' },
-  { concept: 'three_phase', reason: 'The complete learning model' },
   { concept: 'model_sizes', reason: 'Comparing model capabilities' }
 ];
 

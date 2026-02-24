@@ -1,7 +1,7 @@
 /**
  * Mind-Matrix Router
  *
- * The Assembler routing function that selects which minds to activate
+ * The routing function that selects which minds to activate
  * for a given query based on relevance, interaction effects, and diversity.
  */
 

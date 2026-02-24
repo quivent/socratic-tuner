@@ -12,7 +12,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 
 pub const EIGEN_SERVER_PORT: u16 = 8000;
-pub const SOCRATIC_SERVER_PORT: u16 = 8081;
+pub const SOCRATIC_SERVER_PORT: u16 = 8741;
 pub const MLX_SERVER_HOST: &str = "127.0.0.1";
 
 /// Backend type for MLX inference
@@ -148,6 +148,7 @@ pub struct MLXManager {
     http_client: reqwest::blocking::Client,
     current_model: Arc<Mutex<Option<String>>>,
     current_backend: Arc<Mutex<MLXBackend>>,
+    current_adapter: Arc<Mutex<Option<String>>>,
     speculative_settings: Arc<Mutex<SpeculativeSettings>>,
     adapter_weights: AdapterWeights,
     speculative_config: Arc<Mutex<crate::speculative::SpeculativeConfig>>,
@@ -164,6 +165,7 @@ impl MLXManager {
                 .expect("Failed to create HTTP client"),
             current_model: Arc::new(Mutex::new(None)),
             current_backend: Arc::new(Mutex::new(MLXBackend::default())),
+            current_adapter: Arc::new(Mutex::new(None)),
             speculative_settings: Arc::new(Mutex::new(SpeculativeSettings::default())),
             adapter_weights: Arc::new(Mutex::new(None)),
             speculative_config: Arc::new(Mutex::new(
@@ -182,6 +184,20 @@ impl MLXManager {
         if let Ok(mut guard) = self.current_backend.lock() {
             *guard = backend;
         }
+    }
+
+    pub fn current_adapter(&self) -> Option<String> {
+        self.current_adapter.lock().ok().and_then(|g| g.clone())
+    }
+
+    pub fn set_current_adapter(&self, path: Option<String>) {
+        if let Ok(mut guard) = self.current_adapter.lock() {
+            *guard = path;
+        }
+    }
+
+    pub fn current_adapter_arc(&self) -> Arc<Mutex<Option<String>>> {
+        self.current_adapter.clone()
     }
 
     pub fn get_speculative_settings(&self) -> SpeculativeSettings {
@@ -727,15 +743,8 @@ pub struct KVCacheData {
     pub attention: Option<Vec<Vec<Vec<Vec<f32>>>>>,
 }
 
-/// Pre-computed zone signals from Socratic server
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ZoneSummary {
-    pub glu: f64,  // Glutamate (encoding)
-    pub gaba: f64, // GABA (consolidation delta)
-    pub ach: f64,  // Acetylcholine (attention)
-    pub ne: f64,   // Norepinephrine (amplification)
-    pub da: f64,   // Dopamine (improvement delta)
-}
+// ZoneSummary now lives in eigen-pipeline crate
+pub use eigen_pipeline::ZoneSummary;
 
 /// Per-token internal state from Socratic server
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -773,204 +782,11 @@ impl Drop for MLXManager {
     }
 }
 
-/// Socratic training request structure
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SocraticTrainingRequest {
-    pub turns: Vec<TrainingTurn>,
-    pub base_adapter: Option<String>,
-    pub output_path: String,
-    pub config: TrainingConfig,
-}
-
-/// Individual training turn with signals and weight
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TrainingTurn {
-    pub prompt: String,
-    pub response: String,
-    pub signals: SignalsJson,
-    pub weight: f64,
-}
-
-/// Signals in JSON format for API
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SignalsJson {
-    pub dopamine_peak: f64,
-    pub gaba_mean: f64,
-    pub ne_mean: f64,
-    pub total_delta: f64,
-}
-
-/// Training configuration
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TrainingConfig {
-    pub learning_rate: f64,
-    pub iterations: i32,
-    pub lora_rank: i32,
-}
-
-impl Default for TrainingConfig {
-    fn default() -> Self {
-        Self {
-            learning_rate: 1e-4,  // Jeff's safe default
-            iterations: 100,
-            lora_rank: 32,        // Jeff uses rank=32
-        }
-    }
-}
-
-/// Neurotransmitter zone for layer-aware scaling (80 layers for 70B model)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum NTZone {
-    GLU,   // Glutamate - layers 0-9 (input processing)
-    GABA,  // GABA - layers 10-19 (inhibition/gating)
-    ACh,   // Acetylcholine - layers 20-49 (attention/context)
-    NE,    // Norepinephrine - layers 50-69 (arousal/novelty)
-    DA,    // Dopamine - layers 70-79 (reward/learning)
-}
-
-impl NTZone {
-    /// Get zone for a layer index (80 layers for 70B model)
-    pub fn from_layer(layer_idx: usize) -> Self {
-        match layer_idx {
-            0..=9 => NTZone::GLU,
-            10..=19 => NTZone::GABA,
-            20..=49 => NTZone::ACh,
-            50..=69 => NTZone::NE,
-            _ => NTZone::DA,
-        }
-    }
-
-    /// Get the layer range for this zone
-    pub fn layer_range(&self) -> std::ops::Range<usize> {
-        match self {
-            NTZone::GLU => 0..10,
-            NTZone::GABA => 10..20,
-            NTZone::ACh => 20..50,
-            NTZone::NE => 50..70,
-            NTZone::DA => 70..80,
-        }
-    }
-}
-
-/// Configuration for KV cache to LoRA projection
-/// Based on Jeff Dean's experiments - includes safety parameters to prevent model corruption
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ProjectionConfig {
-    // LoRA parameters
-    pub rank: i32,        // Target LoRA rank (default: 32)
-    pub alpha: f64,       // LoRA scaling factor (default: 64.0)
-
-    // Safety parameters - CRITICAL for preventing corruption
-    pub learning_rate: f64,      // Very conservative (default: 1e-4)
-    pub normalize_updates: bool, // Normalize updates by layer (default: true)
-    pub clip_updates: f64,       // Max update magnitude per element (default: 0.1)
-
-    // Filtering thresholds
-    pub min_delta_norm: f64,           // Minimum delta to process (default: 1e-6)
-    pub min_singular_value_ratio: f64, // Filter weak singular values (default: 0.01)
-    pub momentum: f64,                 // For accumulated updates (default: 0.9)
-
-    // Ebbinghaus decay (recency weighting) - recent tokens contribute more
-    // Higher stability = slower decay, longer memory
-    // Half-life ≈ 0.693 * decay_stability (~350 tokens at 500)
-    pub use_ebbinghaus_decay: bool,
-    pub decay_stability: f64,    // S parameter in R = e^(-t/S) (default: 500)
-
-    // LTP weight decay - existing weights fade unless reinforced
-    // 1.0 = no decay, 0.9 = 10% decay per update
-    pub weight_decay: f64,       // Decay factor for existing LoRA weights (default: 0.9)
-
-    // SVD update scale - CRITICAL: 3.0 is optimal, 4.0 causes coherence collapse
-    pub svd_scale: f64,          // Scale for SVD updates (default: 3.0)
-
-    // Zone-aware scaling (different zones get different scaling)
-    pub use_zone_scaling: bool,
-    pub zone_scale_glu: f64,   // Early layers: conservative (0.8)
-    pub zone_scale_gaba: f64,  // Inhibitory: more conservative (0.6)
-    pub zone_scale_ach: f64,   // Attention: normal (1.0)
-    pub zone_scale_ne: f64,    // Arousal: slightly enhanced (1.2)
-    pub zone_scale_da: f64,    // Reward/learning: enhanced (1.5)
-}
-
-impl Default for ProjectionConfig {
-    fn default() -> Self {
-        Self {
-            // LoRA parameters (from Jeff's experiments)
-            rank: 32,
-            alpha: 64.0,
-
-            // Safety parameters - these PREVENT corruption
-            learning_rate: 1e-4,
-            normalize_updates: true,
-            clip_updates: 0.1,  // CRITICAL: clips updates to ±0.1
-
-            // Filtering thresholds
-            min_delta_norm: 1e-6,
-            min_singular_value_ratio: 0.01,
-            momentum: 0.9,
-
-            // Ebbinghaus decay (from presence_experiment.py)
-            // Addresses primacy bias - recent tokens contribute more
-            use_ebbinghaus_decay: true,
-            decay_stability: 500.0,  // ~350 token half-life (~1 turn)
-
-            // LTP weight decay (from presence_experiment.py)
-            // Old learning fades unless reinforced
-            weight_decay: 0.9,  // 10% decay per update
-
-            // SVD scale - CRITICAL: 3.0 is optimal
-            // Scale 4.0 causes coherence collapse (20% coherent)
-            svd_scale: 3.0,
-
-            // Zone-aware scaling (Jeff's zone_scales)
-            use_zone_scaling: true,
-            zone_scale_glu: 0.8,   // Conservative for early layers
-            zone_scale_gaba: 0.6,  // Very conservative for inhibitory
-            zone_scale_ach: 1.0,   // Normal for attention
-            zone_scale_ne: 1.2,    // Enhanced for arousal
-            zone_scale_da: 1.5,    // Most enhanced for learning/reward
-        }
-    }
-}
-
-impl ProjectionConfig {
-    /// Get the scale factor for a given layer
-    pub fn get_layer_scale(&self, layer_idx: usize) -> f64 {
-        if !self.use_zone_scaling {
-            return 1.0;
-        }
-
-        let zone = NTZone::from_layer(layer_idx);
-        match zone {
-            NTZone::GLU => self.zone_scale_glu,
-            NTZone::GABA => self.zone_scale_gaba,
-            NTZone::ACh => self.zone_scale_ach,
-            NTZone::NE => self.zone_scale_ne,
-            NTZone::DA => self.zone_scale_da,
-        }
-    }
-
-    /// Apply safety constraints to a delta value
-    pub fn apply_safety(&self, delta: f64, layer_idx: usize) -> f64 {
-        let zone_scale = self.get_layer_scale(layer_idx);
-        let scaled = delta * self.learning_rate * zone_scale;
-
-        // Clip to safe range
-        scaled.clamp(-self.clip_updates, self.clip_updates)
-    }
-}
-
-/// Training result from MLX server
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TrainingResult {
-    pub success: bool,
-    pub adapter_path: String,
-    pub before_perplexity: f64,
-    pub after_perplexity: f64,
-    pub improvement: f64,
-    pub turns_used: usize,
-}
+// Training types from eigen-pipeline crate
+pub use eigen_pipeline::{
+    SocraticTrainingRequest, TrainingTurn, TrainingConfig, SignalsJson,
+    ZoneScalesConfig, ProjectionConfig, NTZone, TrainingResult,
+};
 
 /// Steering vector extraction turn
 #[derive(Debug, Clone, Serialize, Deserialize)]

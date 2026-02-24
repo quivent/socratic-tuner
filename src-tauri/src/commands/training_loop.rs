@@ -1,9 +1,9 @@
 //! Training Loop Commands
 //!
 //! Tauri commands for the closed-loop training system that connects
-//! KV cache signals → TensorModel → training data collection → LoRA training.
+//! KV cache signals → NeurotransmitterModel → training data collection → LoRA training.
 //!
-//! The TensorModel provides:
+//! The NeurotransmitterModel provides:
 //! - Fixed-size tensor architecture for GPU-friendly operations
 //! - Concepts and dimensions that emerge from feedback
 //! - Steering vectors for LoRA generation
@@ -23,7 +23,7 @@ macro_rules! training_loop_setter {
         pub fn $fn_name(state: State<TrainingLoopState>, $param: $ty) -> Result<(), String> {
             let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
             loop_.$method($param);
-            eprintln!("[Training Loop] {}: {}", $label, $param);
+            info!("[Training Loop] {}: {}", $label, $param);
             Ok(())
         }
     };
@@ -152,6 +152,31 @@ pub async fn training_loop_train_lora(
     // Execute training (async, outside lock)
     let result: crate::mlx::TrainingResult = crate::mlx::socratic_post("/v1/train/socratic", &training_request, 300, "Training request").await?;
 
+    // Auto-load the trained adapter for next-turn inference (fire-and-forget)
+    if result.success {
+        let adapter_path = result.adapter_path.clone();
+        let adapter_tracker = {
+            let mlx = app_state.mlx.lock().map_err(|e| e.to_string())?;
+            mlx.current_adapter_arc()
+        };
+        tokio::spawn(async move {
+            match crate::mlx::socratic_post::<_, serde_json::Value>(
+                "/v1/adapters/load",
+                &serde_json::json!({ "adapter_path": &adapter_path }),
+                30,
+                "Auto-load adapter",
+            ).await {
+                Ok(_) => {
+                    info!("[Training] Auto-loaded adapter: {}", adapter_path);
+                    if let Ok(mut guard) = adapter_tracker.lock() {
+                        *guard = Some(adapter_path);
+                    }
+                }
+                Err(e) => log::warn!("[Training] Auto-load adapter failed (non-fatal): {}", e),
+            }
+        });
+    }
+
     // Record to calibrated learning benchmark
     // DA signal (0-1) → predicted improvement
     // Perplexity improvement → actual improvement
@@ -172,13 +197,13 @@ pub async fn training_loop_train_lora(
         learning.record(predicted_improvement, result.improvement, &context);
 
         let summary = learning.summary();
-        eprintln!(
+        info!(
             "[Calibrated Benchmark] Recorded learning: predicted={:.3} actual={:.3} (samples={}, usable={})",
             predicted_improvement, result.improvement, summary.total_samples, summary.is_usable
         );
     }
 
-    eprintln!(
+    info!(
         "[Training Loop] LoRA training complete: {} turns, improvement: {:.2}%",
         result.turns_used,
         result.improvement * 100.0
@@ -254,13 +279,13 @@ pub async fn training_loop_apply_steering(
         });
     }
 
-    // Save steering to temp file
-    let steering_path = "/tmp/emergent_steering.json";
+    // Save steering to temp file (PID-scoped to avoid races with auto-apply)
+    let steering_path = format!("/tmp/emergent_steering_{}.json", std::process::id());
     let steering_json = serde_json::json!({
         "values": steering.values.to_vec(),
         "confidence": steering.confidence,
     });
-    std::fs::write(steering_path, serde_json::to_string_pretty(&steering_json).unwrap())
+    std::fs::write(&steering_path, serde_json::to_string_pretty(&steering_json).unwrap())
         .map_err(|e| format!("Failed to save steering: {}", e))?;
 
     // Apply to MLX server
@@ -358,7 +383,7 @@ pub fn training_loop_set_projection_config(
 ) -> Result<(), String> {
     let mut loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
     loop_.set_projection_config(config);
-    eprintln!("[Training Loop] Updated projection config: rank={}, lr={}, clip={}",
+    info!("[Training Loop] Updated projection config: rank={}, lr={}, clip={}",
         loop_.projection_config().rank,
         loop_.projection_config().learning_rate,
         loop_.projection_config().clip_updates
@@ -373,7 +398,7 @@ training_loop_setter!(training_loop_set_zone_scaling, use_zones: bool, set_use_z
 training_loop_setter!(training_loop_set_lora_rank, rank: i32, set_lora_rank, "LoRA rank");
 training_loop_setter!(training_loop_set_variance_factor, factor: f64, set_variance_factor, "Variance factor");
 
-// Training Metrics Commands (new for TensorModel integration)
+// Training Metrics Commands (new for NeurotransmitterModel integration)
 
 /// Get comprehensive training metrics
 #[tauri::command]
@@ -387,7 +412,7 @@ pub fn training_loop_metrics(
     Ok(loop_.compute_metrics(&model))
 }
 
-/// Save the emergent TensorModel to disk
+/// Save the emergent NeurotransmitterModel to disk
 #[tauri::command]
 pub fn training_loop_save_model(
     emergent_state: State<crate::commands::emergent::EmergentState>,
@@ -397,7 +422,7 @@ pub fn training_loop_save_model(
 
     let stats = model.stats();
     info!(
-        "[Training Loop] Saved TensorModel: {} concepts, {} dimensions, {} turns",
+        "[Training Loop] Saved NeurotransmitterModel: {} concepts, {} dimensions, {} turns",
         stats.concept_count, stats.dimension_count, stats.turn_count
     );
     Ok(())

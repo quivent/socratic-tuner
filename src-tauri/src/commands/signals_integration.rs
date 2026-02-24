@@ -53,7 +53,7 @@ pub async fn send_prompt_real(
                 dopamine: normalize_signal(zone.da.max(0.0), 0.0, 1.0),
                 ne: normalize_signal(zone.ne, 0.0, 5.0),
                 ach: zone.ach,
-                serotonin: 1.0 / (1.0 + zone.gaba.abs()),
+                serotonin: 1.0 / (1.0 + zone.gaba.powi(2)),
                 entropy: t.entropy,
                 perplexity: t.perplexity,
                 attention_sparsity: 0.0, // TODO: extract from zone_stats
@@ -68,7 +68,7 @@ pub async fn send_prompt_real(
                 dopamine: normalize_signal(zone.da.max(0.0), 0.0, 1.0),
                 ne: normalize_signal(zone.ne, 0.0, 5.0),
                 ach: zone.ach,
-                serotonin: 1.0 / (1.0 + zone.gaba.abs()),
+                serotonin: 1.0 / (1.0 + zone.gaba.powi(2)),
                 entropy: 0.0,
                 perplexity: 0.0,
                 attention_sparsity: 0.0,
@@ -81,7 +81,7 @@ pub async fn send_prompt_real(
             ne_mean: zone.ne,
             ach_peak: zone.ach,
             glutamate_mean: zone.glu / 10.0,
-            serotonin_score: 1.0 / (1.0 + zone.gaba.abs()),
+            serotonin_score: 1.0 / (1.0 + zone.gaba.powi(2)),
             consolidation_weight: if zone.gaba < 0.0 { 1.0 } else { 0.5 },
         };
 
@@ -141,7 +141,7 @@ pub async fn send_prompt_real(
             ne_mean: zone.ne,
             ach_peak: zone.ach,
             glutamate_mean: zone.glu / 10.0,  // Normalize (sum of 10 layers)
-            serotonin_score: 1.0 / (1.0 + zone.gaba.abs()),  // Stability
+            serotonin_score: 1.0 / (1.0 + zone.gaba.powi(2)),  // Stability
             consolidation_weight: if zone.gaba < 0.0 { 1.0 } else { 0.5 },  // GABA gate
         };
 
@@ -198,7 +198,7 @@ pub async fn send_prompt_real(
             ach_peak: ach_scores.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
             glutamate_mean: glutamate_scores.iter().sum::<f64>() / glutamate_scores.len() as f64,
             serotonin_score: 1.0 / (1.0 + gaba_variance),
-            consolidation_weight: 0.0,
+            consolidation_weight: if gaba_variance > 0.1 { 0.3 } else { 0.7 },
         };
 
         (token_signals, aggregated, layer_dist)
@@ -240,6 +240,27 @@ pub async fn send_prompt_real(
     let deltas = crate::signal_tracker::SignalDeltas::zero();
     let trajectory_score = 0.0;
 
+    // Compute DA aggregate from actual signals (same formula as torch_tuner)
+    let quality = aggregated.dopamine_peak;
+    let coherence = aggregated.ach_peak;
+    // Compute novelty from token entropy variation (coefficient of variation)
+    let novelty = {
+        let entropies: Vec<f64> = token_signals.iter().map(|t| t.entropy).collect();
+        if entropies.is_empty() {
+            0.0
+        } else {
+            let n = entropies.len() as f64;
+            let mean = entropies.iter().sum::<f64>() / n;
+            if mean < 1e-10 {
+                0.0
+            } else {
+                let variance = entropies.iter().map(|e| (e - mean).powi(2)).sum::<f64>() / n;
+                (variance.sqrt() / mean).clamp(0.0, 1.0)
+            }
+        }
+    };
+    let da_aggregate = (0.5 * quality + 0.25 * novelty + 0.25 * coherence).clamp(0.0, 1.0) as f32;
+
     let delta = layer_dist.total_delta;
     Ok(GenerationResponse {
         turn_idx,
@@ -250,11 +271,10 @@ pub async fn send_prompt_real(
         token_signals,
         deltas,
         trajectory_score,
-        // Default emergent data for real signal path (TensorModel not integrated here)
         emergent: EmergentTurnData {
-            da_aggregate: 0.5,
-            qualifies_for_training: false,
-            confidence: 0.0,
+            da_aggregate,
+            qualifies_for_training: da_aggregate >= 0.6,
+            confidence: da_aggregate,
             active_concepts: 0,
             active_dimensions: 0,
         },
@@ -291,7 +311,7 @@ async fn send_prompt_mock_impl(
         ach_peak: ach_scores.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
         glutamate_mean: glutamate_scores.iter().sum::<f64>() / glutamate_scores.len() as f64,
         serotonin_score: 1.0 / (1.0 + gaba_variance),
-        consolidation_weight: 0.0,
+        consolidation_weight: if gaba_variance > 0.1 { 0.3 } else { 0.7 },
     };
 
     let mock_responses = [
@@ -337,6 +357,26 @@ async fn send_prompt_mock_impl(
     let deltas = crate::signal_tracker::SignalDeltas::zero();
     let trajectory_score = 0.0;
 
+    // Compute DA aggregate from actual mock signals
+    let quality = aggregated.dopamine_peak;
+    let coherence = aggregated.ach_peak;
+    let novelty = {
+        let entropies: Vec<f64> = token_signals.iter().map(|t| t.entropy).collect();
+        if entropies.is_empty() {
+            0.0
+        } else {
+            let n = entropies.len() as f64;
+            let mean = entropies.iter().sum::<f64>() / n;
+            if mean < 1e-10 {
+                0.0
+            } else {
+                let variance = entropies.iter().map(|e| (e - mean).powi(2)).sum::<f64>() / n;
+                (variance.sqrt() / mean).clamp(0.0, 1.0)
+            }
+        }
+    };
+    let da_aggregate = (0.5 * quality + 0.25 * novelty + 0.25 * coherence).clamp(0.0, 1.0) as f32;
+
     Ok(GenerationResponse {
         turn_idx,
         response: response_text,
@@ -346,11 +386,10 @@ async fn send_prompt_mock_impl(
         token_signals,
         deltas,
         trajectory_score,
-        // Default emergent data for mock path (TensorModel not integrated here)
         emergent: EmergentTurnData {
-            da_aggregate: 0.5,
-            qualifies_for_training: false,
-            confidence: 0.0,
+            da_aggregate,
+            qualifies_for_training: da_aggregate >= 0.6,
+            confidence: da_aggregate,
             active_concepts: 0,
             active_dimensions: 0,
         },

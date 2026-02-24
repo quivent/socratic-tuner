@@ -17,6 +17,7 @@
   import { activeExperiment } from '../lib/stores.js';
   import { getExperimentDefinitions, listExperiments, createExperiment, updateExperiment } from '../lib/api.js';
   import { NEUROTRANSMITTERS, LEARNING_PHASES, V8_ZONES } from '../lib/neurotransmitters.js';
+  import { getTaskStatusColor } from '../lib/statusColors.js';
   import ActivationVisualizer from './ActivationVisualizer.svelte';
 
   let experimentDefinitions = [];
@@ -85,14 +86,7 @@
     }
   }
 
-  function getStatusColor(status) {
-    switch (status) {
-      case 'completed': return '#4a9';
-      case 'running': return '#fa0';
-      case 'failed': return '#f44';
-      default: return '#888';
-    }
-  }
+  // getTaskStatusColor imported from lib/statusColors.js
 </script>
 
 <div class="experiment-panel">
@@ -168,7 +162,7 @@
           <div class="history-item">
             <div class="item-header">
               <span class="exp-type">{exp.experiment_type}</span>
-              <span class="status" style="color: {getStatusColor(exp.status)}">{exp.status}</span>
+              <span class="status" style="color: {getTaskStatusColor(exp.status)}">{exp.status}</span>
             </div>
             <div class="item-name">{exp.name}</div>
             <div class="item-date">{new Date(exp.created_at).toLocaleString()}</div>

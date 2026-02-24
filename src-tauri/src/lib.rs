@@ -28,6 +28,7 @@ pub mod signals;
 pub mod signals_competition;
 pub mod speculative;
 pub mod tokenizer;
+pub mod torch_tuner;
 pub mod training_loop;
 
 use commands::AppState;
@@ -42,8 +43,9 @@ use inference_engine::InferenceEngineState;
 use mlx::MLXManager;
 use python::PythonManager;
 use signal_tracker::SignalTracker;
+use torch_tuner::TorchTunerState;
 use training_loop::TrainingLoopState;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 /// Create and configure the Tauri application
@@ -121,6 +123,9 @@ pub fn run() {
     let inference_engine_state = InferenceEngineState::new()
         .expect("Failed to initialize inference engine");
 
+    // Initialize Torch Tuner session state
+    let torch_tuner_state = TorchTunerState::new();
+
     // Create shared state
     let state = AppState {
         db: Mutex::new(db),
@@ -148,6 +153,8 @@ pub fn run() {
         .manage(multiclass_benchmark_state)
         .manage(genius_state)
         .manage(inference_engine_state)
+        .manage(torch_tuner_state)
+        .manage(Arc::new(llm_tools::ToolRegistry::default()))
         .invoke_handler(tauri::generate_handler![
             // Experiment commands
             commands::get_experiment_definitions,
@@ -256,7 +263,7 @@ pub fn run() {
             commands::competition_best,
             commands::competition_clear,
             commands::competition_status,
-            // Emergent identity model commands (TensorModel-based)
+            // Emergent identity model commands (NeurotransmitterModel-based)
             commands::emergent_steer,
             commands::emergent_turn,
             commands::emergent_turn_binary,
@@ -282,6 +289,7 @@ pub fn run() {
             commands::emergent_get_dimension_vectors,
             commands::emergent_get_connection_weights,
             commands::emergent_get_steering_vector,
+            commands::read_genotype_json,
             // Genius Matrix commands (64 minds × 64 dimensions semantic index)
             commands::genius_stats,
             commands::genius_get_dimensions,
@@ -320,7 +328,7 @@ pub fn run() {
             commands::training_loop_set_learning_rate,
             commands::training_loop_set_zone_scaling,
             commands::training_loop_set_lora_rank,
-            // Training loop metrics commands (TensorModel integration)
+            // Training loop metrics commands (NeurotransmitterModel integration)
             commands::training_loop_metrics,
             commands::training_loop_save_model,
             commands::training_loop_new_session,
@@ -449,6 +457,51 @@ pub fn run() {
             commands::candle_get_zones,
             commands::candle_load_adapter,
             commands::candle_unload_adapter,
+            // LLM tool commands (18 hardened tools via llm-tools registry)
+            commands::execute_tool,
+            commands::list_tool_schemas,
+            commands::get_tool_system_prompt,
+            commands::suggest_tool_schemas,
+            commands::classify_tool_result,
+            // Torch Tuner commands (GUI equivalent of torch-tuner session REPL)
+            commands::tt_connect,
+            commands::tt_ask,
+            commands::tt_get_signals,
+            commands::tt_get_layers,
+            commands::tt_get_status,
+            commands::tt_train,
+            commands::tt_steer,
+            commands::tt_load_adapter,
+            commands::tt_save_session,
+            commands::tt_set_threshold,
+            commands::tt_set_server_url,
+            commands::tt_get_server_url,
+            commands::tt_get_training_config,
+            commands::tt_set_training_config,
+            commands::tt_set_auto_train,
+            commands::tt_get_auto_train,
+            commands::tt_get_adapter,
+            commands::tt_unload_adapter,
+            commands::tt_merge_adapter,
+            commands::tt_steering_status,
+            commands::tt_remove_steering,
+            commands::tt_list_sessions,
+            commands::tt_clear_session,
+            commands::tt_embeddings,
+            commands::tt_generation_internals,
+            commands::tt_reset,
+            // DA config commands
+            commands::tt_get_da_config,
+            commands::tt_set_da_config,
+            commands::tt_preview_da,
+            commands::tt_recompute_da,
+            // Zone configuration commands
+            commands::tt_get_zones,
+            commands::tt_set_zones,
+            // Signal extraction config
+            commands::tt_get_signal_config,
+            commands::tt_set_signal_config,
+            commands::tt_set_signal_level,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

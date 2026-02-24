@@ -84,12 +84,12 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #666;
+    background: var(--status-stopped);
   }
 
   .status-dot.online {
-    background: #4CAF50;
-    box-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+    background: var(--status-running);
+    box-shadow: 0 0 8px rgba(var(--accent-success-rgb), 0.5);
     animation: pulse 2s infinite;
   }
 
@@ -120,7 +120,7 @@
 
   .model-name {
     font-weight: 600;
-    color: #4CAF50;
+    color: var(--status-running);
   }
 
   .model-row.draft .model-name { color: #9C27B0; }

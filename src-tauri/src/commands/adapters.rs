@@ -215,7 +215,7 @@ pub fn batch_migrate_adapters(adapters_dir: Option<String>) -> Result<Vec<String
                     }
                 }
                 Err(e) => {
-                    eprintln!("Failed to migrate {}: {}", path.display(), e);
+                    log::warn!("Failed to migrate {}: {}", path.display(), e);
                 }
             }
         }
