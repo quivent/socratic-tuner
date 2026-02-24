@@ -1018,6 +1018,104 @@ pub fn tt_get_server_url(
     Ok(session.server_url.clone())
 }
 
+/// Response from importing a conduct deployment manifest.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ConductDeploymentInfo {
+    pub endpoint: String,
+    pub model: String,
+    pub backend: String,
+    pub context_length: i64,
+    pub signals_enabled: bool,
+    pub signal_types: Vec<String>,
+}
+
+/// Import a conduct deployment manifest from ~/.conduct/deployments/active.json.
+/// Auto-sets server_url and signal_config to match the deployed server.
+#[tauri::command]
+pub fn tt_import_conduct_deployment(
+    state: State<'_, TorchTunerState>,
+) -> Result<ConductDeploymentInfo, String> {
+    let home = std::env::var("HOME").map_err(|_| "HOME not set".to_string())?;
+    let manifest_path = std::path::PathBuf::from(&home)
+        .join(".conduct")
+        .join("deployments")
+        .join("active.json");
+
+    if !manifest_path.exists() {
+        return Err(format!(
+            "No conduct deployment found at {}. Deploy with: conduct load llama-3.3-70b --dtype gguf",
+            manifest_path.display()
+        ));
+    }
+
+    let data = std::fs::read_to_string(&manifest_path)
+        .map_err(|e| format!("Failed to read manifest: {}", e))?;
+    let manifest: serde_json::Value = serde_json::from_str(&data)
+        .map_err(|e| format!("Failed to parse manifest: {}", e))?;
+
+    let endpoint = manifest["endpoint"]
+        .as_str()
+        .unwrap_or("http://127.0.0.1:8000")
+        .to_string();
+    let model = manifest["model"]
+        .as_str()
+        .unwrap_or("unknown")
+        .to_string();
+    let backend = manifest["backend"]
+        .as_str()
+        .unwrap_or("unknown")
+        .to_string();
+    let context_length = manifest["context_length"].as_i64().unwrap_or(0);
+
+    // Check signal capabilities
+    let signals_enabled = manifest
+        .get("signals")
+        .and_then(|s| s.get("enabled"))
+        .and_then(|e| e.as_bool())
+        .unwrap_or(false);
+    let signal_types: Vec<String> = manifest
+        .get("signals")
+        .and_then(|s| s.get("types"))
+        .and_then(|t| t.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    // Update session: set server URL and auto-configure signals
+    {
+        let mut session = state.session.lock().map_err(|e| e.to_string())?;
+        session.server_url = endpoint.clone();
+        session.connected = false; // force reconnect
+
+        // If server supports signal extraction, set Full preset
+        if signals_enabled {
+            session.signal_config = SignalConfig::from_preset(&SignalLevel::Full);
+            info!(
+                "[Torch Tuner] Imported conduct deployment: {} (signals: Full)",
+                endpoint
+            );
+        } else {
+            session.signal_config = SignalConfig::from_preset(&SignalLevel::Minimal);
+            info!(
+                "[Torch Tuner] Imported conduct deployment: {} (signals: Minimal — no extraction support)",
+                endpoint
+            );
+        }
+    }
+
+    Ok(ConductDeploymentInfo {
+        endpoint,
+        model,
+        backend,
+        context_length,
+        signals_enabled,
+        signal_types,
+    })
+}
+
 /// Get the current training config.
 #[tauri::command]
 pub fn tt_get_training_config(

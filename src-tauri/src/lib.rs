@@ -476,6 +476,7 @@ pub fn run() {
             commands::tt_set_threshold,
             commands::tt_set_server_url,
             commands::tt_get_server_url,
+            commands::tt_import_conduct_deployment,
             commands::tt_get_training_config,
             commands::tt_set_training_config,
             commands::tt_set_auto_train,

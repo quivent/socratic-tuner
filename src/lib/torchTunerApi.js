@@ -52,6 +52,10 @@ export async function ttGetServerUrl() {
   return invoke('tt_get_server_url');
 }
 
+export async function ttImportConductDeployment() {
+  return invoke('tt_import_conduct_deployment');
+}
+
 export async function ttGetTrainingConfig() {
   return invoke('tt_get_training_config');
 }

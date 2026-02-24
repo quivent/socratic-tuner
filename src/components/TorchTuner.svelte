@@ -7,12 +7,13 @@
    */
 
   import { onMount, onDestroy } from 'svelte';
-  import { ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel } from '../lib/torchTunerApi.js';
+  import { ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel, ttImportConductDeployment } from '../lib/torchTunerApi.js';
   import { ZONE_COLORS } from '../lib/zoneConstants.js';
 
   import ChatPanel from './torch-tuner/ChatPanel.svelte';
   import SignalHistory from './torch-tuner/SignalHistory.svelte';
   import LayerReport from './torch-tuner/LayerReport.svelte';
+  import SignalExplorer from './torch-tuner/SignalExplorer.svelte';
   import ActionBar from './torch-tuner/ActionBar.svelte';
 
   let connected = false;
@@ -43,6 +44,8 @@
     rmsnorm: false,
     q_proj: false,
     logit_lens: false,
+    entropy_lens: false,
+    spectral: false,
   };
   let sigPreset = 'standard'; // which preset matches current config (or 'custom')
   let sigPanelOpen = false;
@@ -70,7 +73,7 @@
 
   const SERVER_PRESETS = [
     { label: 'Local MLX', url: 'http://127.0.0.1:8741' },
-    { label: 'Remote llama.cpp', url: 'http://198.51.100.1:8080' },
+    { label: 'GH200 (70B)', url: 'http://198.51.100.1:8080' },
   ];
 
   function presetLabel(url) {
@@ -157,6 +160,25 @@
   function handleUrlKeydown(e) {
     if (e.key === 'Enter') saveUrl();
     if (e.key === 'Escape') cancelEditUrl();
+  }
+
+  let discovering = false;
+  async function discoverConductServer() {
+    discovering = true;
+    try {
+      const info = await ttImportConductDeployment();
+      serverUrl = info.endpoint;
+      connected = false;
+      connectError = null;
+      // Refresh signal config since import sets it
+      sigConfig = await ttGetSignalConfig();
+      sigPreset = info.signals_enabled ? 'Full' : 'Minimal';
+      await connect();
+    } catch (e) {
+      connectError = e.toString();
+    } finally {
+      discovering = false;
+    }
   }
 
   function handleTurn(e) {
@@ -276,6 +298,12 @@
             class:active={!SERVER_PRESETS.some(p => p.url === serverUrl)}
             on:click={startEditUrl}
           >Custom</button>
+          <button
+            class="preset-btn discover"
+            on:click={discoverConductServer}
+            disabled={discovering}
+            title="Auto-discover server from conduct deployment"
+          >{discovering ? '...' : 'Discover'}</button>
         </div>
         <span class="bar-sep"></span>
         <div class="signal-controls">
@@ -392,6 +420,14 @@
         <input type="checkbox" bind:checked={sigConfig.logit_lens} on:change={updateConfig} title="High cost — projects hidden states through unembedding matrix" />
         <span>Logit Lens</span>
       </label>
+      <label class="sig-toggle">
+        <input type="checkbox" bind:checked={sigConfig.entropy_lens} on:change={updateConfig} title="Entropy lens — Shannon entropy of per-layer logit distributions" />
+        <span>Entropy Lens</span>
+      </label>
+      <label class="sig-toggle">
+        <input type="checkbox" bind:checked={sigConfig.spectral} on:change={updateConfig} title="Spectral — FFT analysis of residual vectors" />
+        <span>Spectral</span>
+      </label>
       {#if sigPreset === 'custom'}
         <span class="sig-custom-badge">Custom</span>
       {/if}
@@ -417,6 +453,7 @@
       <div class="sidebar-tabs">
         <button class:active={sidebarTab === 'layers'} on:click={() => sidebarTab = 'layers'}>Layers</button>
         <button class:active={sidebarTab === 'signals'} on:click={() => sidebarTab = 'signals'}>Signals</button>
+        <button class:active={sidebarTab === 'explorer'} on:click={() => sidebarTab = 'explorer'}>Explorer</button>
         <button class:active={sidebarTab === 'status'} on:click={() => sidebarTab = 'status'}>Status</button>
       </div>
 
@@ -425,6 +462,8 @@
           <SignalHistory {turns} {threshold} />
         {:else if sidebarTab === 'layers'}
           <LayerReport {turns} />
+        {:else if sidebarTab === 'explorer'}
+          <SignalExplorer {turns} />
         {:else if sidebarTab === 'status'}
           <div class="status-panel">
             {#if status}
@@ -645,6 +684,16 @@
   .preset-btn.active {
     background: rgba(74, 222, 128, 0.12);
     color: #4ade80;
+  }
+
+  .preset-btn.discover {
+    color: #818cf8;
+    border-left: 1px solid var(--border-secondary);
+    margin-left: 2px;
+  }
+  .preset-btn.discover:hover {
+    color: #a5b4fc;
+    background: rgba(129, 140, 248, 0.12);
   }
 
   .bar-sep {
