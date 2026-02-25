@@ -40,6 +40,8 @@
   import KVCacheManager from './components/KVCacheManager.svelte';
   import Workbench from './components/Workbench.svelte';
   import TorchTuner from './components/TorchTuner.svelte';
+  import SignalAtlas from './components/SignalAtlas.svelte';
+  import SignalLevelsDashboard from './components/SignalLevelsDashboard.svelte';
 
   let sidebarCollapsed = false;
   let selectedMindForDiscourse = null;
@@ -61,9 +63,11 @@
     { id: 'prompts', name: 'Prompts', icon: '📝', section: 'Setup' },
     { id: 'workbench', name: 'Workbench', icon: '🔧', section: 'Run' },
     { id: 'torch-tuner', name: 'Torch Tuner', icon: '🔥', section: 'Run' },
+    { id: 'signal-atlas', name: 'Signal Atlas', icon: '🌐', section: 'Run' },
     { id: 'discourse', name: 'Discourse', icon: '💬', section: 'Run' },
     { id: 'experiments', name: 'Experiments', icon: '🧪', section: 'Run' },
     { id: 'learning', name: 'Learning', icon: '🎓', section: 'Reference' },
+    { id: 'signal-levels', name: 'Signal Levels', icon: '📡', section: 'Reference' },
     { id: 'documents', name: 'Documents', icon: '📄', section: 'Reference' },
     { id: 'encyclopedia', name: 'Encyclopedia', icon: '📚', section: 'Reference' },
     { id: 'visuals', name: 'Visuals', icon: '🔮', section: 'Reference' },
@@ -201,13 +205,13 @@
       {#if $activeDiscourse || $activeAdapter}
         <div class="active-indicators">
           {#if $activeDiscourse}
-            <div class="indicator discourse-indicator" on:click={() => currentView.set('discourse')}>
+            <div class="indicator discourse-indicator" role="button" tabindex="0" on:click={() => currentView.set('discourse')} on:keydown={e => e.key === 'Enter' && currentView.set('discourse')}>
               <span class="indicator-dot discourse-dot"></span>
               <span class="indicator-text">Discourse active</span>
             </div>
           {/if}
           {#if $activeAdapter}
-            <div class="indicator adapter-indicator" on:click={() => currentView.set('adapters')}>
+            <div class="indicator adapter-indicator" role="button" tabindex="0" on:click={() => currentView.set('adapters')} on:keydown={e => e.key === 'Enter' && currentView.set('adapters')}>
               <span class="indicator-dot adapter-dot"></span>
               <span class="indicator-text">{$activeAdapter.name || 'Adapter loaded'}</span>
             </div>
@@ -291,7 +295,19 @@
 
     <!-- Content area -->
     <div class="content" class:full-height={!['discourse', 'experiments'].includes($currentView)}>
-      {#if $currentView === 'emergent-mind'}
+      <!-- TorchTuner: always mounted (preserves session, connection, turns) -->
+      <div class="keep-alive" style="display: {$currentView === 'torch-tuner' ? 'contents' : 'none'}">
+        <TorchTuner />
+      </div>
+      <!-- Workbench: always mounted (preserves experiment state) -->
+      <div class="keep-alive" style="display: {$currentView === 'workbench' ? 'contents' : 'none'}">
+        <Workbench />
+      </div>
+
+      <!-- SignalAtlas + other views: conditional rendering (reads from stores / rarely revisited) -->
+      {#if $currentView === 'signal-atlas'}
+        <SignalAtlas />
+      {:else if $currentView === 'emergent-mind'}
         <EmergentMind
           on:navigate={(e) => currentView.set(e.detail.view)}
           on:startDiscourse={(e) => {
@@ -326,12 +342,6 @@
       {:else if $currentView === 'prompts'}
         <PromptLibrary on:use={handlePromptUse} />
 
-      {:else if $currentView === 'workbench'}
-        <Workbench />
-
-      {:else if $currentView === 'torch-tuner'}
-        <TorchTuner />
-
       {:else if $currentView === 'discourse'}
         <div class="layout-split">
           <div class="panel-main">
@@ -347,6 +357,9 @@
 
       {:else if $currentView === 'learning'}
         <LearningDiscourses />
+
+      {:else if $currentView === 'signal-levels'}
+        <SignalLevelsDashboard />
 
       {:else if $currentView === 'documents'}
         <DocumentViewer />

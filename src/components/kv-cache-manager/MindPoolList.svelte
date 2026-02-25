@@ -52,6 +52,9 @@
           class="mind-card hot"
           class:selected={selectedId === mind.id}
           on:click={() => onSelect(mind.id)}
+          on:keydown={(e) => e.key === 'Enter' && onSelect(mind.id)}
+          role="button"
+          tabindex="0"
           style="border-left-color: {meta.color}"
         >
           <div class="card-main">
@@ -80,6 +83,9 @@
           class="mind-card warm"
           class:selected={selectedId === mindId}
           on:click={() => onSelect(mindId)}
+          on:keydown={(e) => e.key === 'Enter' && onSelect(mindId)}
+          role="button"
+          tabindex="0"
           style="border-left-color: {meta.color}"
         >
           <div class="card-main">

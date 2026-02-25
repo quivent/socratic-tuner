@@ -395,10 +395,12 @@
     text-align: right;
     transition: border-color 0.12s;
     -moz-appearance: textfield;
+    appearance: textfield;
   }
   .reg-value::-webkit-inner-spin-button,
   .reg-value::-webkit-outer-spin-button {
     -webkit-appearance: none;
+    appearance: none;
     margin: 0;
   }
   .reg-value:hover {
@@ -587,10 +589,12 @@
     font-size: 10px;
     text-align: right;
     -moz-appearance: textfield;
+    appearance: textfield;
   }
   .zone-num::-webkit-inner-spin-button,
   .zone-num::-webkit-outer-spin-button {
     -webkit-appearance: none;
+    appearance: none;
     margin: 0;
   }
   .zone-num:hover { border-color: var(--border-secondary, #333); }

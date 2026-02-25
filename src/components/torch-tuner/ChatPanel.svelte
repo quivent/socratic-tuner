@@ -1,7 +1,9 @@
 <script>
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { ttAsk } from '../../lib/torchTunerApi.js';
+  import { listen } from '../../lib/invoke.js';
   import { ZONE_COLORS, ZONE_RANGES, zoneForLayer } from '../../lib/zoneConstants.js';
+  import { torchTunerPhase } from '../../lib/stores.js';
 
   export let turns = [];
   export let connected = false;
@@ -26,24 +28,82 @@
   }
   onDestroy(() => stopTimer());
 
-  // Pipeline stages: each transitions pending → active (orange) → done (green)
+  // Pipeline stages — honest representation of what actually happens
   const STAGES = [
-    { key: 'prompt',   label: 'Pass prompt' },
-    { key: 'generate', label: 'Generate tokens' },
-    { key: 'extract',  label: 'Extract KV cache' },
-    { key: 'signals',  label: 'Compute zone signals' },
-    { key: 'da',       label: 'Compute DA & z-score' },
+    { key: 'send',     label: 'Send to server' },
+    { key: 'server',   label: 'Prefill + decode + extract signals' },
+    { key: 'parse',    label: 'Parse response + compute aggregates' },
   ];
   let stageStatus = {}; // key → 'pending' | 'active' | 'done'
+
+  // Signal extraction manifest — all 9 types we extract from the forward pass
+  const SIGNAL_MANIFEST = [
+    { key: 'layer_stats',       label: 'KV cache stats',            short: 'KV',   color: '#4ade80', field: 'layer_stats' },
+    { key: 'attn_stats',        label: 'Attention entropy + Q-K',   short: 'Attn',  color: '#fb923c', field: 'attn_entropy' },
+    { key: 'residual_stats',    label: 'Residual stream drift',     short: 'Res',   color: '#a78bfa', field: 'residual_drift' },
+    { key: 'gate_stats',        label: 'MLP gate sparsity',         short: 'Gate',  color: '#2dd4bf', field: 'gate_sparsity' },
+    { key: 'rmsnorm_stats',     label: 'RMSNorm scales',            short: 'RMS',   color: '#94a3b8', field: null },
+    { key: 'q_proj_stats',      label: 'Q projection + Q-K cosine', short: 'QProj', color: '#f472b6', field: null },
+    { key: 'logit_lens_stats',  label: 'Logit lens (decision depth)',short: 'LogL',  color: '#fbbf24', field: 'decision_depth' },
+    { key: 'entropy_lens_stats',label: 'Entropy lens (surprise)',    short: 'EntL',  color: '#e879f9', field: 'entropy_profile_slope' },
+    { key: 'spectral_stats',    label: 'Spectral FFT analysis',     short: 'Spec',  color: '#38bdf8', field: 'spectral_complexity' },
+  ];
+
+  // Track which signals populated after response
+  let signalResults = null; // null during inference, object after
+
+  // Track real-time phase events from the server (SSE via Tauri events)
+  let phaseHits = new Set(); // phases reported by server so far
+
+  function checkSignalResults(turn) {
+    if (!turn) return null;
+    const results = {};
+    const ls = turn.layer_stats || [];
+    const sig = turn.signals || {};
+    for (const m of SIGNAL_MANIFEST) {
+      if (m.key === 'layer_stats') {
+        results[m.key] = { populated: ls.length > 0, count: ls.length };
+      } else if (m.key === 'attn_stats') {
+        const has = ls.some(l => l?.attn_entropy != null);
+        results[m.key] = { populated: has, value: sig.attn_entropy };
+      } else if (m.key === 'residual_stats') {
+        const has = ls.some(l => l?.residual_norm != null);
+        results[m.key] = { populated: has, value: sig.residual_drift };
+      } else if (m.key === 'gate_stats') {
+        const has = ls.some(l => l?.gate_sparsity != null);
+        results[m.key] = { populated: has, value: sig.gate_sparsity };
+      } else if (m.key === 'rmsnorm_stats') {
+        const has = ls.some(l => l?.rms_scale != null);
+        results[m.key] = { populated: has };
+      } else if (m.key === 'q_proj_stats') {
+        const has = ls.some(l => l?.q_proj_norm != null);
+        results[m.key] = { populated: has };
+      } else if (m.key === 'logit_lens_stats') {
+        const has = ls.some(l => l?.logit_confidence != null);
+        results[m.key] = { populated: has, value: sig.decision_depth };
+      } else if (m.key === 'entropy_lens_stats') {
+        const has = ls.some(l => l?.entropy_lens != null);
+        results[m.key] = { populated: has, value: sig.entropy_profile_slope };
+      } else if (m.key === 'spectral_stats') {
+        const has = ls.some(l => l?.spectral_centroid != null);
+        results[m.key] = { populated: has, value: sig.spectral_complexity };
+      }
+    }
+    return results;
+  }
 
   function resetStages() {
     stageStatus = {};
     for (const s of STAGES) stageStatus[s.key] = 'pending';
+    signalResults = null;
+    phaseHits = new Set();
   }
 
   function setStage(key, status) {
     stageStatus[key] = status;
     stageStatus = stageStatus; // trigger reactivity
+    // Broadcast active phase to shared store (Signal Atlas consumes this)
+    if (status === 'active') torchTunerPhase.set(key);
   }
 
   const QUICK_PROMPTS = [
@@ -112,39 +172,51 @@
     resetStages();
     startTimer();
 
-    // Stage 1: Pass prompt (instant)
-    setStage('prompt', 'active');
-    await new Promise(r => setTimeout(r, 0));
-    setStage('prompt', 'done');
+    // Listen for real-time phase events from the Rust backend (SSE → Tauri events)
+    let unlisten = null;
+    try {
+      unlisten = await listen('tt-phase', (event) => {
+        const phase = event.payload;
+        phaseHits.add(phase);
+        phaseHits = phaseHits; // trigger reactivity
 
-    // Stage 2: Generate tokens (the long one — server-side)
-    setStage('generate', 'active');
+        // Update pipeline stage based on phase
+        if (phase === 'generate') {
+          torchTunerPhase.set('server');
+        }
+      });
+    } catch (_) {
+      // listen not available outside Tauri — continue without
+    }
+
+    // Stage 1: Send to server (instant — request leaves)
+    setStage('send', 'active');
+    await new Promise(r => setTimeout(r, 0));
+    setStage('send', 'done');
+
+    // Stage 2: Server does prefill + decode + KV extraction (the blocking call)
+    setStage('server', 'active');
     let turn;
     try {
       turn = await ttAsk(q);
     } catch (e) {
       stopTimer();
+      torchTunerPhase.set(null);
+      if (unlisten) unlisten();
       asking = false;
       pendingQuestion = '';
       dispatch('error', e.toString());
       return;
     }
-    setStage('generate', 'done');
+    setStage('server', 'done');
+    if (unlisten) unlisten();
 
-    // Stage 3: Extract KV cache (done server-side, returned with response)
-    setStage('extract', 'active');
+    // Stage 3: Response arrived — aggregates already computed by Rust backend
+    setStage('parse', 'active');
+    signalResults = checkSignalResults(turn);
     await new Promise(r => setTimeout(r, 0));
-    setStage('extract', 'done');
-
-    // Stage 4: Compute zone signals
-    setStage('signals', 'active');
-    await new Promise(r => setTimeout(r, 0));
-    setStage('signals', 'done');
-
-    // Stage 5: Compute DA & z-score
-    setStage('da', 'active');
-    await new Promise(r => setTimeout(r, 0));
-    setStage('da', 'done');
+    setStage('parse', 'done');
+    torchTunerPhase.set(null);
 
     stopTimer();
     dispatch('turn', turn);
@@ -154,6 +226,7 @@
 
   function handleCancel() {
     stopTimer();
+    torchTunerPhase.set(null);
     asking = false;
     pendingQuestion = '';
     dispatch('error', 'Cancelled by user (server may still be generating)');
@@ -248,7 +321,7 @@
                 <span class="signal-source dim" title="Layer-level KV cache only (no per-token data)">layer</span>
               {/if}
             </div>
-            {#if sig.attn_entropy != null || sig.residual_drift != null || sig.gate_sparsity != null}
+            {#if sig.attn_entropy != null || sig.residual_drift != null || sig.gate_sparsity != null || sig.decision_depth != null || sig.entropy_profile_slope != null || sig.spectral_complexity != null}
               <div class="strip-row metrics-row fwd-row">
                 {#if sig.attn_entropy != null}
                   <span class="metric" title="Attention entropy — higher = exploring novel content">
@@ -266,6 +339,24 @@
                   <span class="metric" title="MLP gate sparsity — higher = more selective knowledge circuits">
                     <span class="metric-label">GS</span>
                     <span class="metric-val metric-live">{fmtSig(sig.gate_sparsity)}</span>
+                  </span>
+                {/if}
+                {#if sig.decision_depth != null}
+                  <span class="metric" title="Decision depth — 0 = early recall, 1 = late reasoning (from logit lens)">
+                    <span class="metric-label">DD</span>
+                    <span class="metric-val metric-live">{fmtSig(sig.decision_depth)}</span>
+                  </span>
+                {/if}
+                {#if sig.entropy_profile_slope != null}
+                  <span class="metric" title="Entropy profile slope — negative = retrieval (narrows early), near-zero = reasoning">
+                    <span class="metric-label">EPS</span>
+                    <span class="metric-val metric-live">{fmtSig(sig.entropy_profile_slope)}</span>
+                  </span>
+                {/if}
+                {#if sig.spectral_complexity != null}
+                  <span class="metric" title="Spectral complexity — FFT-based frequency diversity of activation patterns">
+                    <span class="metric-label">SC</span>
+                    <span class="metric-val metric-live">{fmtSig(sig.spectral_complexity)}</span>
                   </span>
                 {/if}
                 <span class="signal-source" title="Forward pass signal instrumentation">fwd</span>
@@ -303,16 +394,60 @@
             <span class="elapsed">{elapsedSec}s</span>
             <button class="cancel-btn" on:click={handleCancel}>Cancel</button>
           </div>
-          {#each STAGES as stage}
-            {@const s = stageStatus[stage.key] || 'pending'}
-            <div class="stage-row" class:stage-active={s === 'active'} class:stage-done={s === 'done'}>
-              <span class="stage-icon">
-                {#if s === 'done'}&#10003;{:else if s === 'active'}&#9679;{:else}&#9675;{/if}
-              </span>
-              <span class="stage-label">{stage.label}</span>
-              {#if s === 'active'}<span class="stage-spinner"></span>{/if}
+          <!-- Phase 1: Send -->
+          <div class="stage-row" class:stage-active={stageStatus['send'] === 'active'} class:stage-done={stageStatus['send'] === 'done'}>
+            <span class="stage-icon">
+              {#if stageStatus['send'] === 'done'}&#10003;{:else if stageStatus['send'] === 'active'}&#9679;{:else}&#9675;{/if}
+            </span>
+            <span class="stage-label">Send to server</span>
+            {#if stageStatus['send'] === 'active'}<span class="stage-spinner"></span>{/if}
+          </div>
+
+          <!-- Phase 2: Server extraction — expanded signal manifest -->
+          <div class="stage-row" class:stage-active={stageStatus['server'] === 'active'} class:stage-done={stageStatus['server'] === 'done'}>
+            <span class="stage-icon">
+              {#if stageStatus['server'] === 'done'}&#10003;{:else if stageStatus['server'] === 'active'}&#9679;{:else}&#9675;{/if}
+            </span>
+            <span class="stage-label">Prefill + decode + extract signals</span>
+            {#if stageStatus['server'] === 'active'}<span class="stage-spinner"></span>{/if}
+          </div>
+          {#if stageStatus['server'] === 'active' || stageStatus['server'] === 'done'}
+            <div class="signal-manifest">
+              {#each SIGNAL_MANIFEST as sig}
+                {@const hit = phaseHits.has(sig.key)}
+                {@const result = signalResults?.[sig.key]}
+                {@const done = result?.populated}
+                {@const miss = result && !result.populated}
+                <div class="manifest-row" class:manifest-done={done} class:manifest-hit={hit && !done && !miss} class:manifest-miss={miss} class:manifest-waiting={!hit && !done && !miss}>
+                  <span class="manifest-dot" style="background: {sig.color}"></span>
+                  <span class="manifest-label">{sig.label}</span>
+                  {#if done}
+                    <span class="manifest-check" style="color: {sig.color}">&#10003;</span>
+                    {#if result.value != null}
+                      <span class="manifest-val" style="color: {sig.color}">{fmtSig(result.value)}</span>
+                    {:else if result.count != null}
+                      <span class="manifest-val" style="color: {sig.color}">{result.count} layers</span>
+                    {/if}
+                  {:else if miss}
+                    <span class="manifest-miss-icon">&#10007;</span>
+                  {:else if hit}
+                    <span class="manifest-check" style="color: {sig.color}">&#10003;</span>
+                  {:else}
+                    <span class="manifest-wait">&#8943;</span>
+                  {/if}
+                </div>
+              {/each}
             </div>
-          {/each}
+          {/if}
+
+          <!-- Phase 3: Parse -->
+          <div class="stage-row" class:stage-active={stageStatus['parse'] === 'active'} class:stage-done={stageStatus['parse'] === 'done'}>
+            <span class="stage-icon">
+              {#if stageStatus['parse'] === 'done'}&#10003;{:else if stageStatus['parse'] === 'active'}&#9679;{:else}&#9675;{/if}
+            </span>
+            <span class="stage-label">Compute DA + zone aggregates</span>
+            {#if stageStatus['parse'] === 'active'}<span class="stage-spinner"></span>{/if}
+          </div>
         </div>
       </div>
     {/if}
@@ -634,6 +769,87 @@
     background: rgba(248, 113, 113, 0.2);
   }
 
+  /* Signal extraction manifest — expanded during server phase */
+  .signal-manifest {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 2px 0 4px 20px;
+    padding: 4px 8px;
+    background: rgba(15, 15, 25, 0.6);
+    border-radius: 4px;
+    border-left: 2px solid rgba(245, 158, 11, 0.3);
+  }
+
+  .manifest-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    font-size: 10px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    color: var(--text-disabled);
+    transition: color 0.2s;
+  }
+
+  .manifest-row.manifest-done {
+    color: var(--text-secondary);
+  }
+
+  .manifest-row.manifest-miss {
+    color: #64748b;
+    opacity: 0.5;
+  }
+
+  .manifest-row.manifest-hit {
+    color: var(--text-primary);
+  }
+
+  .manifest-row.manifest-waiting {
+    color: #f59e0b;
+    opacity: 0.7;
+  }
+
+  .manifest-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+
+  .manifest-label {
+    flex: 1;
+    font-size: 9px;
+  }
+
+  .manifest-check {
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .manifest-val {
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+    min-width: 50px;
+    text-align: right;
+  }
+
+  .manifest-miss-icon {
+    font-size: 9px;
+    color: #64748b;
+  }
+
+  .manifest-wait {
+    font-size: 12px;
+    animation: pulse-wait 1.2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-wait {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.8; }
+  }
+
   .not-connected {
     color: var(--text-disabled);
     font-size: 12px;
@@ -757,8 +973,6 @@
     color: #60a5fa;
   }
 
-  .hidden { display: none; }
-
   .footer-stat {
     color: var(--text-disabled);
     margin-left: auto;
@@ -768,6 +982,7 @@
   .text.truncated {
     display: -webkit-box;
     -webkit-line-clamp: 1;
+    line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
     opacity: 0.7;

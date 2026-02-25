@@ -162,3 +162,21 @@ export async function ttSetSignalConfig(config) {
 export async function ttSetSignalLevel(level) {
   return invoke('tt_set_signal_level', { level });
 }
+
+// ── Saved session management ──────────────────────────────────────
+
+export async function ttListSavedSessions() {
+  return invoke('tt_list_saved_sessions');
+}
+
+export async function ttLoadSavedSession(filename) {
+  return invoke('tt_load_saved_session', { filename });
+}
+
+export async function ttGetAllTurns() {
+  return invoke('tt_get_all_turns');
+}
+
+export async function ttDeleteSavedSession(filename) {
+  return invoke('tt_delete_saved_session', { filename });
+}

@@ -253,6 +253,7 @@
     </div>
   {:else}
     <div class="heatmap-scroll"
+         role="presentation"
          on:mouseleave={handleMouseLeave}>
       <svg width={svgW} height={svgH} class="heatmap-svg">
         <defs>
@@ -391,6 +392,7 @@
               height={CELL_H - 1}
               fill={cellFill(rowIdx, layerIdx)}
               class="cell"
+              role="presentation"
               on:mouseenter={(e) => handleCellEnter(e, rowIdx, layerIdx)}
               on:mousemove={handleMouseMove}
             />

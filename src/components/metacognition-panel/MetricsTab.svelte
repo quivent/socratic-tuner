@@ -4,7 +4,7 @@
   export let testResponse = '';
   export let evaluating = false;
   export let onEvaluate;
-  export let getLevelStyle;
+  export const getLevelStyle = undefined;
 </script>
 
 <div class="metrics-tab">

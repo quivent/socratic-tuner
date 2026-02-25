@@ -315,12 +315,12 @@
         <div class="table-title">Per-Turn Data (n={sortedRows.length})</div>
         <div class="turn-table">
           <div class="table-header">
-            <span class="th th-idx" on:click={() => toggleSort('turn_idx')}>Turn{sortIndicator('turn_idx')}</span>
-            <span class="th th-num" on:click={() => toggleSort('current_da')}>Current{sortIndicator('current_da')}</span>
-            <span class="th th-num" on:click={() => toggleSort('preview_da')}>Preview{sortIndicator('preview_da')}</span>
-            <span class="th th-num" on:click={() => toggleSort('delta')}>Delta{sortIndicator('delta')}</span>
-            <span class="th th-num" on:click={() => toggleSort('quality')}>Qual{sortIndicator('quality')}</span>
-            <span class="th th-num" on:click={() => toggleSort('coherence')}>Coh{sortIndicator('coherence')}</span>
+            <span class="th th-idx" on:click={() => toggleSort('turn_idx')} on:keydown={(e) => e.key === 'Enter' && toggleSort('turn_idx')} role="button" tabindex="0">Turn{sortIndicator('turn_idx')}</span>
+            <span class="th th-num" on:click={() => toggleSort('current_da')} on:keydown={(e) => e.key === 'Enter' && toggleSort('current_da')} role="button" tabindex="0">Current{sortIndicator('current_da')}</span>
+            <span class="th th-num" on:click={() => toggleSort('preview_da')} on:keydown={(e) => e.key === 'Enter' && toggleSort('preview_da')} role="button" tabindex="0">Preview{sortIndicator('preview_da')}</span>
+            <span class="th th-num" on:click={() => toggleSort('delta')} on:keydown={(e) => e.key === 'Enter' && toggleSort('delta')} role="button" tabindex="0">Delta{sortIndicator('delta')}</span>
+            <span class="th th-num" on:click={() => toggleSort('quality')} on:keydown={(e) => e.key === 'Enter' && toggleSort('quality')} role="button" tabindex="0">Qual{sortIndicator('quality')}</span>
+            <span class="th th-num" on:click={() => toggleSort('coherence')} on:keydown={(e) => e.key === 'Enter' && toggleSort('coherence')} role="button" tabindex="0">Coh{sortIndicator('coherence')}</span>
             <span class="th th-status">σ</span>
           </div>
           <div class="table-body">

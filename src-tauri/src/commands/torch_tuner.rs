@@ -10,7 +10,7 @@ use std::time::Instant;
 use chrono::Local;
 use log::info;
 use serde::{Deserialize, Serialize};
-use tauri::State;
+use tauri::{Emitter, State};
 
 use crate::torch_tuner::{
     self, ChatMessage, DaConfig, SignalConfig, SignalLevel, TorchTunerState, TtTurnData, ZoneDef,
@@ -217,10 +217,12 @@ pub async fn tt_connect(
     })
 }
 
-/// Ask a question — POST to MLX server, extract signals, compute DA, return turn data.
+/// Ask a question — POST to server, extract signals, compute DA, return turn data.
+/// Supports SSE phase streaming when the server supports `stream_phases`.
 #[tauri::command]
 pub async fn tt_ask(
     state: State<'_, TorchTunerState>,
+    window: tauri::WebviewWindow,
     question: String,
 ) -> Result<TtTurnData, String> {
     let (session_id, messages, turn_idx, server_url, sig) = {
@@ -245,6 +247,7 @@ pub async fn tt_ask(
         "max_tokens": 2048,
         "temperature": 0.7,
         "session_id": session_id,
+        "stream_phases": true,
     });
     if sig.kv_cache {
         body["return_kv_cache"] = serde_json::json!(true);
@@ -303,15 +306,31 @@ pub async fn tt_ask(
     }
 
     let elapsed = t0.elapsed().as_secs_f64();
-    let raw: torch_tuner::RawResponse = response
-        .json()
-        .await
-        .map_err(|e| {
+
+    // Check if server returned SSE (phase streaming) or plain JSON (legacy)
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+
+    let raw: torch_tuner::RawResponse = if content_type.contains("text/event-stream") {
+        parse_sse_response(response, &window).await.map_err(|e| {
+            if let Ok(mut s) = state.session.lock() {
+                s.messages.pop();
+            }
+            e
+        })?
+    } else {
+        // Plain JSON — server doesn't support stream_phases (e.g. llama.cpp)
+        response.json().await.map_err(|e| {
             if let Ok(mut s) = state.session.lock() {
                 s.messages.pop();
             }
             format!("Failed to parse response: {}", e)
-        })?;
+        })?
+    };
 
     let mut turn = torch_tuner::build_turn_data(turn_idx, &question, &raw, elapsed);
 
@@ -333,6 +352,62 @@ pub async fn tt_ask(
     );
 
     Ok(turn)
+}
+
+/// Parse an SSE response stream, emitting `tt-phase` Tauri events for each phase
+/// and returning the final RawResponse from the `complete` event.
+async fn parse_sse_response(
+    mut response: reqwest::Response,
+    window: &tauri::WebviewWindow,
+) -> Result<torch_tuner::RawResponse, String> {
+    let mut buffer = String::new();
+    let mut raw: Option<torch_tuner::RawResponse> = None;
+
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|e| format!("Stream error: {}", e))?
+    {
+        buffer.push_str(&String::from_utf8_lossy(&chunk));
+
+        // Process complete SSE events (delimited by \n\n)
+        while let Some(pos) = buffer.find("\n\n") {
+            let event_text = buffer[..pos].to_string();
+            buffer = buffer[pos + 2..].to_string();
+
+            for line in event_text.lines() {
+                if let Some(data) = line.strip_prefix("data: ") {
+                    if let Ok(event) = serde_json::from_str::<serde_json::Value>(data) {
+                        match event.get("type").and_then(|t| t.as_str()) {
+                            Some("phase") => {
+                                if let Some(phase) = event.get("phase").and_then(|p| p.as_str()) {
+                                    let _ = window.emit("tt-phase", phase);
+                                }
+                            }
+                            Some("complete") => {
+                                if let Some(data_val) = event.get("data") {
+                                    raw = Some(
+                                        serde_json::from_value(data_val.clone())
+                                            .map_err(|e| format!("Failed to parse complete event: {}", e))?,
+                                    );
+                                }
+                            }
+                            Some("error") => {
+                                let msg = event
+                                    .get("message")
+                                    .and_then(|m| m.as_str())
+                                    .unwrap_or("Unknown server error");
+                                return Err(msg.to_string());
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    raw.ok_or_else(|| "Server did not send complete event".to_string())
 }
 
 /// Get signal history across all turns.
@@ -1571,4 +1646,212 @@ pub fn tt_set_signal_level(
     info!("[Torch Tuner] Signal preset: {:?}", level);
     session.signal_config = config.clone();
     Ok(config)
+}
+
+// ── Saved session management ────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct SavedSessionInfo {
+    pub filename: String,
+    pub session_id: String,
+    pub model: Option<String>,
+    pub created: String,
+    pub total_turns: usize,
+    pub avg_da: f64,
+    pub size_bytes: u64,
+    pub auto_saved: bool,
+}
+
+/// List all saved session files in the sessions/ directory.
+#[tauri::command]
+pub fn tt_list_saved_sessions() -> Result<Vec<SavedSessionInfo>, String> {
+    let dir = std::path::Path::new("sessions");
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+
+    let mut sessions = Vec::new();
+    let entries = std::fs::read_dir(dir)
+        .map_err(|e| format!("Failed to read sessions dir: {}", e))?;
+
+    for entry in entries {
+        let entry = match entry {
+            Ok(e) => e,
+            Err(_) => continue,
+        };
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let filename = path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_string();
+
+        let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
+
+        // Parse just the metadata (not full turns) for listing
+        let content = match std::fs::read_to_string(&path) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
+        let json: serde_json::Value = match serde_json::from_str(&content) {
+            Ok(v) => v,
+            Err(_) => continue,
+        };
+
+        let session_id = json.get("session_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown")
+            .to_string();
+        let model = json.get("model")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+        let created = json.get("created")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let auto_saved = json.get("auto_saved")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+
+        let summary = json.get("summary");
+        let total_turns = summary
+            .and_then(|s| s.get("total_turns"))
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as usize;
+        let avg_da = summary
+            .and_then(|s| s.get("avg_da"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+
+        sessions.push(SavedSessionInfo {
+            filename,
+            session_id,
+            model,
+            created,
+            total_turns,
+            avg_da,
+            size_bytes,
+            auto_saved,
+        });
+    }
+
+    // Sort by created date descending (newest first)
+    sessions.sort_by(|a, b| b.created.cmp(&a.created));
+    Ok(sessions)
+}
+
+/// Load a saved session from a JSON file, restoring turns into the active session.
+#[tauri::command]
+pub fn tt_load_saved_session(
+    state: State<'_, TorchTunerState>,
+    filename: String,
+) -> Result<TtLoadSavedResult, String> {
+    // Validate filename (no path traversal)
+    if filename.contains("..") || filename.contains('/') || filename.contains('\\') {
+        return Err("Invalid filename".to_string());
+    }
+
+    let path = std::path::Path::new("sessions").join(&filename);
+    if !path.exists() {
+        return Err(format!("Session file not found: {}", filename));
+    }
+
+    let content = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read {}: {}", filename, e))?;
+
+    let json: serde_json::Value = serde_json::from_str(&content)
+        .map_err(|e| format!("Invalid JSON in {}: {}", filename, e))?;
+
+    // Parse turns
+    let turns_json = json.get("turns")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "No turns array in session file".to_string())?;
+
+    let mut turns: Vec<TtTurnData> = Vec::with_capacity(turns_json.len());
+    for (i, t) in turns_json.iter().enumerate() {
+        let turn: TtTurnData = serde_json::from_value(t.clone())
+            .map_err(|e| format!("Failed to parse turn {}: {}", i, e))?;
+        turns.push(turn);
+    }
+
+    let model = json.get("model")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let threshold = json.get("threshold")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.10);
+    let session_id = json.get("session_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("loaded")
+        .to_string();
+
+    let turn_count = turns.len();
+
+    // Replace active session turns
+    let mut session = state.session.lock().map_err(|e| e.to_string())?;
+
+    // Auto-save current session if it has data
+    if !session.turns.is_empty() {
+        auto_save_session(&session);
+    }
+
+    session.turns = turns;
+    session.model_name = model.clone();
+    session.threshold = threshold;
+    session.session_id = session_id.clone();
+    session.trained = false;
+
+    // Recompute DA stats from loaded turns
+    let da_values: Vec<f64> = session.turns.iter().map(|t| t.da).collect();
+    session.da_stats = torch_tuner::SessionStats::new();
+    for da in &da_values {
+        session.da_stats.update(*da);
+    }
+
+    info!(
+        "[Torch Tuner] Loaded session {} from {} ({} turns)",
+        session_id, filename, turn_count
+    );
+
+    Ok(TtLoadSavedResult {
+        session_id,
+        model,
+        turns: turn_count,
+        filename,
+    })
+}
+
+#[derive(Debug, Serialize)]
+pub struct TtLoadSavedResult {
+    pub session_id: String,
+    pub model: Option<String>,
+    pub turns: usize,
+    pub filename: String,
+}
+
+/// Get all turns from the current active session.
+#[tauri::command]
+pub fn tt_get_all_turns(
+    state: State<'_, TorchTunerState>,
+) -> Result<Vec<TtTurnData>, String> {
+    let session = state.session.lock().map_err(|e| e.to_string())?;
+    Ok(session.turns.clone())
+}
+
+/// Delete a saved session file.
+#[tauri::command]
+pub fn tt_delete_saved_session(filename: String) -> Result<(), String> {
+    if filename.contains("..") || filename.contains('/') || filename.contains('\\') {
+        return Err("Invalid filename".to_string());
+    }
+    let path = std::path::Path::new("sessions").join(&filename);
+    if !path.exists() {
+        return Err(format!("Session file not found: {}", filename));
+    }
+    std::fs::remove_file(&path)
+        .map_err(|e| format!("Failed to delete {}: {}", filename, e))?;
+    info!("[Torch Tuner] Deleted saved session: {}", filename);
+    Ok(())
 }

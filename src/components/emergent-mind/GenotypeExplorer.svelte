@@ -452,6 +452,7 @@
                   class:highlight-closest={isClosest}
                   class:highlight-farthest={isFarthest}
                   style="background: {i === j ? '#0d0d12' : distColor(dist)}"
+                  role="presentation"
                   on:mouseenter={() => hoveredCell = { i, j, dist }}
                   on:mouseleave={() => hoveredCell = null}
                 ></div>

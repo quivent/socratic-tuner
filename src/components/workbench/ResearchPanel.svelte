@@ -216,12 +216,13 @@
         <span class="section-badge dim">No data</span>
       {/if}
     </div>
-    <div class="activation-strip" on:mouseleave={handleStripLeave}>
+    <div class="activation-strip" role="presentation" on:mouseleave={handleStripLeave}>
       {#each layerMeans as val, idx}
         {@const alpha = stripMax > 1e-10 ? Math.min(val / stripMax, 1) : 0}
         <div
           class="strip-cell"
           style="opacity: {0.05 + alpha * 0.95}"
+          role="presentation"
           on:mouseenter={(e) => handleStripEnter(e, idx)}
           on:mousemove={handleStripMove}
         ></div>

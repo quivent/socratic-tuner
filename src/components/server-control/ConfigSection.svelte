@@ -147,7 +147,7 @@
   .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
   .param { display: flex; flex-direction: column; gap: 0.25rem; }
   .param-label { font-size: 0.7rem; color: #888; }
-  .param input[type="range"] { width: 100%; height: 4px; -webkit-appearance: none; background: #333; border-radius: 2px; }
+  .param input[type="range"] { width: 100%; height: 4px; -webkit-appearance: none; appearance: none; background: #333; border-radius: 2px; }
   .param input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: #4CAF50; border-radius: 50%; cursor: pointer; }
   .param-value { font-size: 0.7rem; color: #4CAF50; font-weight: 600; text-align: right; }
 

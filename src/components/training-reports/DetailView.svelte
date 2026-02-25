@@ -5,7 +5,7 @@
   export let view;
   export let getStatusColor;
   export let getModelColor;
-  export let formatDuration;
+  export const formatDuration = undefined;
   export let formatDate;
   export let getSparklinePath;
 </script>

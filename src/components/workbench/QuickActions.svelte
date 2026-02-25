@@ -136,6 +136,7 @@
   </div>
 
   <div class="threshold-row">
+    <!-- svelte-ignore a11y-label-has-associated-control -->
     <label>Threshold: <strong>{threshold.toFixed(2)}</strong></label>
     <input type="range" min="0" max="1" step="0.05" value={threshold} on:change={handleThresholdChange} />
   </div>

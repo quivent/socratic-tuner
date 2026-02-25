@@ -12,6 +12,8 @@ A collection of scientific documents describing the Socratic Tuner's forward pas
 | 04 | [Academic Landscape](04-academic-landscape.md) | Researchers, reviewers | Cross-calibration against 40+ arxiv papers, key authors and groups, where our work fits |
 | 05 | [Neurotransmitter Model](05-neurotransmitter-model.md) | Neuroscience-curious, conceptual overview | The zone model: why mapping layers to neurotransmitters works, where it breaks down |
 | 06 | [Future Directions](06-future-directions.md) | All | 3D visualization, closed-loop training, adaptive zones, publication potential |
+| 07 | [Extraction Frontier](07-extraction-frontier.md) | Researchers, engineers | 12 techniques beyond current instrumentation: entropy profiling, transfer entropy, spectral analysis, circuit attribution, activation oracles, and more |
+| 08 | [Signal Atlas](08-signal-atlas.md) | All | Visual reference atlas: all 9 signal types with ASCII diagrams, per-signal deep dives, zone profiles, cross-signal interaction maps, learning patterns, and preset guide |
 
 ## Also See
 
@@ -21,12 +23,12 @@ A collection of scientific documents describing the Socratic Tuner's forward pas
 
 ## Key Numbers
 
-- **8 signal classes** (2 pre-existing + 6 new forward pass)
+- **9 signal classes** (2 pre-existing + 7 forward pass, including entropy lens and spectral)
 - **80 layers** mapped to 5 neurotransmitter-analog zones
 - **~15 MB** extra GPU memory for full instrumentation
 - **6 configurable presets** (Minimal, Light, Standard, Full, Research)
 - **40+ papers** cross-referenced across 10 research areas
-- **171 Rust tests** passing, 0 Svelte errors
+- **183 Rust tests** passing, 0 failures
 
 ## System Requirements
 

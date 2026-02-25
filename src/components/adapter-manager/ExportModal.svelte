@@ -13,7 +13,8 @@
     on:click={() => showExportModal = false}
     on:keydown={(e) => e.key === 'Enter' && (showExportModal = false)}
   >
-    <div class="modal" on:click|stopPropagation on:keydown|stopPropagation>
+    <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+    <div class="modal" role="dialog" on:click|stopPropagation on:keydown|stopPropagation>
       <h3>Export Adapter</h3>
 
       <div class="form-group">

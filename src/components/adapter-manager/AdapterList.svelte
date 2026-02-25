@@ -21,7 +21,10 @@
         class="adapter-card"
         class:selected={selectedAdapter?.id === adapter.id}
         class:comparing={compareAdapters.some(a => a.id === adapter.id)}
+        role="button"
+        tabindex="0"
         on:click={() => onSelectAdapter(adapter)}
+        on:keydown={e => e.key === 'Enter' && onSelectAdapter(adapter)}
       >
         <div class="card-header">
           <div class="adapter-name">{adapter.name}</div>

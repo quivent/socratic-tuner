@@ -175,6 +175,7 @@
     width: 100%;
     height: 4px;
     -webkit-appearance: none;
+    appearance: none;
     background: #1a1a24;
     border-radius: 2px;
     outline: none;

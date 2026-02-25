@@ -16,7 +16,10 @@
     <div
       class="turn"
       class:selected={selectedTurn?.id === turn.id}
+      role="button"
+      tabindex="0"
       on:click={() => onSelectTurn(turn)}
+      on:keydown={(e) => e.key === 'Enter' && onSelectTurn(turn)}
     >
       <div class="turn-header">
         <div class="turn-header-left">

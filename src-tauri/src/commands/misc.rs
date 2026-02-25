@@ -41,21 +41,41 @@ fn scan_md_docs(dir: &std::path::Path, categorize: impl Fn(&str) -> &str, docs: 
     Ok(())
 }
 
+fn categorize_project_doc(name: &str) -> &str {
+    let upper = name.to_uppercase();
+    if upper.contains("SIGNAL") || upper.contains("LEVEL") || upper.contains("EXTRACTION") { "Signals" }
+    else if upper.contains("IDENTITY") || upper.contains("EMERGENT") || upper.contains("MIND") || upper.contains("STEERING") { "Identity" }
+    else if upper.contains("ARCHITECTURE") || upper.contains("DISTRIBUTED") { "Architecture" }
+    else if upper.contains("LOOP") || upper.contains("CLOSED") || upper.contains("STRANGE") { "Systems" }
+    else { "Reference" }
+}
+
 #[tauri::command]
 pub fn list_research_docs(_state: State<AppState>) -> Result<Vec<DocumentInfo>, String> {
-    let research_dir = match std::env::var("RESEARCH_PATH") {
-        Ok(path) => PathBuf::from(path),
-        Err(_) => return Ok(Vec::new()),
-    };
-
     let mut docs = Vec::new();
-    scan_md_docs(&research_dir, |name| {
-        if name.starts_with("V7_") { "V7 Experiments" }
-        else if name.contains("NEUROTRANSMITTER") || name.contains("THERMAL") { "Neuroscience" }
-        else if name.contains("IDENTITY") { "Identity" }
-        else { "Research" }
-    }, &mut docs)?;
-    scan_md_docs(&research_dir.join("identity"), |_| "Identity Research", &mut docs)?;
+
+    // 1. Scan $RESEARCH_PATH if set (original behavior)
+    if let Ok(path) = std::env::var("RESEARCH_PATH") {
+        let research_dir = PathBuf::from(path);
+        scan_md_docs(&research_dir, |name| {
+            if name.starts_with("V7_") { "V7 Experiments" }
+            else if name.contains("NEUROTRANSMITTER") || name.contains("THERMAL") { "Neuroscience" }
+            else if name.contains("IDENTITY") { "Identity" }
+            else { "Research" }
+        }, &mut docs)?;
+        scan_md_docs(&research_dir.join("identity"), |_| "Identity Research", &mut docs)?;
+    }
+
+    // 2. Always scan project docs/ directory
+    let project_docs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("docs");
+    if project_docs.exists() {
+        scan_md_docs(&project_docs, categorize_project_doc, &mut docs)?;
+        scan_md_docs(&project_docs.join("design"), |_| "Design", &mut docs)?;
+        scan_md_docs(&project_docs.join("corpus"), |_| "Corpus", &mut docs)?;
+    }
+
+    // Sort by category then name
+    docs.sort_by(|a, b| a.category.cmp(&b.category).then(a.name.cmp(&b.name)));
     Ok(docs)
 }
 

@@ -23,7 +23,7 @@
   </button>
 
   {#if showMindDropdown}
-    <div class="mind-dropdown" on:click|stopPropagation>
+    <div class="mind-dropdown" role="button" tabindex="0" on:click|stopPropagation on:keydown|stopPropagation>
       <button
         class="mind-option"
         class:selected={!activeMindId}

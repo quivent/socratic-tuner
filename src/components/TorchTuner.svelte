@@ -9,12 +9,14 @@
   import { onMount, onDestroy } from 'svelte';
   import { ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel, ttImportConductDeployment } from '../lib/torchTunerApi.js';
   import { ZONE_COLORS } from '../lib/zoneConstants.js';
+  import { torchTunerTurns, torchTunerConnected } from '../lib/stores.js';
 
   import ChatPanel from './torch-tuner/ChatPanel.svelte';
   import SignalHistory from './torch-tuner/SignalHistory.svelte';
   import LayerReport from './torch-tuner/LayerReport.svelte';
   import SignalExplorer from './torch-tuner/SignalExplorer.svelte';
   import ActionBar from './torch-tuner/ActionBar.svelte';
+  import SessionBrowser from './torch-tuner/SessionBrowser.svelte';
 
   let connected = false;
   let connecting = false;
@@ -29,6 +31,23 @@
   let editingUrl = false;
   let urlInput = '';
   let resetting = false;
+  let sessionBrowserOpen = false;
+
+  async function handleSessionLoaded(e) {
+    const { sessionId: sid, model } = e.detail;
+    sessionId = sid;
+    modelName = model;
+    sessionBrowserOpen = false;
+    // Fetch all turns from backend (already loaded by tt_load_saved_session)
+    try {
+      const { ttGetAllTurns } = await import('../lib/torchTunerApi.js');
+      turns = await ttGetAllTurns();
+      torchTunerTurns.set(turns);
+      await refreshStatus();
+    } catch (e) {
+      console.error('Failed to fetch loaded turns:', e);
+    }
+  }
 
   // Granular signal extraction config
   let sigConfig = {
@@ -72,8 +91,8 @@
   }
 
   const SERVER_PRESETS = [
-    { label: 'Local MLX', url: 'http://127.0.0.1:8741' },
     { label: 'GH200 (70B)', url: 'http://198.51.100.1:8080' },
+    { label: 'Local MLX', url: 'http://127.0.0.1:8741' },
   ];
 
   function presetLabel(url) {
@@ -105,6 +124,7 @@
     try {
       const result = await ttConnect();
       connected = true;
+      torchTunerConnected.set(true);
       sessionId = result.session_id;
       modelName = result.model_name;
       try {
@@ -123,6 +143,7 @@
     try {
       const newId = await ttReset();
       turns = [];
+      torchTunerTurns.set([]);
       sessionId = newId;
       status = null;
       connectError = null;
@@ -183,6 +204,7 @@
 
   function handleTurn(e) {
     turns = [...turns, e.detail];
+    torchTunerTurns.set(turns);
     refreshStatus();
   }
 
@@ -201,6 +223,8 @@
   async function refreshAll() {
     // Full reconnect: auto-saves + clears backend session, resets frontend
     turns = [];
+    torchTunerTurns.set([]);
+    torchTunerConnected.set(false);
     status = null;
     connectError = null;
     connected = false;
@@ -274,6 +298,7 @@
   <div class="status-bar">
     <div class="status-left">
       {#if editingUrl}
+        <!-- svelte-ignore a11y-autofocus -->
         <input
           class="url-input"
           type="text"
@@ -539,6 +564,12 @@
     </div>
   </div>
 
+  <!-- Session browser (expandable above action bar) -->
+  <SessionBrowser
+    bind:open={sessionBrowserOpen}
+    on:sessionLoaded={handleSessionLoaded}
+  />
+
   <!-- Action bar -->
   <ActionBar
     {connected}
@@ -548,6 +579,7 @@
     on:thresholdChanged={handleThresholdChanged}
     on:kFactorChanged={(e) => kFactor = e.detail}
     on:trained
+    on:openSessions={() => sessionBrowserOpen = !sessionBrowserOpen}
   />
 </div>
 
@@ -702,13 +734,6 @@
     background: var(--border-secondary);
     margin: 0 4px;
     flex-shrink: 0;
-  }
-
-  .signal-levels {
-    display: flex;
-    border-radius: 3px;
-    overflow: hidden;
-    border: 1px solid var(--border-secondary);
   }
 
   .sig-btn {

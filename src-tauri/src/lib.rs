@@ -503,6 +503,11 @@ pub fn run() {
             commands::tt_get_signal_config,
             commands::tt_set_signal_config,
             commands::tt_set_signal_level,
+            // Saved session management
+            commands::tt_list_saved_sessions,
+            commands::tt_load_saved_session,
+            commands::tt_get_all_turns,
+            commands::tt_delete_saved_session,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

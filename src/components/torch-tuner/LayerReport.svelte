@@ -25,15 +25,29 @@
 
   // Forward pass columns — only shown when data is present
   const FWD_COLUMNS = [
-    { key: 'attn_entropy',    label: 'AtnEnt', align: 'right', width: '56px' },
-    { key: 'residual_cosine', label: 'ResCos', align: 'right', width: '56px' },
-    { key: 'gate_sparsity',   label: 'GateSp', align: 'right', width: '56px' },
-    { key: 'rms_scale',       label: 'RMS',    align: 'right', width: '56px' },
+    { key: 'attn_entropy',      label: 'AtnEnt',  align: 'right', width: '56px' },
+    { key: 'residual_norm',     label: 'ResNrm',  align: 'right', width: '56px' },
+    { key: 'residual_cosine',   label: 'ResCos',  align: 'right', width: '56px' },
+    { key: 'gate_sparsity',     label: 'GateSp',  align: 'right', width: '56px' },
+    { key: 'rms_scale',         label: 'RMS',     align: 'right', width: '56px' },
+    { key: 'sparsity',          label: 'KVSpar',  align: 'right', width: '56px' },
+    { key: 'q_proj_norm',       label: 'QNorm',   align: 'right', width: '56px' },
+    { key: 'q_k_cosine',        label: 'QKCos',   align: 'right', width: '56px' },
+    { key: 'logit_confidence',  label: 'LLConf',  align: 'right', width: '56px' },
+    { key: 'logit_top_token',   label: 'LLTok',   align: 'right', width: '44px' },
+    { key: 'entropy_lens',      label: 'EntL',    align: 'right', width: '56px' },
+    { key: 'entropy_lens_deriv',label: 'EntLD',   align: 'right', width: '56px' },
+    { key: 'spectral_centroid', label: 'SpCen',   align: 'right', width: '56px' },
+    { key: 'spectral_bandwidth',label: 'SpBW',    align: 'right', width: '56px' },
+    { key: 'spectral_rolloff',  label: 'SpRol',   align: 'right', width: '56px' },
   ];
 
   // Check if any layer has forward pass data
   $: hasFwdData = enrichedLayers.some(l =>
-    l.attn_entropy != null || l.residual_cosine != null || l.gate_sparsity != null || l.rms_scale != null
+    l.attn_entropy != null || l.residual_norm != null || l.residual_cosine != null ||
+    l.gate_sparsity != null || l.rms_scale != null || l.sparsity != null ||
+    l.q_proj_norm != null || l.q_k_cosine != null || l.logit_confidence != null ||
+    l.entropy_lens != null || l.spectral_centroid != null
   );
 
   $: COLUMNS = hasFwdData
@@ -87,11 +101,22 @@
 
       // Forward pass signals from layer_stats
       const attn_entropy = stat?.attn_entropy ?? null;
+      const residual_norm = stat?.residual_norm ?? null;
       const residual_cosine = stat?.residual_cosine ?? null;
       const gate_sparsity = stat?.gate_sparsity ?? null;
       const rms_scale = stat?.rms_scale ?? null;
+      const sparsity = stat?.sparsity ?? null;
+      const q_proj_norm = stat?.q_proj_norm ?? null;
+      const q_k_cosine = stat?.q_k_cosine ?? null;
+      const logit_confidence = stat?.logit_confidence ?? null;
+      const logit_top_token = stat?.logit_top_token ?? null;
+      const entropy_lens = stat?.entropy_lens ?? null;
+      const entropy_lens_deriv = stat?.entropy_lens_deriv ?? null;
+      const spectral_centroid = stat?.spectral_centroid ?? null;
+      const spectral_bandwidth = stat?.spectral_bandwidth ?? null;
+      const spectral_rolloff = stat?.spectral_rolloff ?? null;
 
-      return { ...layer, std_dev: stdDev, delta, attn_entropy, residual_cosine, gate_sparsity, rms_scale };
+      return { ...layer, std_dev: stdDev, delta, attn_entropy, residual_norm, residual_cosine, gate_sparsity, rms_scale, sparsity, q_proj_norm, q_k_cosine, logit_confidence, logit_top_token, entropy_lens, entropy_lens_deriv, spectral_centroid, spectral_bandwidth, spectral_rolloff };
     });
 
     // Compute percentile rank within each zone
@@ -383,10 +408,15 @@
                 </td>
               {/if}
               {#if hasFwdData}
-                <td class="col-num" style="opacity:{layerOpacity(layer.pctile)}">{fmt6(layer.attn_entropy)}</td>
-                <td class="col-num" style="opacity:{layerOpacity(layer.pctile)}">{fmt6(layer.residual_cosine)}</td>
-                <td class="col-num" style="opacity:{layerOpacity(layer.pctile)}">{fmt6(layer.gate_sparsity)}</td>
-                <td class="col-num" style="opacity:{layerOpacity(layer.pctile)}">{fmt6(layer.rms_scale)}</td>
+                {#each FWD_COLUMNS as col}
+                  <td class="col-num" style="opacity:{layerOpacity(layer.pctile)}">
+                    {#if col.key === 'logit_top_token'}
+                      {layer[col.key] != null ? layer[col.key] : '\u2014'}
+                    {:else}
+                      {fmt6(layer[col.key])}
+                    {/if}
+                  </td>
+                {/each}
               {/if}
               <td class="col-pctile" style="color:{pctileColor(layer.pctile)}; font-weight:{layer.pctile >= 75 ? 700 : 400}">{fmtPctile(layer.pctile)}</td>
               <td class="col-bar">

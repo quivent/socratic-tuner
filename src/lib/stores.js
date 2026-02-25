@@ -94,6 +94,12 @@ export const trainingInProgress = writable(false);
 // Active adapter state (tracks what's loaded on the MLX server)
 export const activeAdapter = writable(null); // { path, name, metadata } or null
 
+// Torch Tuner shared state (consumed by SignalAtlas and other views)
+export const torchTunerTurns = writable([]);
+export const torchTunerConnected = writable(false);
+// Inference pipeline phase: null (idle) | 'send' | 'server' | 'parse'
+export const torchTunerPhase = writable(null);
+
 // Derived stores
 export const totalTurns = derived(discourseTurns, $turns => $turns.length);
 

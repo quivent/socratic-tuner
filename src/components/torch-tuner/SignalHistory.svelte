@@ -16,8 +16,11 @@
     attn_entropy: t.signals.attn_entropy ?? null,
     residual_drift: t.signals.residual_drift ?? null,
     gate_sparsity: t.signals.gate_sparsity ?? null,
+    decision_depth: t.signals.decision_depth ?? null,
+    entropy_profile_slope: t.signals.entropy_profile_slope ?? null,
+    spectral_complexity: t.signals.spectral_complexity ?? null,
   }));
-  $: hasFwdSignals = rows.some(r => r.attn_entropy != null || r.residual_drift != null || r.gate_sparsity != null);
+  $: hasFwdSignals = rows.some(r => r.attn_entropy != null || r.residual_drift != null || r.gate_sparsity != null || r.decision_depth != null || r.entropy_profile_slope != null || r.spectral_complexity != null);
   $: n = rows.length;
 
   // ── Summary statistics ──────────────────────────────────────────────
@@ -62,7 +65,7 @@
   }
 
   const baseCorrLabels = ['DA', 'Qual', 'Nov', 'Coh'];
-  const fwdCorrLabels = ['AE', 'RD', 'GS'];
+  const fwdCorrLabels = ['AE', 'RD', 'GS', 'DD', 'EPS', 'SC'];
   $: corrLabels = hasFwdSignals ? [...baseCorrLabels, ...fwdCorrLabels] : baseCorrLabels;
   $: corrVecs = hasFwdSignals ? [
     rows.map(r => r.da),
@@ -72,6 +75,9 @@
     rows.map(r => r.attn_entropy ?? 0),
     rows.map(r => r.residual_drift ?? 0),
     rows.map(r => r.gate_sparsity ?? 0),
+    rows.map(r => r.decision_depth ?? 0),
+    rows.map(r => r.entropy_profile_slope ?? 0),
+    rows.map(r => r.spectral_complexity ?? 0),
   ] : [
     rows.map(r => r.da),
     rows.map(r => r.quality),
@@ -136,16 +142,20 @@
     { key: 'coherence', color: '#c084fc', label: 'Coherence' },
   ];
   const FWD_SIGNALS = [
-    { key: 'attn_entropy',   color: '#fb923c', label: 'AtnEnt' },
-    { key: 'residual_drift', color: '#a78bfa', label: 'ResDrift' },
-    { key: 'gate_sparsity',  color: '#2dd4bf', label: 'GateSp' },
+    { key: 'attn_entropy',         color: '#fb923c', label: 'AtnEnt' },
+    { key: 'residual_drift',       color: '#a78bfa', label: 'ResDrift' },
+    { key: 'gate_sparsity',        color: '#2dd4bf', label: 'GateSp' },
+    { key: 'decision_depth',       color: '#fbbf24', label: 'DecDep' },
+    { key: 'entropy_profile_slope',color: '#e879f9', label: 'EPS' },
+    { key: 'spectral_complexity',  color: '#38bdf8', label: 'SpComp' },
   ];
   $: SIGNALS = hasFwdSignals ? [...BASE_SIGNALS, ...FWD_SIGNALS] : BASE_SIGNALS;
 
   $: sparkMax = rows.length > 0
     ? Math.max(
         ...rows.flatMap(r => [r.da, r.quality, r.novelty, r.coherence,
-          r.attn_entropy ?? 0, r.residual_drift ?? 0, r.gate_sparsity ?? 0]),
+          r.attn_entropy ?? 0, r.residual_drift ?? 0, r.gate_sparsity ?? 0, r.decision_depth ?? 0,
+          r.entropy_profile_slope ?? 0, r.spectral_complexity ?? 0]),
         threshold + 0.05,
         0.01
       )
@@ -269,6 +279,9 @@
             {#if r.attn_entropy != null}<span style="color:#fb923c">AE {r.attn_entropy.toFixed(4)}</span>{/if}
             {#if r.residual_drift != null}<span style="color:#a78bfa">RD {r.residual_drift.toFixed(4)}</span>{/if}
             {#if r.gate_sparsity != null}<span style="color:#2dd4bf">GS {r.gate_sparsity.toFixed(4)}</span>{/if}
+            {#if r.decision_depth != null}<span style="color:#fbbf24">DD {r.decision_depth.toFixed(4)}</span>{/if}
+            {#if r.entropy_profile_slope != null}<span style="color:#e879f9">EPS {r.entropy_profile_slope.toFixed(4)}</span>{/if}
+            {#if r.spectral_complexity != null}<span style="color:#38bdf8">SC {r.spectral_complexity.toFixed(4)}</span>{/if}
           </div>
         {/if}
       </div>
@@ -336,6 +349,9 @@
               <th class="col-num">AE</th>
               <th class="col-num">RD</th>
               <th class="col-num">GS</th>
+              <th class="col-num">DD</th>
+              <th class="col-num">EPS</th>
+              <th class="col-num">SC</th>
             {/if}
             <th class="col-status"></th>
             <th class="col-num">&Delta;DA</th>
@@ -359,6 +375,9 @@
                 <td class="cell-num" style="color:#fb923c">{t.attn_entropy != null ? t.attn_entropy.toFixed(3) : '\u2014'}</td>
                 <td class="cell-num" style="color:#a78bfa">{t.residual_drift != null ? t.residual_drift.toFixed(4) : '\u2014'}</td>
                 <td class="cell-num" style="color:#2dd4bf">{t.gate_sparsity != null ? t.gate_sparsity.toFixed(3) : '\u2014'}</td>
+                <td class="cell-num" style="color:#fbbf24">{t.decision_depth != null ? t.decision_depth.toFixed(3) : '\u2014'}</td>
+                <td class="cell-num" style="color:#e879f9">{t.entropy_profile_slope != null ? t.entropy_profile_slope.toFixed(4) : '\u2014'}</td>
+                <td class="cell-num" style="color:#38bdf8">{t.spectral_complexity != null ? t.spectral_complexity.toFixed(4) : '\u2014'}</td>
               {/if}
               <td class="cell-status">{t.da >= threshold ? '\u2713' : '\u2014'}</td>
               <td class="cell-num cell-delta" style="color:{delta !== null ? deltaColor(delta) : '#555'}">

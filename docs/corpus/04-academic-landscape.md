@@ -231,4 +231,203 @@ But none of these combine real-time signal extraction, zone-mapped neurotransmit
 
 ---
 
-*Last updated: 2026-02-23. This document covers 40+ papers across 10 research areas. The Socratic Tuner's unique contribution lies at the intersection of real-time mechanistic interpretability, neurotransmitter-analog modeling, and signal-driven adaptive fine-tuning -- a combination without direct precedent in the published literature.*
+## Appendix A: Per-Paper Coverage Matrix
+
+### Scoring Method
+
+Each paper is scored 0–100% against 10 capability categories of the Socratic Tuner system. The score represents: *what fraction of what our system does in this category does this paper cover or directly inform?* A paper scoring 80% on "Attention" means it addresses ~80% of our attention entropy extraction and analysis approach. A paper scoring 5% provides only tangential relevance.
+
+**Aggregate** = unweighted mean across all 10 categories. This measures how much of *the complete system* a single paper covers. No paper should score high here — the system's novelty is the combination.
+
+### Category Key
+
+| Abbr | Category | What Our System Does |
+|------|----------|---------------------|
+| **KV** | KV Cache Signals | Read raw K/V tensors during inference; compute per-layer stats (mean, max, std, sparsity) |
+| **Attn** | Attention Entropy | Per-head attention weight entropy, recency ratio, focused vs. diffuse patterns |
+| **Res** | Residual Stream | Hidden state norms, layer-to-layer cosine similarity, representation drift |
+| **Gate** | MLP/Gate Analysis | SwiGLU gate sparsity, activation magnitude, knowledge circuit detection |
+| **LL** | Logit Lens | Project intermediate hidden states through unembedding; decision depth |
+| **Zone** | Zone Architecture | Map 80 layers → 5 neurotransmitter-analog zones with functional semantics |
+| **LoRA** | Signal-Triggered Training | DA threshold triggers LoRA adapter generation; rank allocation by zone activity |
+| **Steer** | Steering Vectors | 32-dim mind identity vectors applied at inference time |
+| **RT** | Real-time Instrumentation | Online signal extraction during live dialogue, not post-hoc analysis |
+| **LD** | Learning Detection | Detect genuine learning from signal aggregates (DA formula, novelty, coherence) |
+
+---
+
+### Section 1 — Mechanistic Interpretability
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 1 | Rai, Zhou, Feng, Saparov & Yao (2024) — MI survey | 2407.02646 | 10 | 20 | 20 | 15 | 15 | 10 | 5 | 10 | 5 | 5 | **12** |
+| 2 | Bereska & Gavves (2024) — MI for AI safety | 2404.14082 | 5 | 15 | 15 | 10 | 10 | 5 | 5 | 10 | 10 | 5 | **9** |
+| 3 | Elhage et al. (2022) — Toy Models of Superposition | 2209.10652 | 10 | 10 | 25 | 15 | 5 | 20 | 0 | 5 | 0 | 5 | **10** |
+| 4 | Cunningham et al. (2023) — Sparse Autoencoders | 2309.08600 | 5 | 5 | 30 | 15 | 5 | 10 | 0 | 5 | 5 | 0 | **8** |
+| 5 | Templeton et al. (2024) — Scaling Monosemanticity | TC 2024 | 5 | 10 | 30 | 15 | 5 | 15 | 0 | 10 | 5 | 5 | **10** |
+
+### Section 2 — Attention Analysis
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 6 | Zhai et al. (2023) — Attention entropy & stability | 2303.06296 | 5 | **80** | 10 | 5 | 0 | 10 | 5 | 0 | 20 | 30 | **17** |
+| 7 | Choi, Son, Kim & Kim (2025) — HIES | 2510.13832 | 5 | **70** | 5 | 5 | 0 | 15 | 10 | 0 | 10 | 15 | **14** |
+| 8 | Zhang, Wang et al. (2024) — Parallel context entropy | 2412.16545 | 15 | **60** | 5 | 5 | 0 | 5 | 0 | 5 | 15 | 10 | **12** |
+| 9 | Olsson et al. (2022) — Induction Heads | 2209.11895 | 15 | **70** | 15 | 5 | 5 | 20 | 5 | 5 | 15 | **40** | **20** |
+
+### Section 3 — Residual Stream & Representation
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 10 | Yu et al. (2023) — Residual stream predictions | 2312.12141 | 10 | 15 | **75** | 25 | 20 | 20 | 5 | 0 | 10 | 10 | **19** |
+| 11 | Gurnee & Tegmark (2023) — Space/time neurons | 2310.02207 | 5 | 5 | **65** | 10 | 5 | 25 | 0 | 5 | 0 | 5 | **13** |
+| 12 | Lawson et al. (2024) — Multi-layer SAEs | 2409.04185 | 5 | 5 | **65** | 10 | 10 | 30 | 0 | 5 | 5 | 5 | **14** |
+| 13 | Ferrando et al. (2024) — Interpretability primer | 2405.00208 | 10 | 25 | 25 | 20 | 25 | 10 | 5 | 10 | 10 | 5 | **15** |
+| 14 | Miao et al. (2026) — CORAL | 2602.06022 | 10 | 10 | **70** | 10 | 15 | 10 | 10 | **40** | **50** | 20 | **25** |
+
+### Section 4 — MLP/Gate Analysis
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 15 | Geva et al. (2021) — FFN as key-value memories | 2012.14913 | 20 | 5 | 10 | **75** | 10 | **35** | 5 | 0 | 0 | 5 | **17** |
+| 16 | Gerstner & Schutze (2025) — Enrichment/depletion | 2505.17936 | 5 | 5 | 15 | **75** | 5 | **40** | 5 | 5 | 0 | 5 | **16** |
+| 17 | Qiu et al. (2025) — Sigmoid gates for attention | 2505.06708 | 5 | 40 | 10 | **50** | 0 | 10 | 5 | 5 | 10 | 5 | **14** |
+
+### Section 5 — Logit Lens Family
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 18 | nostalgebraist (2020) — Logit Lens | LW 2020 | 5 | 5 | 30 | 5 | **90** | 15 | 0 | 0 | 10 | 10 | **17** |
+| 19 | Belrose et al. (2023) — Tuned Lens | 2303.08112 | 5 | 5 | 30 | 5 | **85** | 15 | 5 | 5 | 15 | 15 | **19** |
+| 20 | Katz et al. (2024) — Backward Lens | 2402.12865 | 5 | 10 | 25 | 10 | **60** | 10 | 10 | 5 | 5 | 10 | **15** |
+| 21 | Wang (2025) — LogitLens4LLMs | 2503.11667 | 10 | 15 | 20 | 15 | **85** | 10 | 0 | 0 | **30** | 5 | **19** |
+
+### Section 6 — KV Cache Research
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 22 | Zhang, Sheng et al. (2023) — H2O | 2306.14048 | **75** | 35 | 5 | 5 | 0 | 10 | 0 | 0 | 25 | 10 | **17** |
+| 23 | Li, Huang et al. (2024) — SnapKV | 2404.14469 | **70** | 30 | 5 | 5 | 0 | 15 | 0 | 0 | 20 | 5 | **15** |
+| 24 | Xiao et al. (2023) — StreamingLLM | 2309.17453 | **65** | 40 | 5 | 5 | 0 | 10 | 0 | 0 | 25 | 5 | **16** |
+| 25 | Li, Li et al. (2024) — KV Cache Survey | 2412.19442 | **80** | 20 | 5 | 5 | 5 | 5 | 5 | 0 | 15 | 5 | **15** |
+| 26 | Beyond Speedup (2025) — KV cache for reasoning | 2601.20326 | **80** | 10 | 20 | 5 | 5 | 10 | 10 | 15 | **40** | 25 | **22** |
+
+### Section 7 — Causal Tracing & Circuit Discovery
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 27 | Meng et al. (2022) — ROME | 2202.05262 | 10 | 10 | 20 | 30 | 10 | **40** | 15 | 10 | 5 | 10 | **16** |
+| 28 | Wang, Variengien et al. (2022) — IOI circuit | 2211.00593 | 10 | **50** | 15 | 10 | 5 | 30 | 0 | 5 | 5 | 5 | **14** |
+| 29 | Conmy et al. (2023) — ACDC | 2304.14997 | 5 | 25 | 15 | 15 | 5 | 25 | 0 | 5 | 5 | 5 | **11** |
+| 30 | Geiger et al. (2025) — Causal Abstraction | 2301.04709 | 5 | 15 | 15 | 10 | 10 | 20 | 5 | 20 | 5 | 10 | **12** |
+
+### Section 8 — LoRA & Adaptive Fine-Tuning
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 31 | Hu et al. (2022) — LoRA | 2106.09685 | 0 | 5 | 5 | 5 | 0 | 5 | **95** | 10 | 5 | 5 | **14** |
+| 32 | Zhang, Chen et al. (2023) — AdaLoRA | 2303.10512 | 5 | 10 | 5 | 10 | 5 | 20 | **85** | 5 | 15 | 25 | **19** |
+| 33 | Liu et al. (2024) — DoRA | 2402.09353 | 0 | 5 | 10 | 5 | 0 | 5 | **85** | 10 | 5 | 10 | **14** |
+| 34 | Qing et al. (2024) — AlphaLoRA | 2410.10054 | 5 | 5 | 5 | 10 | 5 | 30 | **80** | 5 | 10 | 25 | **18** |
+| 35 | Huang & Balestriero (2024) — ALLoRA | 2410.09692 | 0 | 5 | 5 | 5 | 0 | 5 | **75** | 5 | 10 | 15 | **13** |
+
+### Section 9 — Neuromodulation in AI
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 36 | Mei et al. (2025) — Multi-neuromodulator | 2501.06762 | 5 | 10 | 10 | 10 | 0 | **60** | 15 | 15 | 30 | **55** | **21** |
+| 37 | Tang et al. (2023) — NHL | 2303.00914 | 5 | 5 | 10 | 10 | 0 | 15 | 20 | 15 | **35** | **35** | **15** |
+| 38 | Neuromodulated SNN (2022) | 2206.12520 | 0 | 0 | 5 | 10 | 0 | 15 | 10 | 10 | 20 | 25 | **10** |
+| 39 | Wang, Guo et al. (2024) — NeuronML | 2411.06746 | 0 | 5 | 10 | 15 | 0 | 30 | 15 | 10 | 20 | 25 | **13** |
+
+### Section 10 — Steering Vectors
+
+| # | Paper | arXiv | KV | Attn | Res | Gate | LL | Zone | LoRA | Steer | RT | LD | **Agg** |
+|---|-------|-------|:--:|:----:|:---:|:----:|:--:|:----:|:----:|:-----:|:--:|:--:|:-------:|
+| 40 | Zou et al. (2023) — RepE | 2310.01405 | 5 | 10 | 25 | 5 | 5 | 10 | 5 | **80** | 25 | 15 | **19** |
+| 41 | Turner et al. (2023) — ActAdd | 2308.10248 | 5 | 5 | 20 | 5 | 5 | 10 | 5 | **85** | 30 | 5 | **18** |
+
+---
+
+### Aggregate Rankings: Papers by Total Coverage of Our System
+
+| Rank | Paper | Agg % | Primary Contribution | Gap (what they don't cover) |
+|------|-------|:-----:|---------------------|---------------------------|
+| 1 | **Miao et al. (2026) — CORAL** | **25** | Residual activation probes for real-time steering | No zone mapping, no training trigger, no KV cache |
+| 2 | **Beyond Speedup (2025)** | **22** | KV cache as reasoning substrate, online | No attention entropy, no gate analysis, no LoRA |
+| 3 | **Mei et al. (2025) — Multi-neuromodulator** | **21** | DA/ACh/NA modeled for adaptive learning | No KV cache extraction, no logit lens, no attention entropy |
+| 4 | **Olsson et al. (2022) — Induction Heads** | **20** | Signal-to-learning-ability temporal correlation | No gate analysis, no training pipeline, no steering |
+| 5 | **Yu et al. (2023) — Residual stream** | **19** | All layers contribute to prediction | No KV cache, no steering, no training trigger |
+| 5 | **Belrose et al. (2023) — Tuned Lens** | **19** | Reliable per-layer predictions, anomaly detection | No KV cache, no gates, no zone mapping, no steering |
+| 5 | **Wang (2025) — LogitLens4LLMs** | **19** | Production-scale logit lens with low overhead | No zone mapping, no training, no steering, no learning detection |
+| 5 | **AdaLoRA — Zhang et al. (2023)** | **19** | Adaptive rank by layer importance | No KV cache reading, no attention entropy, no residual stream |
+| 5 | **Zou et al. (2023) — RepE** | **19** | Population-level representation engineering | No KV cache, no gates, no logit lens, no zone mapping |
+| 10 | **Turner et al. (2023) — ActAdd** | **18** | Inference-time computed steering | No KV cache, no gates, no logit lens, no learning detection |
+| 10 | **Qing et al. (2024) — AlphaLoRA** | **18** | Per-layer training quality allocation | No KV cache, no attention, no residual stream |
+| 12 | **Zhai et al. (2023) — Attn entropy** | **17** | Entropy as training stability diagnostic | No KV cache, no gates, no logit lens, no steering |
+| 12 | **nostalgebraist (2020) — Logit Lens** | **17** | Invented the concept | No KV cache, no gates, no zone, no training, no steering |
+| 12 | **Geva et al. (2021) — FFN as memories** | **17** | Layer hierarchy for FFN function | No KV cache reading, no attention, no real-time |
+| 12 | **H2O — Zhang et al. (2023)** | **17** | Heavy-hitter attention mass in KV cache | No residual, no gates, no logit lens, no training |
+| 16 | **Gerstner & Schutze (2025)** | **16** | Gate enrichment/depletion by depth | No KV cache, no attention, no real-time |
+| 16 | **StreamingLLM — Xiao et al. (2023)** | **16** | Attention sinks in KV cache | No residual, no gates, no logit lens, no training |
+| 16 | **ROME — Meng et al. (2022)** | **16** | Localized factual storage in FFN | No KV cache reading, no real-time instrumentation |
+| 19 | **Ferrando et al. (2024) — Primer** | **15** | Comprehensive component-level reference | Survey — broad but shallow across all categories |
+| 19 | **SnapKV — Li et al. (2024)** | **15** | Head consistency in KV cache | No residual, no gates, no logit lens, no training |
+| 19 | **KV Cache Survey — Li et al. (2024)** | **15** | Comprehensive KV cache taxonomy | Survey — no gate, no logit lens, no steering |
+| 19 | **Backward Lens — Katz et al. (2024)** | **15** | Gradient-space decomposition | Different paradigm (backward pass vs our forward pass) |
+| 19 | **NHL — Tang et al. (2023)** | **15** | Hebbian neuro-modulated test-time adaptation | Different architecture (not transformer KV based) |
+| 24 | **HIES — Choi et al. (2025)** | **14** | Head importance + entropy scoring | No residual, no gates, no logit lens, no training |
+| 24 | **Lawson et al. (2024) — Multi-layer SAEs** | **14** | Cross-layer feature activation patterns | No KV cache, no attention entropy, no training |
+| 24 | **Sigmoid gates — Qiu et al. (2025)** | **14** | Gating improves attention stability | Architectural change, not instrumentation |
+| 24 | **IOI — Wang et al. (2022)** | **14** | Circuit reverse-engineering, head classification | Post-hoc analysis, no training, no real-time |
+| 24 | **LoRA — Hu et al. (2022)** | **14** | Foundation: low-rank adaptation | Pure training technique, no signal extraction |
+| 24 | **DoRA — Liu et al. (2024)** | **14** | Magnitude/direction weight decomposition | No signal extraction, no real-time |
+| 30 | **ALLoRA — Huang et al. (2024)** | **13** | Adaptive per-parameter learning rates | No signal extraction, no real-time instrumentation |
+| 30 | **Gurnee & Tegmark (2023)** | **13** | Structured representations in residual stream | No KV cache, no attention, no training |
+| 30 | **NeuronML — Wang et al. (2024)** | **13** | Frugality/plasticity/sensitivity framework | Different domain (meta-learning, not transformers) |
+| 33 | **Zhang, Wang et al. (2024)** | **12** | Entropy in parallel context | Narrow focus on entropy + context length |
+| 33 | **Rai et al. (2024) — MI survey** | **12** | Broad survey of MI | Survey breadth, no implementation depth |
+| 33 | **Causal Abstraction — Geiger et al. (2025)** | **12** | Theoretical unification of MI methods | Theory, not instrumentation |
+| 36 | **ACDC — Conmy et al. (2023)** | **11** | Automated circuit discovery | Post-hoc analysis, narrow scope |
+| 37 | **Templeton et al. (2024)** | **10** | Features at production scale | Validates premise, not implementation |
+| 37 | **Elhage et al. (2022) — Superposition** | **10** | Feature geometry in neurons | Theoretical foundation only |
+| 37 | **Neuromodulated SNN (2022)** | **10** | Neuromodulated plasticity in SNNs | Different computational paradigm entirely |
+| 40 | **Bereska & Gavves (2024)** | **9** | MI for safety framing | Framing paper, not technical overlap |
+| 41 | **Cunningham et al. (2023) — SAEs** | **8** | Monosemantic feature recovery | Specific technique, limited overlap with our pipeline |
+
+---
+
+### Category Coverage Summary: Best Paper Per Category
+
+| Category | Best Paper | Score | Runner-up | Score |
+|----------|-----------|:-----:|-----------|:-----:|
+| **KV Cache Signals** | KV Cache Survey (Li et al. 2024), Beyond Speedup | 80 | H2O (Zhang et al. 2023) | 75 |
+| **Attention Entropy** | Zhai et al. 2023 | 80 | Olsson et al. 2022 (Induction Heads), HIES | 70 |
+| **Residual Stream** | Yu et al. 2023 | 75 | CORAL (Miao et al. 2026) | 70 |
+| **MLP/Gate** | Geva et al. 2021, Gerstner & Schutze 2025 | 75 | Sigmoid gates (Qiu et al. 2025) | 50 |
+| **Logit Lens** | nostalgebraist 2020 | 90 | Tuned Lens, LogitLens4LLMs | 85 |
+| **Zone Architecture** | Mei et al. 2025 | 60 | ROME (Meng et al. 2022), Gerstner & Schutze | 40 |
+| **LoRA Training** | Hu et al. 2022 | 95 | AdaLoRA, DoRA | 85 |
+| **Steering Vectors** | ActAdd (Turner et al. 2023) | 85 | RepE (Zou et al. 2023) | 80 |
+| **Real-time Instrumentation** | CORAL (Miao et al. 2026) | 50 | Beyond Speedup | 40 |
+| **Learning Detection** | Mei et al. 2025 | 55 | Olsson et al. 2022 (Induction Heads) | 40 |
+
+### The Coverage Gap
+
+The highest single-paper aggregate is **25%** (CORAL). The mean across all 41 papers is **14.7%**. This quantifies the system's novelty claim from Section 11: no existing paper covers more than a quarter of what the Socratic Tuner does, and the average paper covers less than one-sixth.
+
+The two categories with the **lowest best-paper coverage** are:
+
+1. **Learning Detection** (best: 55%) — No published work implements our specific DA aggregate formula or the concept of signal-driven training decisions from a neurotransmitter-analog framework.
+2. **Real-time Instrumentation** (best: 50%) — CORAL is the closest, but it operates on residual activations for steering, not on KV cache + attention + gate + logit lens signals for learning detection during live multi-mind dialogue.
+
+The two categories with the **highest best-paper coverage** are:
+
+1. **LoRA Training** (best: 95%) — Our LoRA pipeline is a direct application of Hu et al. (2022). The novelty is not in the LoRA mechanism but in what triggers it and how rank is allocated.
+2. **Logit Lens** (best: 90%) — Our logit lens integration is a direct descendant of nostalgebraist (2020). The novelty is using it as a real-time signal component in a DA aggregate, not the projection technique itself.
+
+This pattern confirms the architectural thesis: the Socratic Tuner's contribution is not any single technique but the **closed-loop integration** of interpretability signals → zone mapping → learning detection → training decisions, operating in real time during Socratic dialogue.
+
+---
+
+*Appendix added: 2026-02-24. Coverage scores are qualitative assessments based on method overlap, not citation impact or paper quality. A low score means limited overlap with our specific system, not that the paper is unimportant.*

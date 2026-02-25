@@ -392,6 +392,7 @@
 
       <div class="training-controls">
         <div class="threshold-control">
+          <!-- svelte-ignore a11y-label-has-associated-control -->
           <label>Weight Floor: {weightFloor.toFixed(2)}</label>
           <input
             type="range"
@@ -444,6 +445,7 @@
         ></textarea>
 
         <div class="rating-row">
+          <!-- svelte-ignore a11y-label-has-associated-control -->
           <label>Rating:</label>
           <div class="rating-buttons">
             {#each [1, 2, 3, 4, 5] as r}
@@ -539,6 +541,7 @@
 
       <div class="settings-grid">
         <div class="setting">
+          <!-- svelte-ignore a11y-label-has-associated-control -->
           <label>Learning Rate</label>
           <input
             type="range"
@@ -552,6 +555,7 @@
         </div>
 
         <div class="setting">
+          <!-- svelte-ignore a11y-label-has-associated-control -->
           <label>Exploration Rate</label>
           <input
             type="range"

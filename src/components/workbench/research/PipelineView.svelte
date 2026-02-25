@@ -496,49 +496,6 @@
     font-family: monospace;
   }
 
-  /* ── Normalization detail ──────────────────────────────────── */
-  .norm-transform {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 2px 0;
-  }
-
-  .norm-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 9px;
-    color: var(--text-secondary, #aaa);
-  }
-
-  .norm-arrow {
-    color: var(--text-disabled, #555);
-  }
-
-  .norm-note {
-    font-size: 7px;
-    color: var(--text-disabled, #555);
-  }
-
-  .norm-formula-sub {
-    font-family: monospace;
-    font-size: 7px;
-    color: var(--text-disabled, #666);
-    padding-left: 16px;
-    margin-top: -1px;
-    margin-bottom: 1px;
-  }
-
-  .mini-sigmoid {
-    display: flex;
-    justify-content: center;
-    padding: 2px 0;
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.04);
-  }
-
   /* ── DA equation ───────────────────────────────────────────── */
   .da-equation {
     font-family: monospace;
@@ -548,11 +505,6 @@
     padding: 3px 0;
     background: rgba(74, 222, 128, 0.04);
     border-radius: 2px;
-  }
-
-  .da-w {
-    color: #facc15;
-    font-weight: 600;
   }
 
   .da-result {
@@ -596,11 +548,13 @@
     padding: 1px 3px;
     text-align: center;
     -moz-appearance: textfield;
+    appearance: textfield;
   }
 
   .zone-edit-input::-webkit-inner-spin-button,
   .zone-edit-input::-webkit-outer-spin-button {
     -webkit-appearance: none;
+    appearance: none;
     margin: 0;
   }
 

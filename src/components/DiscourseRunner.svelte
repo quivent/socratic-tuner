@@ -385,22 +385,6 @@
     gap: 16px;
   }
 
-  .toggle-memory-btn {
-    padding: 6px 12px;
-    background: #1a1a24;
-    border: 1px solid #333;
-    border-radius: 6px;
-    color: #888;
-    font-size: 11px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .toggle-memory-btn:hover {
-    border-color: #9370DB;
-    color: #9370DB;
-  }
-
   .main-layout {
     display: flex;
     flex: 1;
@@ -488,16 +472,4 @@
     cursor: not-allowed;
   }
 
-  .memory-sidebar {
-    width: 320px;
-    border-left: 1px solid #1a1a24;
-    overflow: hidden;
-  }
-
-  .memory-sidebar :global(.memory-panel) {
-    max-height: none;
-    height: 100%;
-    border: none;
-    border-radius: 0;
-  }
 </style>

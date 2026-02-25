@@ -549,7 +549,7 @@
   {#if notifications.length > 0}
     <div class="toast-stack">
       {#each notifications as n (n.id)}
-        <div class="toast {n.type}" on:click={() => notifications = notifications.filter(x => x.id !== n.id)}>
+        <div class="toast {n.type}" role="button" tabindex="0" on:click={() => notifications = notifications.filter(x => x.id !== n.id)} on:keydown={e => e.key === 'Enter' && (notifications = notifications.filter(x => x.id !== n.id))}>
           <span class="toast-icon">{n.type === 'success' ? '+' : n.type === 'error' ? '!' : '>'}</span>
           {n.msg}
         </div>
@@ -2426,7 +2426,6 @@
   }
   .guidance li { margin-bottom: 3px; }
   .guidance strong { color: var(--text-primary); }
-  .guidance em { color: var(--text-muted); }
   .guidance-cols {
     display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0;
   }
@@ -2449,11 +2448,6 @@
   /* ── Hypotheses ─────────────────────────────────────────── */
   .hyp-intro { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin: 0 0 4px; }
   .hyp-section { margin-bottom: 18px; }
-  .hyp-section h4 {
-    font-size: 12px; font-weight: 700; color: var(--text-primary);
-    margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.5px;
-  }
-
   .signal-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sig-row { display: flex; align-items: center; gap: 10px; }
   .sig-name { font-size: 11px; font-weight: 600; color: var(--text-muted); width: 70px; flex-shrink: 0; }
@@ -2607,7 +2601,6 @@
   .last-turn-card {
     padding: 12px 14px; background: var(--bg-primary); border-radius: 4px;
   }
-  .last-turn-card h4 { font-size: 12px; font-weight: 700; color: var(--text-primary); margin: 0 0 8px; }
   .lt-signals { font-size: 11px; font-family: 'SF Mono', monospace; color: var(--text-secondary); }
 
   /* ── Responsive ─────────────────────────────────────────── */

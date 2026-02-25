@@ -340,6 +340,7 @@
   });
 </script>
 
+<!-- svelte-ignore a11y-no-noninteractive-tabindex -->
 <div
   class="matrix-inspector"
   bind:this={containerRef}
@@ -430,6 +431,9 @@
                   on:mouseenter={(e) => handleCellMouseEnter(rowIdx, colIdx, e)}
                   on:mouseleave={handleCellMouseLeave}
                   on:click={() => handleCellClick(rowIdx, colIdx)}
+                  on:keydown={(e) => e.key === 'Enter' && handleCellClick(rowIdx, colIdx)}
+                  role="button"
+                  tabindex="0"
                   title="{absoluteRow},{absoluteCol}: {formatValue(value)}"
                 >
                   {#if cellSize >= 28}

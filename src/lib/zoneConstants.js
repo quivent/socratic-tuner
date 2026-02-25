@@ -12,7 +12,6 @@ export const ZONE_COLORS = {
   ACh:  '#facc15',
   NE:   '#c084fc',
   DA:   '#f87171',
-  '5-HT': '#fb923c',
 };
 
 export const ZONE_RANGES = [

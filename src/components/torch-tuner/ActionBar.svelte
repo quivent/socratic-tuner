@@ -202,6 +202,7 @@
     </button>
 
     <div class="threshold-group">
+      <!-- svelte-ignore a11y-label-has-associated-control -->
       <label>Sensitivity: {kFactor.toFixed(1)}σ</label>
       <input type="range" min="0.5" max="3.0" step="0.1" value={kFactor} on:change={handleKFactorChange} />
       {#if bestZ > 0}
@@ -216,6 +217,7 @@
       <button class="sec-btn" on:click={handleSave} disabled={!connected || saving || turns.length === 0}>
         {saving ? '...' : 'Save'}
       </button>
+      <button class="sec-btn sessions" on:click={() => dispatch('openSessions')}>Sessions</button>
       {#if showLoadInput}
         <input
           type="text"
@@ -364,6 +366,7 @@
     cursor: not-allowed;
   }
 
+  .sec-btn.sessions { color: #60a5fa; border-color: rgba(96, 165, 250, 0.3); }
   .sec-btn.config { color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); }
   .sec-btn.save-config { color: #4ade80; border-color: rgba(74, 222, 128, 0.3); margin-left: auto; }
 

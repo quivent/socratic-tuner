@@ -5,7 +5,7 @@
   export let connected = false;
   export let turns = [];
   export let threshold = 0.6;
-  export let status = null;
+  export const status = null;
 
   const dispatch = createEventDispatcher();
 

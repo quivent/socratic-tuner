@@ -142,11 +142,13 @@
     padding: 1px 3px;
     text-align: right;
     -moz-appearance: textfield;
+    appearance: textfield;
   }
 
   .param-num::-webkit-inner-spin-button,
   .param-num::-webkit-outer-spin-button {
     -webkit-appearance: none;
+    appearance: none;
     margin: 0;
   }
 

@@ -1379,7 +1379,6 @@ pub struct TorchTunerSession {
 
 impl TorchTunerSession {
     pub fn new() -> Self {
-        use crate::mlx::{MLX_SERVER_HOST, SOCRATIC_SERVER_PORT};
         let session_id = format!("socratic-{}", &uuid::Uuid::new_v4().to_string()[..12]);
         Self {
             session_id,
@@ -1389,7 +1388,7 @@ impl TorchTunerSession {
             model_name: None,
             trained: false,
             connected: false,
-            server_url: format!("http://{}:{}", MLX_SERVER_HOST, SOCRATIC_SERVER_PORT),
+            server_url: crate::mlx::GH200_SERVER_URL.to_string(),
             training_config: TrainingConfig::default(),
             auto_train: false,
             auto_train_threshold: 5,

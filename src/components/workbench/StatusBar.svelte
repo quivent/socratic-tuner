@@ -7,7 +7,7 @@
   export let sessionId = '';
   export let serverUrl = '';
   export let turns = [];
-  export let threshold = 0.6;
+  export let threshold = 0.10;
   export let status = null;
   export let saving = false;
   export let resetting = false;
@@ -108,6 +108,7 @@
   <!-- ── Server URL ────────────────────────────────────────── -->
   <div class="section url-section">
     {#if editingUrl}
+      <!-- svelte-ignore a11y-autofocus -->
       <input
         class="url-input"
         type="text"

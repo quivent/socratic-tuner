@@ -586,7 +586,7 @@
     <!-- Main Visualization -->
     <div class="visualization">
       <!-- svelte-ignore a11y-click-events-have-key-events -->
-      <svg viewBox="0 0 800 800" class="observatory-svg" on:click={handleBackgroundClick}>
+      <svg viewBox="0 0 800 800" class="observatory-svg" role="button" tabindex="0" on:click={handleBackgroundClick}>
         <defs>
           <!-- Glow filters -->
           <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -1577,77 +1577,6 @@
   @keyframes arcPulse {
     0%, 100% { opacity: 0.15; }
     50% { opacity: 0.35; }
-  }
-
-  /* Emergence Signals metrics */
-  .emergence-signals {
-    border-top: 1px solid #2a1a3a;
-    padding-top: 16px;
-  }
-
-  .emergence-signals h3 {
-    color: #C678DD;
-  }
-
-  .flash-icon {
-    font-size: 12px;
-    margin-right: 2px;
-  }
-
-  .cross-talk-value {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-  }
-
-  .cross-talk-label {
-    font-size: 10px;
-    font-weight: 400;
-    opacity: 0.7;
-  }
-
-  .surprising-list {
-    margin-top: 8px;
-    padding: 8px 0;
-  }
-
-  .surprising-list-header {
-    font-size: 10px;
-    color: #666;
-    margin-bottom: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .surprising-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 0;
-    font-size: 11px;
-    color: #aaa;
-  }
-
-  .surprising-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .surprising-name {
-    flex: 1;
-    text-transform: capitalize;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .surprising-val {
-    font-family: monospace;
-    font-size: 10px;
-    color: #f0c674;
-    flex-shrink: 0;
   }
 
   /* Detail Panels (click selection) */

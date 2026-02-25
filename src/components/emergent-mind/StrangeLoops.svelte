@@ -442,6 +442,7 @@
       Export Snapshot
     </button>
     <div class="inspect-dropdown">
+      <!-- svelte-ignore a11y-label-has-associated-control -->
       <label>Inspect Mind:</label>
       <select
         value={selectedMindSlug}

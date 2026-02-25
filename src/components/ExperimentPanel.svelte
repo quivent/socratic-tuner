@@ -127,7 +127,10 @@
               <div
                 class="experiment-card"
                 class:selected={selectedDefinition?.id === def.id}
+                role="button"
+                tabindex="0"
                 on:click={() => selectDefinition(def)}
+                on:keydown={e => e.key === 'Enter' && selectDefinition(def)}
               >
                 <div class="card-header">
                   <span class="exp-id">{def.id.replace('V7_EXP_', 'EXP ')}</span>
