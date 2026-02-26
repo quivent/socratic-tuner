@@ -60,6 +60,8 @@ mlx-server = { path = "../../Mercenary/crates/mlx-server" }
 llm-tools = { path = "~/packages/llm-tools" }
 # Eigen pipeline (DA extraction, candidate queuing, batch formation, variance-weighted LoRA training)
 eigen-pipeline = { path = "~/packages/eigen-pipeline" }
+# Lossless signal packet storage (raw inference response → gzip)
+eigen-packets = { path = "~/packages/eigen-packets" }
 # Rust-native inference engine (candle + Metal)
 candle-core = { version = "0.8", features = ["metal"] }
 candle-nn = "0.8"

@@ -1231,6 +1231,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "eigen-packets"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "eigen-pipeline"
 version = "0.1.0"
 dependencies = [
@@ -4978,6 +4987,7 @@ dependencies = [
  "candle-transformers",
  "chrono",
  "eigen-core",
+ "eigen-packets",
  "eigen-pipeline",
  "emergent-mind",
  "env_logger",

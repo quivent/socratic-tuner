@@ -398,6 +398,20 @@ pub fn list_available_minds(
     }).collect())
 }
 
+// WEBVIEW CONSOLE CAPTURE
+// Pipes browser console.log/warn/error/debug/info to terminal stdout/stderr.
+// Injected via setup() hook in lib.rs — debug builds only.
+
+#[tauri::command]
+pub fn webview_log(level: String, message: String) {
+    match level.as_str() {
+        "error" => eprintln!("[WebView ERROR] {}", message),
+        "warn" => eprintln!("[WebView WARN]  {}", message),
+        "debug" => println!("[WebView DEBUG] {}", message),
+        _ => println!("[WebView LOG]   {}", message),
+    }
+}
+
 // SHELL COMMANDS (for process introspection)
 
 /// Run a shell command and return output (for process details)

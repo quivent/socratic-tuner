@@ -2,22 +2,23 @@
 """
 gh200-deploy.py — Unified GH200 deployment for the socratic-kv-signals llama.cpp fork.
 
-Replaces deploy-llama-server.sh and gh200-pipeline.sh with a single script
-that uses direct scp (no git patches), verifies signals + adapter endpoints,
-and writes a v2 manifest with capabilities.
+End-to-end: fresh box → running server with 9 signals verified.
 
 Usage:
-    ./tools/gh200-deploy.py              # Full deploy + verify + manifest
-    ./tools/gh200-deploy.py --status     # Check remote server health + GPU
-    ./tools/gh200-deploy.py --verify     # Test signals + adapters on running server
-    ./tools/gh200-deploy.py --stop       # Stop the remote server
-    ./tools/gh200-deploy.py --restart    # Stop + start (no rebuild)
-    ./tools/gh200-deploy.py --logs       # Tail remote server log
-    ./tools/gh200-deploy.py --json       # Full deploy, JSON output for agents
-    ./tools/gh200-deploy.py --dry-run    # Show what would be deployed
+    ./tools/gh200-deploy.py <host>                  # git pull + build + restart + verify
+    ./tools/gh200-deploy.py <host> --init            # full fresh setup (deploy key, clone, build, model, start)
+    ./tools/gh200-deploy.py <host> --status          # check remote server health + GPU
+    ./tools/gh200-deploy.py <host> --verify          # test signals + adapters on running server
+    ./tools/gh200-deploy.py <host> --restart         # stop + start (no build)
+    ./tools/gh200-deploy.py <host> --stop            # stop the remote server
+    ./tools/gh200-deploy.py <host> --logs            # tail remote server log
+    ./tools/gh200-deploy.py <host> --json            # machine-readable JSON output
+    ./tools/gh200-deploy.py <host> --dry-run         # show what would happen
+
+Host can also be set via GH200_HOST env var. Positional arg takes precedence.
 
 For agents:
-    result=$(./tools/gh200-deploy.py --json 2>/dev/null)
+    result=$(./tools/gh200-deploy.py 198.51.100.1 --json 2>/dev/null)
 """
 
 import argparse
@@ -33,34 +34,27 @@ from urllib.request import Request, urlopen
 
 # ── Configuration ────────────────────────────────────────────────────
 
-REMOTE_HOST = os.environ.get("GH200_HOST", "198.51.100.1")
 REMOTE_USER = os.environ.get("GH200_USER", "ubuntu")
 SSH_KEY = os.environ.get("GH200_SSH_KEY", str(Path.home() / ".ssh/Llama.pem"))
-SERVER_PORT = int(os.environ.get("GH200_PORT", "8080"))
+SERVER_PORT = int(os.environ.get("GH200_PORT", "8000"))
 CTX_SIZE = int(os.environ.get("GH200_CTX", "131072"))
 PARALLEL = int(os.environ.get("GH200_PARALLEL", "2"))
 GPU_LAYERS = 99
 
-LOCAL_LLAMA = Path.home() / "llama.cpp"
 REMOTE_LLAMA = "/home/ubuntu/llama.cpp"
 REMOTE_MODEL = "/home/ubuntu/models/Llama-3.3-70B-Instruct-Q4_K_M.gguf"
 REMOTE_LOG = "/home/ubuntu/llama-server.log"
+MODEL_URL = "https://huggingface.co/bartowski/Llama-3.3-70B-Instruct-GGUF/resolve/main/Llama-3.3-70B-Instruct-Q4_K_M.gguf"
+
+GIT_REPO = "git@github.com:quivent/llama.cpp.git"
+GIT_BRANCH = "socratic-kv-signals"
+GH_REPO = "quivent/llama.cpp"
 
 MANIFEST_DIR = Path.home() / ".conduct/deployments"
 MANIFEST_PATH = MANIFEST_DIR / "active.json"
 
-# ── File Manifest ────────────────────────────────────────────────────
-# Exact files that make up the socratic-kv-signals fork.
-# When we modify more files, we add them here.
-
-SOURCE_FILES = [
-    "tools/server/server.cpp",
-    "tools/server/server-context.cpp",
-    "tools/server/server-context.h",
-    "tools/server/server-task.cpp",
-    "tools/server/server-task.h",
-    "tools/socratic-train.py",
-]
+# Set by resolve_host() at startup
+REMOTE_HOST = None
 
 # All 9 signal types we expect from the fork
 SIGNAL_TYPES = [
@@ -107,37 +101,29 @@ def err(msg):
     print(f"{RED}[err]{NC}    {msg}", file=sys.stderr)
 
 
-# ── SSH/SCP helpers ──────────────────────────────────────────────────
+# ── SSH helpers ──────────────────────────────────────────────────────
 
-SSH_BASE = [
-    "ssh", "-i", SSH_KEY,
-    "-o", "ConnectTimeout=10",
-    "-o", "StrictHostKeyChecking=no",
-]
+def ssh_base():
+    return [
+        "ssh", "-i", SSH_KEY,
+        "-o", "ConnectTimeout=10",
+        "-o", "StrictHostKeyChecking=no",
+    ]
 
 
 def ssh_target():
     return f"{REMOTE_USER}@{REMOTE_HOST}"
 
 
-def ssh_run(command: str, check=True, capture=False) -> subprocess.CompletedProcess:
+def ssh_run(command: str, check=True, capture=False, timeout=None) -> subprocess.CompletedProcess:
     """Run a command on the remote host via SSH."""
-    args = SSH_BASE + [ssh_target(), command]
+    args = ssh_base() + [ssh_target(), command]
     return subprocess.run(
         args,
         capture_output=capture,
         text=True,
         check=check,
-    )
-
-
-def scp_upload(local_path: str, remote_path: str):
-    """Upload a file via scp."""
-    subprocess.run(
-        ["scp", "-i", SSH_KEY, "-o", "StrictHostKeyChecking=no",
-         local_path, f"{ssh_target()}:{remote_path}"],
-        capture_output=True,
-        check=True,
+        timeout=timeout,
     )
 
 
@@ -205,6 +191,21 @@ def output_json(status: str, signal_count: int = 0,
 
 # ── Server lifecycle ─────────────────────────────────────────────────
 
+def server_start_cmd():
+    """Build the nohup llama-server start command."""
+    return (
+        f"nohup {REMOTE_LLAMA}/build/bin/llama-server "
+        f"--model {REMOTE_MODEL} "
+        f"--ctx-size {CTX_SIZE} "
+        f"--parallel {PARALLEL} "
+        f"--n-gpu-layers {GPU_LAYERS} "
+        f"--host 0.0.0.0 "
+        f"--port {SERVER_PORT} "
+        f"--flash-attn off "
+        f"> {REMOTE_LOG} 2>&1 &"
+    )
+
+
 def stop_server():
     log("Stopping remote llama-server...")
     ssh_run(
@@ -222,18 +223,8 @@ def stop_server():
 
 
 def start_server():
-    log(f"Starting llama-server on port {SERVER_PORT}...")
-    ssh_run(
-        f"nohup {REMOTE_LLAMA}/build/bin/llama-server "
-        f"--model {REMOTE_MODEL} "
-        f"--ctx-size {CTX_SIZE} "
-        f"--parallel {PARALLEL} "
-        f"--n-gpu-layers {GPU_LAYERS} "
-        f"--host 0.0.0.0 "
-        f"--port {SERVER_PORT} "
-        f"> {REMOTE_LOG} 2>&1 &",
-        check=False,
-    )
+    log(f"Starting llama-server on port {SERVER_PORT} (--flash-attn off)...")
+    ssh_run(server_start_cmd(), check=False)
 
     log("Waiting for model to load (~20-30s for 70B Q4)...")
     for _ in range(60):
@@ -375,85 +366,223 @@ def write_manifest(signal_count: int = 9, adapters_ok: bool = True):
     ok(f"Manifest written: {MANIFEST_PATH}")
 
 
-# ── Modes ────────────────────────────────────────────────────────────
+# ── Init mode (fresh GH200 setup) ────────────────────────────────────
+
+def do_init(args):
+    log("=" * 63)
+    log("  GH200 Init — Fresh Setup")
+    log(f"  Target: {REMOTE_USER}@{REMOTE_HOST}:{SERVER_PORT}")
+    log(f"  Repo:   {GH_REPO} branch {GIT_BRANCH}")
+    log(f"  Model:  Llama 3.3 70B Q4_K_M (~40GB)")
+    log("=" * 63)
+    print(file=sys.stderr)
+
+    if args.dry_run:
+        log("[DRY RUN] Would execute 8 phases:")
+        log("  1. SSH connectivity check")
+        log("  2. Generate ed25519 deploy key on remote (skip if exists)")
+        log(f"  3. Add deploy key to {GH_REPO} via local gh CLI")
+        log("  4. Configure ~/.ssh/config on remote for github.com")
+        log(f"  5. git clone --branch {GIT_BRANCH} {GIT_REPO}")
+        log("  6. Full CUDA build (cmake -B build -DGGML_CUDA=ON + cmake --build)")
+        log(f"  7. Download model (~40GB) from HuggingFace")
+        log("  8. Start server (--flash-attn off) + verify + write manifest")
+        if args.json:
+            output_json("dry_run", message="Dry run — no changes made")
+        return
+
+    # Phase 1: SSH connectivity
+    log("Phase 1/8: SSH connectivity...")
+    check_ssh()
+
+    # Phase 2: Generate deploy key on remote
+    log("Phase 2/8: Deploy key on remote...")
+    key_check = ssh_run(
+        "test -f ~/.ssh/id_ed25519 && echo EXISTS || echo MISSING",
+        capture=True,
+    )
+    if "EXISTS" in key_check.stdout:
+        ok("Deploy key already exists on remote")
+    else:
+        log("Generating ed25519 key pair on remote...")
+        ssh_run(
+            'ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N "" -C "gh200-deploy-key"',
+            capture=True,
+        )
+        ok("Deploy key generated")
+
+    # Read the public key
+    pubkey_result = ssh_run("cat ~/.ssh/id_ed25519.pub", capture=True)
+    pubkey = pubkey_result.stdout.strip()
+    log(f"  Public key: {pubkey[:40]}...")
+
+    # Phase 3: Add deploy key to GitHub repo via local gh CLI
+    log(f"Phase 3/8: Adding deploy key to {GH_REPO}...")
+    # Check if key is already registered (gh will error on duplicate)
+    gh_result = subprocess.run(
+        ["gh", "repo", "deploy-key", "list", "--repo", GH_REPO],
+        capture_output=True, text=True, check=False,
+    )
+    # The key fingerprint is in the pubkey; check if any existing key matches
+    key_already_added = False
+    if gh_result.returncode == 0 and pubkey.split()[1] in gh_result.stdout:
+        key_already_added = True
+
+    if key_already_added:
+        ok("Deploy key already registered on GitHub")
+    else:
+        log("Adding deploy key via gh CLI...")
+        add_result = subprocess.run(
+            ["gh", "repo", "deploy-key", "add", "-", "--repo", GH_REPO,
+             "--title", f"GH200-{REMOTE_HOST}"],
+            input=pubkey, capture_output=True, text=True, check=False,
+        )
+        if add_result.returncode == 0:
+            ok("Deploy key added to GitHub")
+        else:
+            # May fail if key already exists with different title
+            if "already in use" in add_result.stderr.lower() or "already been taken" in add_result.stderr.lower():
+                ok("Deploy key already registered (different title)")
+            else:
+                err(f"Failed to add deploy key: {add_result.stderr.strip()}")
+                raise SystemExit(1)
+
+    # Phase 4: Configure SSH config on remote
+    log("Phase 4/8: SSH config for github.com on remote...")
+    ssh_config_block = (
+        "Host github.com\\n"
+        "  StrictHostKeyChecking no\\n"
+        "  IdentityFile ~/.ssh/id_ed25519\\n"
+    )
+    ssh_run(
+        f'grep -q "Host github.com" ~/.ssh/config 2>/dev/null || '
+        f'printf "{ssh_config_block}" >> ~/.ssh/config && chmod 600 ~/.ssh/config',
+        check=False,
+    )
+    ok("SSH config ready")
+
+    # Phase 5: Clone repo
+    log(f"Phase 5/8: Cloning {GH_REPO} (branch {GIT_BRANCH})...")
+    repo_check = ssh_run(
+        f"test -d {REMOTE_LLAMA}/.git && echo EXISTS || echo MISSING",
+        capture=True,
+    )
+    if "EXISTS" in repo_check.stdout:
+        ok("Repository already cloned — pulling latest")
+        ssh_run(
+            f"cd {REMOTE_LLAMA} && git fetch origin && git checkout {GIT_BRANCH} && git pull origin {GIT_BRANCH}",
+        )
+    else:
+        ssh_run(
+            f"git clone --branch {GIT_BRANCH} {GIT_REPO} {REMOTE_LLAMA}",
+            timeout=120,
+        )
+    ok("Repository ready")
+
+    # Phase 6: Full CUDA build
+    log("Phase 6/8: Building llama-server with CUDA (full build, ~3-5 min)...")
+    ssh_run(
+        f"cd {REMOTE_LLAMA} && "
+        f"cmake -B build -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -3 && "
+        f"cmake --build build -j$(nproc) --target llama-server 2>&1 | tail -5",
+        timeout=600,
+    )
+    ok("Build complete")
+
+    # Phase 7: Download model
+    log("Phase 7/8: Downloading model (~40GB, ~2.5 min at datacenter speed)...")
+    model_check = ssh_run(
+        f"test -f {REMOTE_MODEL} && echo EXISTS || echo MISSING",
+        capture=True,
+    )
+    if "EXISTS" in model_check.stdout:
+        ok("Model already downloaded")
+    else:
+        # Pass through HF_TOKEN if set locally
+        hf_token = os.environ.get("HF_TOKEN", "")
+        wget_cmd = f"mkdir -p ~/models && wget -q -O {REMOTE_MODEL} "
+        if hf_token:
+            wget_cmd += f'--header "Authorization: Bearer {hf_token}" '
+        wget_cmd += f'"{MODEL_URL}"'
+        ssh_run(wget_cmd, timeout=600)
+        ok("Model downloaded")
+
+    # Phase 8: Start server + verify + manifest
+    log("Phase 8/8: Starting server and verifying...")
+    # Stop any existing server first
+    ssh_run("pgrep llama-server && kill $(pgrep llama-server) 2>/dev/null; sleep 2", check=False)
+    start_server()
+
+    print(file=sys.stderr)
+    signal_count, adapter_pass = verify()
+    adapters_ok = adapter_pass == 2
+
+    write_manifest(signal_count, adapters_ok)
+
+    # Summary
+    print(file=sys.stderr)
+    log("=" * 63)
+    log("  Init complete — fresh GH200 fully operational")
+    log(f"  Endpoint:   {endpoint()}")
+    log(f"  Signals:    {signal_count}/9 types")
+    log(f"  Adapters:   {adapter_pass}/2 endpoints")
+    log(f"  Manifest:   {MANIFEST_PATH}")
+    log("=" * 63)
+
+    if args.json:
+        output_json("ok", signal_count, adapters_ok,
+                     f"Init complete, {signal_count} signal types verified")
+
+
+# ── Deploy mode (incremental, git-based) ─────────────────────────────
 
 def do_deploy(args):
     log("=" * 63)
-    log("  GH200 Deploy — socratic-kv-signals")
+    log("  GH200 Deploy — Incremental (git-based)")
     log(f"  Target: {REMOTE_USER}@{REMOTE_HOST}:{SERVER_PORT}")
-    log(f"  Model:  Llama 3.3 70B Q4_K_M")
-    log(f"  Files:  {len(SOURCE_FILES)} source files via scp")
+    log(f"  Branch: {GIT_BRANCH}")
     log(f"  Ctx:    {CTX_SIZE} tokens, {PARALLEL} parallel slots")
     log("=" * 63)
     print(file=sys.stderr)
 
     if args.dry_run:
-        log(f"[DRY RUN] Files to deploy from {LOCAL_LLAMA}:")
-        for f in SOURCE_FILES:
-            p = LOCAL_LLAMA / f
-            if p.exists():
-                size = p.stat().st_size
-                if size >= 1024 * 1024:
-                    human = f"{size / 1024 / 1024:.1f}M"
-                elif size >= 1024:
-                    human = f"{size / 1024:.0f}K"
-                else:
-                    human = f"{size}B"
-                log(f"  {f} ({human})")
-            else:
-                warn(f"  {f} — NOT FOUND locally")
-        print(file=sys.stderr)
-        log("[DRY RUN] Would then:")
-        log(f"  1. scp {len(SOURCE_FILES)} files to {REMOTE_HOST}:{REMOTE_LLAMA}")
-        log(f"  2. cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server")
-        log(f"  3. Stop old server, start new one")
-        log(f"  4. Verify: health + 9 signal types + adapter endpoints")
-        log(f"  5. Write manifest to {MANIFEST_PATH}")
+        log("[DRY RUN] Would execute:")
+        log(f"  1. SSH to {REMOTE_HOST}")
+        log(f"  2. cd {REMOTE_LLAMA} && git pull origin {GIT_BRANCH}")
+        log(f"  3. cmake --build build -j$(nproc) --target llama-server (~15-30s)")
+        log(f"  4. Stop old server, start new one (--flash-attn off)")
+        log(f"  5. Verify: health + 9 signal types + adapter endpoints")
+        log(f"  6. Write manifest to {MANIFEST_PATH}")
         if args.json:
             output_json("dry_run", message="Dry run — no changes made")
         return
 
-    # Step 1: Verify local files
-    log("Step 1/6: Checking local files...")
-    missing = [f for f in SOURCE_FILES if not (LOCAL_LLAMA / f).exists()]
-    if missing:
-        for f in missing:
-            err(f"  Missing: {LOCAL_LLAMA / f}")
-        err(f"{len(missing)} files not found in {LOCAL_LLAMA}")
-        if args.json:
-            output_json("error", message=f"{len(missing)} source files missing locally")
-        raise SystemExit(1)
-    ok(f"All {len(SOURCE_FILES)} source files found")
-
-    # Step 2: SSH connectivity
-    log("Step 2/6: Verifying SSH...")
+    # Step 1: SSH connectivity
+    log("Step 1/5: Verifying SSH...")
     check_ssh()
 
-    # Step 3: scp files
-    log(f"Step 3/6: Uploading {len(SOURCE_FILES)} files via scp...")
-    for f in SOURCE_FILES:
-        remote_dir = os.path.dirname(f"{REMOTE_LLAMA}/{f}")
-        ssh_run(f"mkdir -p {remote_dir}", capture=True)
-        scp_upload(str(LOCAL_LLAMA / f), f"{REMOTE_LLAMA}/{f}")
-        log(f"  {f}")
-    ok("All files uploaded")
+    # Step 2: Git pull
+    log(f"Step 2/5: Pulling latest from {GIT_BRANCH}...")
+    ssh_run(f"cd {REMOTE_LLAMA} && git pull origin {GIT_BRANCH}")
+    ok("Code updated")
 
-    # Step 4: Build
-    log("Step 4/6: Building llama-server with CUDA (~2-3 min)...")
+    # Step 3: Incremental build
+    log("Step 3/5: Incremental build (~15-30s)...")
     ssh_run(
         f"cd {REMOTE_LLAMA} && "
         f"cmake -B build -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -3 && "
-        f"cmake --build build -j$(nproc) --target llama-server 2>&1 | tail -5"
+        f"cmake --build build -j$(nproc) --target llama-server 2>&1 | tail -5",
+        timeout=300,
     )
     ok("Build complete")
 
-    # Step 5: Restart
-    log("Step 5/6: Restarting server...")
+    # Step 4: Restart
+    log("Step 4/5: Restarting server...")
     stop_server()
     start_server()
 
-    # Step 6: Verify + manifest
-    log("Step 6/6: Verifying deployment...")
+    # Step 5: Verify + manifest
+    log("Step 5/5: Verifying deployment...")
     print(file=sys.stderr)
     signal_count, adapter_pass = verify()
     adapters_ok = adapter_pass == 2
@@ -474,6 +603,8 @@ def do_deploy(args):
         output_json("ok", signal_count, adapters_ok,
                      f"Deploy complete, {signal_count} signal types verified")
 
+
+# ── Other modes (unchanged) ──────────────────────────────────────────
 
 def do_status(args):
     check_ssh()
@@ -525,20 +656,46 @@ def do_logs(args):
     check_ssh()
     log(f"Tailing {REMOTE_LOG} (Ctrl-C to stop)...")
     try:
-        subprocess.run(SSH_BASE + [ssh_target(), f"tail -f {REMOTE_LOG}"])
+        subprocess.run(ssh_base() + [ssh_target(), f"tail -f {REMOTE_LOG}"])
     except KeyboardInterrupt:
         pass
+
+
+# ── Host resolution ──────────────────────────────────────────────────
+
+def resolve_host(args) -> str:
+    """Resolve host from positional arg or GH200_HOST env var. Fail if neither."""
+    host = getattr(args, "host", None) or os.environ.get("GH200_HOST")
+    if not host:
+        err("No host specified. Provide as positional arg or set GH200_HOST env var.")
+        err("Usage: gh200-deploy.py <host> [--init|--verify|--status|...]")
+        raise SystemExit(1)
+    return host
 
 
 # ── Main ─────────────────────────────────────────────────────────────
 
 def main():
+    global REMOTE_HOST
+
     parser = argparse.ArgumentParser(
         description="GH200 deployment for the socratic-kv-signals llama.cpp fork",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=f"Remote: {REMOTE_USER}@{REMOTE_HOST}:{SERVER_PORT}",
+        epilog=(
+            "Examples:\n"
+            "  gh200-deploy.py 198.51.100.1 --init      # Fresh setup\n"
+            "  gh200-deploy.py 198.51.100.1              # Incremental deploy\n"
+            "  gh200-deploy.py 198.51.100.1 --verify     # Check signals\n"
+            "  GH200_HOST=10.0.0.5 gh200-deploy.py --status\n"
+        ),
     )
+
+    parser.add_argument("host", nargs="?", default=None,
+                        help="Remote host IP (or set GH200_HOST env var)")
+
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--init", action="store_true",
+                      help="Full fresh setup: deploy key, clone, build, model, start")
     mode.add_argument("--status", "-s", action="store_true",
                       help="Check remote server health + GPU info")
     mode.add_argument("--verify", "-v", action="store_true",
@@ -553,11 +710,16 @@ def main():
     parser.add_argument("--json", "-j", action="store_true",
                         help="Machine-readable JSON output (stdout only)")
     parser.add_argument("--dry-run", "-n", action="store_true",
-                        help="Show what would be deployed, no SSH")
+                        help="Show what would happen, no SSH")
 
     args = parser.parse_args()
 
-    if args.status:
+    # Resolve host (required for all modes)
+    REMOTE_HOST = resolve_host(args)
+
+    if args.init:
+        do_init(args)
+    elif args.status:
         do_status(args)
     elif args.verify:
         do_verify(args)

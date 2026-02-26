@@ -7,7 +7,7 @@
    */
 
   import { onMount, onDestroy } from 'svelte';
-  import { ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel, ttImportConductDeployment } from '../lib/torchTunerApi.js';
+  import { ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel, ttSetExtractionDepth, ttGetExtractionDepth, ttImportConductDeployment } from '../lib/torchTunerApi.js';
   import { ZONE_COLORS } from '../lib/zoneConstants.js';
   import { torchTunerTurns, torchTunerConnected } from '../lib/stores.js';
 
@@ -17,6 +17,8 @@
   import SignalExplorer from './torch-tuner/SignalExplorer.svelte';
   import ActionBar from './torch-tuner/ActionBar.svelte';
   import SessionBrowser from './torch-tuner/SessionBrowser.svelte';
+  import SignalLevelBar from './torch-tuner/SignalLevelBar.svelte';
+  import PacketBrowser from './torch-tuner/PacketBrowser.svelte';
 
   let connected = false;
   let connecting = false;
@@ -67,6 +69,7 @@
     spectral: false,
   };
   let sigPreset = 'standard'; // which preset matches current config (or 'custom')
+  let sigDepth = 'summary';  // extraction depth (how much data per signal)
   let sigPanelOpen = false;
 
   const SIGNAL_PRESETS = [
@@ -90,8 +93,15 @@
     } catch (e) { console.warn('Failed to set signal config:', e); }
   }
 
+  async function applyDepth(depth) {
+    try {
+      await ttSetExtractionDepth(depth);
+      sigDepth = depth;
+    } catch (e) { console.warn('Failed to set extraction depth:', e); }
+  }
+
   const SERVER_PRESETS = [
-    { label: 'GH200 (70B)', url: 'http://198.51.100.1:8080' },
+    { label: 'GH200 (70B)', url: 'http://198.51.100.1:8000' },
     { label: 'Local MLX', url: 'http://127.0.0.1:8741' },
   ];
 
@@ -282,6 +292,7 @@
         'custom'
       ) : 'standard';
     } catch {}
+    try { sigDepth = await ttGetExtractionDepth(); } catch {}
     connect();
     window.addEventListener('keydown', handleKeydown);
     window.addEventListener('socratic-refresh', handleGlobalRefresh);
@@ -331,23 +342,10 @@
           >{discovering ? '...' : 'Discover'}</button>
         </div>
         <span class="bar-sep"></span>
-        <div class="signal-controls">
-          <div class="signal-presets">
-            {#each SIGNAL_PRESETS as sp}
-              <button
-                class="sig-btn"
-                class:active={sigPreset === sp.key}
-                on:click={() => applyPreset(sp.key)}
-              >{sp.label}</button>
-            {/each}
-          </div>
-          <button
-            class="sig-expand"
-            class:open={sigPanelOpen}
-            on:click={() => sigPanelOpen = !sigPanelOpen}
-            title="Granular signal controls"
-          >{sigPanelOpen ? '▾' : '▸'}</button>
-        </div>
+        <SignalLevelBar preset={sigPreset} depth={sigDepth} expanded={sigPanelOpen}
+          on:presetChange={(e) => applyPreset(e.detail)}
+          on:depthChange={(e) => applyDepth(e.detail)}
+          on:expandToggle={() => sigPanelOpen = !sigPanelOpen} />
         {#if connected}
           <span class="dot connected"></span>
           <span class="model">{shortModelName(modelName)}</span>
@@ -480,6 +478,7 @@
         <button class:active={sidebarTab === 'signals'} on:click={() => sidebarTab = 'signals'}>Signals</button>
         <button class:active={sidebarTab === 'explorer'} on:click={() => sidebarTab = 'explorer'}>Explorer</button>
         <button class:active={sidebarTab === 'status'} on:click={() => sidebarTab = 'status'}>Status</button>
+        <button class:active={sidebarTab === 'packets'} on:click={() => sidebarTab = 'packets'}>Packets</button>
       </div>
 
       <div class="sidebar-content">
@@ -559,6 +558,8 @@
               <div class="empty">Ask some questions to see status.</div>
             {/if}
           </div>
+        {:else if sidebarTab === 'packets'}
+          <PacketBrowser currentSessionId={sessionId} />
         {/if}
       </div>
     </div>
@@ -734,56 +735,6 @@
     background: var(--border-secondary);
     margin: 0 4px;
     flex-shrink: 0;
-  }
-
-  .sig-btn {
-    font-size: 9px;
-    padding: 2px 6px;
-    border: none;
-    border-right: 1px solid var(--border-secondary);
-    background: var(--bg-tertiary);
-    color: var(--text-muted);
-    cursor: pointer;
-    font-family: monospace;
-    transition: all 0.15s;
-  }
-
-  .sig-btn:last-child { border-right: none; }
-  .sig-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
-
-  .sig-btn.active {
-    background: rgba(96, 165, 250, 0.12);
-    color: #60a5fa;
-  }
-
-  .signal-controls {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .signal-presets {
-    display: flex;
-    border-radius: 3px;
-    overflow: hidden;
-    border: 1px solid var(--border-secondary);
-  }
-
-  .sig-expand {
-    font-size: 8px;
-    padding: 2px 4px;
-    border: 1px solid var(--border-secondary);
-    border-radius: 3px;
-    background: var(--bg-tertiary);
-    color: var(--text-muted);
-    cursor: pointer;
-    font-family: monospace;
-    line-height: 1;
-  }
-
-  .sig-expand:hover, .sig-expand.open {
-    color: #60a5fa;
-    background: rgba(96, 165, 250, 0.08);
   }
 
   .sig-panel {

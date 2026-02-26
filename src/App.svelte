@@ -42,6 +42,7 @@
   import TorchTuner from './components/TorchTuner.svelte';
   import SignalAtlas from './components/SignalAtlas.svelte';
   import SignalLevelsDashboard from './components/SignalLevelsDashboard.svelte';
+  import SignalCascade from './components/SignalCascade.svelte';
 
   let sidebarCollapsed = false;
   let selectedMindForDiscourse = null;
@@ -68,6 +69,7 @@
     { id: 'experiments', name: 'Experiments', icon: '🧪', section: 'Run' },
     { id: 'learning', name: 'Learning', icon: '🎓', section: 'Reference' },
     { id: 'signal-levels', name: 'Signal Levels', icon: '📡', section: 'Reference' },
+    { id: 'signal-cascade', name: 'Signal Cascade', icon: '🌊', section: 'Reference' },
     { id: 'documents', name: 'Documents', icon: '📄', section: 'Reference' },
     { id: 'encyclopedia', name: 'Encyclopedia', icon: '📚', section: 'Reference' },
     { id: 'visuals', name: 'Visuals', icon: '🔮', section: 'Reference' },
@@ -360,6 +362,9 @@
 
       {:else if $currentView === 'signal-levels'}
         <SignalLevelsDashboard />
+
+      {:else if $currentView === 'signal-cascade'}
+        <SignalCascade />
 
       {:else if $currentView === 'documents'}
         <DocumentViewer />

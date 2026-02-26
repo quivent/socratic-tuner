@@ -432,6 +432,7 @@
 
     <!-- Footer -->
     <footer class="dash-footer">
+      <button class="footer-link" on:click={() => currentView.set('signal-cascade')}>Signal Cascade &rarr;</button>
       <button class="footer-link" on:click={() => currentView.set('signal-atlas')}>Signal Atlas &rarr;</button>
       <button class="footer-link" on:click={() => currentView.set('torch-tuner')}>Torch Tuner &rarr;</button>
       <span class="footer-note">Llama 3.3 70B &mdash; 80 layers, 8192 hidden, GQA 64Q/8KV, 28672 FFN &mdash; ~140B FLOPs/token</span>

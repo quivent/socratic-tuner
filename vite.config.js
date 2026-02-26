@@ -11,7 +11,7 @@ export default defineConfig({
   },
   clearScreen: false,
   server: {
-    port: 51420,
+    port: 41973,
     strictPort: true,
   },
   envPrefix: ['VITE_', 'TAURI_'],

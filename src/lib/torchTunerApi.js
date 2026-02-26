@@ -163,6 +163,10 @@ export async function ttSetSignalLevel(level) {
   return invoke('tt_set_signal_level', { level });
 }
 
+// ── Extraction depth (cascade depth axis) ─────────────────────────
+export async function ttSetExtractionDepth(depth) { return invoke('tt_set_extraction_depth', { depth }); }
+export async function ttGetExtractionDepth() { return invoke('tt_get_extraction_depth'); }
+
 // ── Saved session management ──────────────────────────────────────
 
 export async function ttListSavedSessions() {
@@ -180,3 +184,8 @@ export async function ttGetAllTurns() {
 export async function ttDeleteSavedSession(filename) {
   return invoke('tt_delete_saved_session', { filename });
 }
+
+// ── Signal packet storage ─────────────────────────────────────────────
+export async function ttListPacketSessions() { return invoke('tt_list_packet_sessions'); }
+export async function ttListPackets(sessionId) { return invoke('tt_list_packets', { sessionId }); }
+export async function ttLoadPacket(sessionId, turnIdx) { return invoke('tt_load_packet', { sessionId, turnIdx }); }

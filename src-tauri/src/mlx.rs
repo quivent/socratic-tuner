@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 pub const EIGEN_SERVER_PORT: u16 = 8000;
 pub const SOCRATIC_SERVER_PORT: u16 = 8741;
 pub const MLX_SERVER_HOST: &str = "127.0.0.1";
-pub const GH200_SERVER_URL: &str = "http://198.51.100.1:8080";
+pub const GH200_SERVER_URL: &str = "http://198.51.100.1:8000";
 
 /// Backend type for MLX inference
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

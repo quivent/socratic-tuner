@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{Emitter, State};
 
 use crate::torch_tuner::{
-    self, ChatMessage, DaConfig, SignalConfig, SignalLevel, TorchTunerState, TtTurnData, ZoneDef,
-    NUM_LAYERS, ZONES,
+    self, ChatMessage, DaConfig, ExtractionDepth, SignalConfig, SignalLevel, TorchTunerState,
+    TtTurnData, ZoneDef, NUM_LAYERS, ZONES,
 };
 
 // ── Response types ───────────────────────────────────────────────────
@@ -263,6 +263,8 @@ pub async fn tt_ask(
         body["logprobs"] = serde_json::json!(true);
         body["top_logprobs"] = serde_json::json!(sig.top_logprobs);
     }
+    // Depth axis — servers that don't recognize this field ignore it
+    body["extraction_depth"] = serde_json::json!(sig.depth);
     // Forward pass signal extraction flags
     if sig.attention { body["return_attention"] = serde_json::json!(true); }
     if sig.residual { body["return_residual"] = serde_json::json!(true); }
@@ -331,6 +333,26 @@ pub async fn tt_ask(
             format!("Failed to parse response: {}", e)
         })?
     };
+
+    // Save raw response as a lossless signal packet (fire-and-forget)
+    if let Some(ref internals) = raw.internals {
+        let packet = eigen_packets::SignalPacket {
+            version: 1,
+            metadata: eigen_packets::PacketMetadata {
+                session_id: session_id.clone(),
+                turn_idx,
+                timestamp: chrono::Local::now().to_rfc3339(),
+                server_url: server_url.clone(),
+                model: String::new(), // filled after session lock below
+                prompt: question.clone(),
+                elapsed_secs: elapsed,
+            },
+            internals: serde_json::to_value(internals).unwrap_or_default(),
+        };
+        if let Err(e) = eigen_packets::PacketStore::new().save(&packet) {
+            log::warn!("[Packets] Failed to save turn {}: {}", turn_idx, e);
+        }
+    }
 
     let mut turn = torch_tuner::build_turn_data(turn_idx, &question, &raw, elapsed);
 
@@ -1648,6 +1670,27 @@ pub fn tt_set_signal_level(
     Ok(config)
 }
 
+/// Set extraction depth (how much data per signal).
+#[tauri::command]
+pub fn tt_set_extraction_depth(
+    state: State<'_, TorchTunerState>,
+    depth: ExtractionDepth,
+) -> Result<(), String> {
+    let mut session = state.session.lock().map_err(|e| e.to_string())?;
+    info!("[Torch Tuner] Extraction depth: {:?}", depth);
+    session.signal_config.depth = depth;
+    Ok(())
+}
+
+/// Get the current extraction depth.
+#[tauri::command]
+pub fn tt_get_extraction_depth(
+    state: State<'_, TorchTunerState>,
+) -> Result<ExtractionDepth, String> {
+    let session = state.session.lock().map_err(|e| e.to_string())?;
+    Ok(session.signal_config.depth.clone())
+}
+
 // ── Saved session management ────────────────────────────────────────
 
 #[derive(Debug, Serialize)]
@@ -1854,4 +1897,28 @@ pub fn tt_delete_saved_session(filename: String) -> Result<(), String> {
         .map_err(|e| format!("Failed to delete {}: {}", filename, e))?;
     info!("[Torch Tuner] Deleted saved session: {}", filename);
     Ok(())
+}
+
+// ── Signal packet commands ───────────────────────────────────────────
+
+/// List stored turns for a session's signal packets.
+#[tauri::command]
+pub fn tt_list_packets(session_id: String) -> Result<Vec<eigen_packets::TurnEntry>, String> {
+    eigen_packets::PacketStore::new().list_turns(&session_id)
+}
+
+/// Load a single raw signal packet (lossless internals JSON).
+#[tauri::command]
+pub fn tt_load_packet(
+    session_id: String,
+    turn_idx: usize,
+) -> Result<serde_json::Value, String> {
+    let packet = eigen_packets::PacketStore::new().load(&session_id, turn_idx)?;
+    Ok(packet.internals)
+}
+
+/// List all sessions that have stored signal packets.
+#[tauri::command]
+pub fn tt_list_packet_sessions() -> Result<Vec<eigen_packets::SessionSummary>, String> {
+    eigen_packets::PacketStore::new().list_sessions()
 }

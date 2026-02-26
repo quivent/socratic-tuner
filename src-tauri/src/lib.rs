@@ -155,6 +155,29 @@ pub fn run() {
         .manage(inference_engine_state)
         .manage(torch_tuner_state)
         .manage(Arc::new(llm_tools::ToolRegistry::default()))
+        .setup(|app| {
+            #[cfg(debug_assertions)]
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.eval(r#"
+                    (function() {
+                        const T = window.__TAURI_INTERNALS__;
+                        if (!T) return;
+                        ['log','warn','error','debug','info'].forEach(level => {
+                            const orig = console[level].bind(console);
+                            console[level] = function(...args) {
+                                orig(...args);
+                                const msg = args.map(a => {
+                                    if (typeof a === 'string') return a;
+                                    try { return JSON.stringify(a); } catch { return String(a); }
+                                }).join(' ');
+                                T.invoke('webview_log', { level, message: msg }).catch(() => {});
+                            };
+                        });
+                    })();
+                "#);
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             // Experiment commands
             commands::get_experiment_definitions,
@@ -503,11 +526,20 @@ pub fn run() {
             commands::tt_get_signal_config,
             commands::tt_set_signal_config,
             commands::tt_set_signal_level,
+            // Extraction depth (cascade depth axis)
+            commands::tt_set_extraction_depth,
+            commands::tt_get_extraction_depth,
             // Saved session management
             commands::tt_list_saved_sessions,
             commands::tt_load_saved_session,
             commands::tt_get_all_turns,
             commands::tt_delete_saved_session,
+            // Signal packet commands (lossless raw response storage)
+            commands::tt_list_packets,
+            commands::tt_load_packet,
+            commands::tt_list_packet_sessions,
+            // WebView console capture
+            commands::webview_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
