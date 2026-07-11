@@ -60,6 +60,11 @@ impl SignalTracker {
         }
     }
 
+    /// Number of tracked discourses
+    pub fn discourse_count(&self) -> usize {
+        self.previous_signals.lock().map(|g| g.len()).unwrap_or(0)
+    }
+
     /// Clear all signals
     pub fn clear_all(&self) {
         if let Ok(mut guard) = self.previous_signals.lock() {

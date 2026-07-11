@@ -1231,6 +1231,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "eigen-db"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "eigen-packets"
 version = "0.1.0"
 dependencies = [
@@ -1244,7 +1254,7 @@ name = "eigen-pipeline"
 version = "0.1.0"
 dependencies = [
  "eigen-core",
- "emergent-mind",
+ "emergent-mind-api",
  "log",
  "serde",
  "serde_json",
@@ -1277,7 +1287,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 
 [[package]]
-name = "emergent-mind"
+name = "emergent-app"
+version = "0.1.0"
+dependencies = [
+ "eigen-db",
+ "emergent-mind-api",
+ "log",
+ "ndarray",
+ "serde",
+ "serde_json",
+ "tauri",
+]
+
+[[package]]
+name = "emergent-mind-api"
 version = "0.1.0"
 dependencies = [
  "ndarray",
@@ -1992,6 +2015,58 @@ dependencies = [
  "paste",
  "raw-cpuid 11.6.0",
  "seq-macro",
+]
+
+[[package]]
+name = "gemma-studio"
+version = "0.1.0"
+dependencies = [
+ "base64 0.21.7",
+ "bincode",
+ "bumpalo",
+ "bytemuck",
+ "candle-core",
+ "candle-nn",
+ "candle-transformers",
+ "chrono",
+ "eigen-core",
+ "eigen-db",
+ "eigen-packets",
+ "eigen-pipeline",
+ "emergent-app",
+ "emergent-mind-api",
+ "env_logger",
+ "futures",
+ "half",
+ "hf-hub",
+ "lazy_static",
+ "llm-tools",
+ "log",
+ "macos-memory-monitor",
+ "memmap2",
+ "mlx-server",
+ "model-surgery",
+ "ndarray",
+ "once_cell",
+ "rand 0.8.5",
+ "regex-lite",
+ "reqwest",
+ "rusqlite",
+ "safetensors 0.7.0",
+ "serde",
+ "serde_json",
+ "sysinfo 0.32.1",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-shell",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokenizers",
+ "tokio",
+ "tokio-stream",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -3104,6 +3179,15 @@ dependencies = [
  "thiserror 2.0.17",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "model-surgery"
+version = "0.1.0"
+dependencies = [
+ "regex-lite",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4397,6 +4481,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "regex-lite"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
+
+[[package]]
 name = "regex-syntax"
 version = "0.8.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4972,54 +5062,6 @@ checksum = "17129e116933cf371d018bb80ae557e889637989d8638274fb25622827b03881"
 dependencies = [
  "libc",
  "windows-sys 0.60.2",
-]
-
-[[package]]
-name = "socratic-tuner"
-version = "0.1.0"
-dependencies = [
- "base64 0.21.7",
- "bincode",
- "bumpalo",
- "bytemuck",
- "candle-core",
- "candle-nn",
- "candle-transformers",
- "chrono",
- "eigen-core",
- "eigen-packets",
- "eigen-pipeline",
- "emergent-mind",
- "env_logger",
- "futures",
- "half",
- "hf-hub",
- "lazy_static",
- "llm-tools",
- "log",
- "macos-memory-monitor",
- "memmap2",
- "mlx-server",
- "ndarray",
- "once_cell",
- "rand 0.8.5",
- "reqwest",
- "rusqlite",
- "safetensors 0.7.0",
- "serde",
- "serde_json",
- "sysinfo 0.32.1",
- "tauri",
- "tauri-build",
- "tauri-plugin-shell",
- "tauri-plugin-single-instance",
- "tempfile",
- "thiserror 1.0.69",
- "tokenizers",
- "tokio",
- "tokio-stream",
- "tracing",
- "uuid",
 ]
 
 [[package]]

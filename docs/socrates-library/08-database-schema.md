@@ -1,6 +1,6 @@
 # 08 — Database Schema
 
-SQLite database at `~/.socratic-tuner/socratic_tuner.db`. Version-tracked migrations in `db/migrations.rs`. Current version: 10.
+SQLite database at `~/.gemma-studio/gemma_studio.db`. Version-tracked migrations in `db/migrations.rs`. Current version: 10.
 
 ## Migration History
 

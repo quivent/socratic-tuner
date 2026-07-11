@@ -1,4 +1,4 @@
-//! Mind identity loader for the Socratic Tuner
+//! Mind identity loader for the Gemma Studio
 //!
 //! This module handles loading mind identity files from the filesystem
 //! and caching them to avoid repeated file reads.
@@ -44,9 +44,9 @@ fn get_minds_base_path() -> PathBuf {
         return PathBuf::from(custom_path);
     }
 
-    // Default to ~/socratic-tuner/minds
+    // Default to ~/gemma-studio/minds
     if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home).join("socratic-tuner").join("minds")
+        PathBuf::from(home).join("gemma-studio").join("minds")
     } else {
         PathBuf::from("minds")
     }
@@ -54,7 +54,7 @@ fn get_minds_base_path() -> PathBuf {
 
 /// Load the identity content for a mind
 ///
-/// This function reads the IDENTITY.md file from ~/socratic-tuner/minds/{mind_id}/IDENTITY.md
+/// This function reads the IDENTITY.md file from ~/gemma-studio/minds/{mind_id}/IDENTITY.md
 /// and caches the result for subsequent calls.
 ///
 /// # Arguments

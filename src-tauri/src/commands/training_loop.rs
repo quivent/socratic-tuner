@@ -264,7 +264,7 @@ pub fn training_loop_readiness(
 /// This makes the model behave according to learned patterns
 #[tauri::command]
 pub async fn training_loop_apply_steering(
-    emergent_state: State<'_, crate::commands::emergent::EmergentState>,
+    emergent_state: State<'_, emergent_app::EmergentState>,
     prompt: String,
     scale: Option<f64>,
 ) -> Result<SteeringApplyResult, String> {
@@ -346,7 +346,7 @@ pub struct ClosedLoopStatus {
 #[tauri::command]
 pub fn training_loop_status(
     state: State<TrainingLoopState>,
-    emergent_state: State<crate::commands::emergent::EmergentState>,
+    emergent_state: State<emergent_app::EmergentState>,
 ) -> Result<ClosedLoopStatus, String> {
     let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
     let model = emergent_state.model.lock().map_err(|e| e.to_string())?;
@@ -411,18 +411,18 @@ training_loop_setter!(training_loop_set_variance_factor, factor: f64, set_varian
 #[tauri::command]
 pub fn training_loop_metrics(
     state: State<TrainingLoopState>,
-    emergent_state: State<crate::commands::emergent::EmergentState>,
+    emergent_state: State<emergent_app::EmergentState>,
 ) -> Result<TrainingMetrics, String> {
     let loop_ = state.loop_.lock().map_err(|e| e.to_string())?;
     let model = emergent_state.model.lock().map_err(|e| e.to_string())?;
 
-    Ok(loop_.compute_metrics(&model))
+    Ok(loop_.compute_metrics(&*model as &dyn emergent_mind_api::FeedbackReceiver))
 }
 
 /// Save the emergent NeurotransmitterModel to disk
 #[tauri::command]
 pub fn training_loop_save_model(
-    emergent_state: State<crate::commands::emergent::EmergentState>,
+    emergent_state: State<emergent_app::EmergentState>,
 ) -> Result<(), String> {
     let model = emergent_state.model.lock().map_err(|e| e.to_string())?;
     model.save(&emergent_state.model_path).map_err(|e| e.to_string())?;
@@ -459,7 +459,7 @@ pub fn training_loop_session_id(
 /// This can be used to preview what steering would be applied
 #[tauri::command]
 pub fn training_loop_get_steering(
-    emergent_state: State<crate::commands::emergent::EmergentState>,
+    emergent_state: State<emergent_app::EmergentState>,
     prompt: String,
 ) -> Result<SteeringPreview, String> {
     let mut model = emergent_state.model.lock().map_err(|e| e.to_string())?;

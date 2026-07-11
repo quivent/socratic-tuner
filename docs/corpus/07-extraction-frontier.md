@@ -1,6 +1,6 @@
 # The Extraction Frontier: Techniques Beyond Current Instrumentation
 
-The Socratic Tuner's signal pipeline currently captures 8 signal classes from the forward pass (KV cache stats, logprobs, attention weights, residual stream, MLP gates, RMSNorm, Q projections, logit lens). This document catalogs extraction techniques emerging from the research frontier --- methods that go beyond raw tensor statistics to recover structured information about what the model is doing, why, and how confidently.
+The Gemma Studio's signal pipeline currently captures 8 signal classes from the forward pass (KV cache stats, logprobs, attention weights, residual stream, MLP gates, RMSNorm, Q projections, logit lens). This document catalogs extraction techniques emerging from the research frontier --- methods that go beyond raw tensor statistics to recover structured information about what the model is doing, why, and how confidently.
 
 Each technique is assessed for: mechanism, compute/memory cost, implementation path (llama.cpp fork and MLX fork), what it reveals for tuning, and the key papers. The techniques are ordered by implementation feasibility, from "could ship this week" to "research-stage."
 

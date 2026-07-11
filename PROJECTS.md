@@ -1,4 +1,4 @@
-# Socratic Tuner — Subprojects
+# Gemma Studio — Subprojects
 
 Six independent subprojects, each with its own purpose and boundaries.
 

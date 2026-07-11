@@ -23,7 +23,7 @@ from mlx_lm.tuner import linear_to_lora_layers
 
 # Paths
 LEXAR_PATH = Path("$MODELS_DIR")
-OUTPUT_DIR = LEXAR_PATH / "socratic_tuner" / "empirical_metacog"
+OUTPUT_DIR = LEXAR_PATH / "gemma_studio" / "empirical_metacog"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Config

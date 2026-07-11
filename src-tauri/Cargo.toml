@@ -1,25 +1,25 @@
 [package]
-name = "socratic-tuner"
+name = "gemma-studio"
 version = "0.1.0"
-description = "Socratic Finetuning Desktop Application"
+description = "Gemma Studio - Layer Multiplier Tuning for Gemma 4 27B"
 authors = ["Eigen Project"]
 edition = "2021"
 
 [lib]
-name = "socratic_tuner_lib"
+name = "gemma_studio_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [[bin]]
-name = "socratic-tuner"
+name = "gemma-studio"
 path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-shell = "2"
-tauri-plugin-single-instance = "2"
+tauri = { version = "2", features = [], optional = true }
+tauri-plugin-shell = { version = "2", optional = true }
+tauri-plugin-single-instance = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.31", features = ["bundled"] }
@@ -47,19 +47,27 @@ env_logger = "0.10"
 # Binary serialization for emergent model storage
 bincode = "1.3"
 # Emergent identity model (extracted to separate crate)
-emergent-mind = { path = "../../emergent-mind" }
+emergent-mind-api = { path = "~/packages/emergent-mind-api" }
+# Emergent app: state management + Tauri commands for the 65th Mind
+emergent-app = { path = "~/emergent-mind", features = ["tauri-commands"] }
 # Memory monitoring (extracted to separate crate)
-macos-memory-monitor = { path = "~/packages/macos-memory-monitor", features = ["tauri"] }
+macos-memory-monitor = { path = "~/packages/macos-memory-monitor" }
 # Core types: KV cache signals, DA aggregation, adapters, training
 eigen-core = { path = "~/packages/eigen-core" }
 # Arena allocator for turn-scoped memory
 bumpalo = { version = "3", features = ["collections"] }
 # Shared MLX server lifecycle and client (from Mercenary)
 mlx-server = { path = "../../Mercenary/crates/mlx-server" }
+# Model Surgery: standalone crate for Mach VM memory injection, Plan
+# persistence, and injection logging. Zero deps on the rest of this
+# workspace by design — see crates/model-surgery/src/lib.rs.
+model-surgery = { path = "../crates/model-surgery" }
 # LLM tool registry (18 hardened tools: bash, read/write, grep, web search, etc.)
 llm-tools = { path = "~/packages/llm-tools" }
 # Eigen pipeline (DA extraction, candidate queuing, batch formation, variance-weighted LoRA training)
 eigen-pipeline = { path = "~/packages/eigen-pipeline" }
+# Shared minds database (~/.eigen/minds.db) — 64 minds, 7 categories, 35 specialties, 320 scores
+eigen-db = { path = "~/packages/eigen-db" }
 # Lossless signal packet storage (raw inference response → gzip)
 eigen-packets = { path = "~/packages/eigen-packets" }
 # Rust-native inference engine (candle + Metal)
@@ -70,11 +78,14 @@ half = "2.3"
 memmap2 = "0.9"
 hf-hub = "0.3"
 tracing = "0.1.44"
+regex-lite = "0.1"
+rand = "0.8"
 
 [dev-dependencies]
 tempfile = "3"
 rand = "0.8"
 
 [features]
-default = ["custom-protocol"]
-custom-protocol = ["tauri/custom-protocol"]
+default = ["tauri-app", "custom-protocol"]
+tauri-app = ["dep:tauri", "dep:tauri-plugin-shell", "dep:tauri-plugin-single-instance", "macos-memory-monitor/tauri"]
+custom-protocol = ["tauri-app", "tauri/custom-protocol"]

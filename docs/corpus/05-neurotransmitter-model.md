@@ -2,7 +2,7 @@
 
 ## Abstract
 
-Socratic Tuner maps the 80 transformer layers of a large language model onto five neurotransmitter-analog zones: Glutamate (GLU), GABA, Acetylcholine (ACh), Norepinephrine (NE), and Dopamine (DA). Each zone corresponds to a contiguous range of layers whose computational behavior parallels, in measurable ways, the functional role of its biological namesake. This document presents the neuroscience basis for each mapping, cross-references empirical findings on layer-level functional specialization in transformers, defines the DA signal formula that drives the system's learning loop, describes how forward pass signals enrich zone-level measurement, and offers an honest assessment of where the analogy holds and where it breaks down.
+Gemma Studio maps the 80 transformer layers of a large language model onto five neurotransmitter-analog zones: Glutamate (GLU), GABA, Acetylcholine (ACh), Norepinephrine (NE), and Dopamine (DA). Each zone corresponds to a contiguous range of layers whose computational behavior parallels, in measurable ways, the functional role of its biological namesake. This document presents the neuroscience basis for each mapping, cross-references empirical findings on layer-level functional specialization in transformers, defines the DA signal formula that drives the system's learning loop, describes how forward pass signals enrich zone-level measurement, and offers an honest assessment of where the analogy holds and where it breaks down.
 
 ---
 

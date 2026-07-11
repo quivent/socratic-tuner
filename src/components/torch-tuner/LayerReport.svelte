@@ -265,7 +265,7 @@
   function fmtDelta(v) {
     if (v == null) return '';
     const sign = v > 0 ? '+' : '';
-    return sign + v.toFixed(4);
+    return sign + v.toFixed(5);
   }
   function fmtPctile(v) { return 'P' + v; }
 

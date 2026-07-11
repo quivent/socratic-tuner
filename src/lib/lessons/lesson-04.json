@@ -9,11 +9,11 @@
     },
     {
       "heading": "The Math",
-      "content": "For Llama 3.3 70B:\n\n**Hidden dimension**: 8192\n**Number of heads**: 64 query heads, 8 KV heads\n**Dimension per head**: 8192 ÷ 64 = 128\n\nEach head works with 128 dimensions:\n- Smaller matrices (faster computation)\n- More specialization (better performance)\n- Same total capacity (64 × 128 = 8192)\n\nAfter all heads compute attention, their outputs are concatenated back to 8192 dimensions."
+      "content": "For Gemma 4 31B:\n\n**Hidden dimension**: 8192\n**Number of heads**: 64 query heads, 8 KV heads\n**Dimension per head**: 8192 ÷ 64 = 128\n\nEach head works with 128 dimensions:\n- Smaller matrices (faster computation)\n- More specialization (better performance)\n- Same total capacity (64 × 128 = 8192)\n\nAfter all heads compute attention, their outputs are concatenated back to 8192 dimensions."
     },
     {
       "heading": "Grouped Query Attention (GQA)",
-      "content": "Llama 3 uses an optimization called GQA:\n\n**Standard Multi-Head Attention**:\n- 64 Query heads\n- 64 Key heads\n- 64 Value heads\n- Memory: 3 × 64 = 192 head-sized tensors in KV cache\n\n**Grouped Query Attention**:\n- 64 Query heads\n- 8 Key heads (each shared by 8 Query heads)\n- 8 Value heads (each shared by 8 Query heads)\n- Memory: 64 + 8 + 8 = 80 head-sized tensors in KV cache\n\nGQA saves ~60% of KV cache memory with minimal quality loss!"
+      "content": "Gemma 4 uses an optimization called GQA:\n\n**Standard Multi-Head Attention**:\n- 64 Query heads\n- 64 Key heads\n- 64 Value heads\n- Memory: 3 × 64 = 192 head-sized tensors in KV cache\n\n**Grouped Query Attention**:\n- 64 Query heads\n- 8 Key heads (each shared by 8 Query heads)\n- 8 Value heads (each shared by 8 Query heads)\n- Memory: 64 + 8 + 8 = 80 head-sized tensors in KV cache\n\nGQA saves ~60% of KV cache memory with minimal quality loss!"
     },
     {
       "heading": "How Sharing Works",

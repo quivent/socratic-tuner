@@ -4,6 +4,10 @@
 
 import { invoke } from './invoke.js';
 
+export async function ttProbe(url) {
+  return invoke('tt_probe', { url });
+}
+
 export async function ttConnect() {
   return invoke('tt_connect');
 }

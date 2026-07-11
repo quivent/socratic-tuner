@@ -487,6 +487,12 @@ impl SignalCompetition {
         self
     }
 
+    /// Number of active predictors
+    pub fn predictor_count(&self) -> usize { self.predictors.len() }
+
+    /// Number of recorded outcomes
+    pub fn outcome_count(&self) -> usize { self.outcomes.len() }
+
     /// Add a custom predictor
     pub fn add_predictor(&mut self, predictor: Box<dyn LearningPredictor>) {
         self.predictors.push(predictor);

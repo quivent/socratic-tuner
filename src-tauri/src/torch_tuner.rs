@@ -145,6 +145,13 @@ pub struct TtTurnData {
     pub timestamp: String,
     pub elapsed: f64,
     pub tokens_per_second: f64,
+    /// True only if the server actually returned an `internals` block (KV cache,
+    /// attention stats, etc). False means every signal field above is a hardcoded
+    /// zero/empty fallback, NOT a real measurement — the connected server does not
+    /// support signal extraction (e.g. stock mlx_lm.server rather than the
+    /// Socratic-instrumented server from mlx-fork).
+    #[serde(default)]
+    pub signals_available: bool,
 }
 
 // ── Raw response types (MLX server JSON) ─────────────────────────────
@@ -163,7 +170,7 @@ pub struct RawChoice {
     pub logprobs: Option<RawLogprobsWrapper>,
 }
 
-// ── OpenAI-standard logprobs types (used by llama.cpp and others) ────
+// ── OpenAI-standard logprobs types (used by gemma.cpp and others) ────
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct RawLogprobsWrapper {
@@ -203,7 +210,7 @@ pub struct RawInternals {
     pub tokens: Option<Vec<RawToken>>,
     pub zone_summary: Option<HashMap<String, f64>>,
     pub layer_stats: Option<Vec<RawLayerStat>>,
-    /// Top-level head signals (llama.cpp format — not nested in per-token data).
+    /// Top-level head signals (gemma.cpp format — not nested in per-token data).
     pub head_signals: Option<Vec<RawHeadSignal>>,
     // Forward pass signal sections (from instrumented server)
     #[serde(alias = "attn_stats")]
@@ -374,7 +381,7 @@ pub fn aggregate_head_signals(tokens: &[RawToken]) -> HashMap<usize, TtLayerStat
 }
 
 /// Compute novelty from per-token entropy (coefficient of variation).
-/// CV = sqrt(variance) / mean, clamped to [0, 1].
+/// CV = sigma / mu — passthrough, no clamping (Rule #7).
 pub fn compute_novelty(tokens: &[RawToken]) -> f64 {
     let entropies: Vec<f64> = tokens.iter().map(|t| t.entropy.unwrap_or(0.0)).collect();
     if entropies.is_empty() {
@@ -386,7 +393,7 @@ pub fn compute_novelty(tokens: &[RawToken]) -> f64 {
         return 0.0;
     }
     let variance = entropies.iter().map(|e| (e - mean).powi(2)).sum::<f64>() / n;
-    (variance.sqrt() / mean).clamp(0.0, 1.0)
+    variance.sqrt() / mean
 }
 
 /// Build per-layer TtLayerStat map from raw server layer_stats (zones mode fallback).
@@ -459,7 +466,7 @@ pub fn zone_summary_from_layers(layer_stats: &HashMap<usize, TtLayerStat>) -> Ha
         .collect()
 }
 
-/// Merge raw layer_stats with top-level head_signals (llama.cpp path).
+/// Merge raw layer_stats with top-level head_signals (gemma.cpp path).
 /// layer_stats gives KV cache metrics; head_signals gives per-head activation data.
 pub fn merge_layer_and_head_signals(
     raw_layers: &[RawLayerStat],
@@ -973,12 +980,12 @@ pub fn extract_zone_summary(tokens: &[RawToken], internals: Option<&RawInternals
     zone_summary
 }
 
-/// Build a TtTurnData from a server response, unifying MLX and llama.cpp signal sources.
+/// Build a TtTurnData from a server response, unifying MLX and gemma.cpp signal sources.
 ///
 /// Signal source priority:
 /// 1. `internals.tokens` (MLX per-token data) — highest fidelity
 /// 2. `choices[0].logprobs` (OpenAI standard) — synthesize per-token entropy/confidence
-/// 3. `internals.layer_stats` + `internals.head_signals` — KV cache data (llama.cpp fork)
+/// 3. `internals.layer_stats` + `internals.head_signals` — KV cache data (gemma.cpp fork)
 /// 4. `internals.zone_summary` — pre-aggregated zone means
 ///
 /// All sources are merged: per-token data feeds novelty/entropy/confidence,
@@ -1031,7 +1038,7 @@ pub fn build_turn_data(
 
     if layer_stats.is_empty() {
         if let Some(int) = internals {
-            // Merge raw layer_stats with top-level head_signals (llama.cpp path)
+            // Merge raw layer_stats with top-level head_signals (gemma.cpp path)
             match (&int.layer_stats, &int.head_signals) {
                 (Some(raw_layers), Some(head_sigs)) if !head_sigs.is_empty() => {
                     layer_stats = merge_layer_and_head_signals(raw_layers, head_sigs);
@@ -1048,6 +1055,11 @@ pub fn build_turn_data(
     if let Some(int) = internals {
         merge_forward_pass_signals(&mut layer_stats, int);
     }
+
+    // Capture before layer_stats is moved into the returned struct — this is the
+    // ground truth for whether the server actually returned any usable signal
+    // data at all (vs. a stock server that returns no `internals` block).
+    let layer_stats_is_empty = layer_stats.is_empty();
 
     // Compute zone_summary from layer_stats if not provided by server
     if zone_summary.is_empty() && !layer_stats.is_empty() {
@@ -1118,6 +1130,11 @@ pub fn build_turn_data(
         timestamp: Local::now().to_rfc3339(),
         elapsed: (elapsed * 100.0).round() / 100.0,
         tokens_per_second: (tps * 10.0).round() / 10.0,
+        // Honest flag: true only if the server actually returned usable per-layer
+        // signal data. If layer_stats ended up empty, every number above (da,
+        // quality, coherence, zone_summary) is a hardcoded fallback, not a
+        // measurement — do not let the UI present it as real.
+        signals_available: !layer_stats_is_empty,
     }
 }
 
@@ -1206,10 +1223,10 @@ pub struct SignalConfig {
     /// Number of top logprob candidates per token (1-20). More = finer entropy.
     pub top_logprobs: u8,
     /// Sample every Nth layer (1 = all, 2 = every other, 4 = every 4th).
-    /// Sent as `kv_layer_step` to llama.cpp fork. MLX ignores it.
+    /// Sent as `kv_layer_step` to gemma.cpp fork. MLX ignores it.
     pub layer_step: u8,
     /// Max floats to dequantize per tensor (0 = server default, e.g. 512K).
-    /// Sent as `kv_sample_cap` to llama.cpp fork. MLX ignores it.
+    /// Sent as `kv_sample_cap` to gemma.cpp fork. MLX ignores it.
     pub tensor_cap: u32,
     // Forward pass signal extraction flags
     #[serde(default)]
@@ -1446,7 +1463,7 @@ impl TorchTunerSession {
             model_name: None,
             trained: false,
             connected: false,
-            server_url: crate::mlx::GH200_SERVER_URL.to_string(),
+            server_url: format!("http://{}:{}", crate::mlx::MLX_SERVER_HOST, crate::mlx::SOCRATIC_SERVER_PORT),
             training_config: TrainingConfig::default(),
             auto_train: false,
             auto_train_threshold: 5,
@@ -1572,7 +1589,8 @@ mod tests {
             RawToken { entropy: Some(0.9), confidence: None, enhanced: None },
         ];
         let nov = compute_novelty(&tokens);
-        assert!(nov > 0.0 && nov <= 1.0);
+        // CV(0.1, 0.9) = 0.4/0.5 = 0.8 — passthrough, no clamp
+        assert!(nov > 0.0);
     }
 
     #[test]
@@ -1747,7 +1765,7 @@ mod tests {
 
     #[test]
     fn test_build_turn_data_logprobs_fallback() {
-        // Simulate llama.cpp response: no internals.tokens, but has logprobs + layer_stats
+        // Simulate gemma.cpp response: no internals.tokens, but has logprobs + layer_stats
         let resp = RawResponse {
             choices: vec![RawChoice {
                 message: RawMessage { content: "Hello world".into() },

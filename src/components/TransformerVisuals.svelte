@@ -28,7 +28,7 @@
   let isAnimating = true;
   let time = 0;
 
-  // Llama 3.3 70B architecture constants
+  // Gemma 4 31B architecture constants
   const ARCH = {
     embeddingDim: 8192,
     numLayers: 80,
@@ -637,7 +637,7 @@
       <div class="info-grid">
         <div class="info-item">
           <span class="label">Model</span>
-          <span class="value">Llama 3.3 70B</span>
+          <span class="value">Gemma 4 31B</span>
         </div>
         <div class="info-item">
           <span class="label">Layers</span>

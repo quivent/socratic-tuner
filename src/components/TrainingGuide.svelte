@@ -139,7 +139,7 @@
   }
 
   function handleGoToServer() {
-    dispatch('navigate', { view: 'server' });
+    dispatch('navigate', { view: 'servers' });
   }
 
   function handleGoToIdentity() {

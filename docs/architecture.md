@@ -1,8 +1,8 @@
-# Socratic Tuner Architecture
+# Gemma Studio Architecture
 
 ## Overview
 
-Socratic Tuner uses a Tauri (Rust + Svelte) architecture to implement Socratic finetuning of LLMs through dialogue. The system extracts neurotransmitter-analog signals from the KV cache during generation and uses them to guide LoRA adapter training.
+Gemma Studio uses a Tauri (Rust + Svelte) architecture to implement Socratic finetuning of LLMs through dialogue. The system extracts neurotransmitter-analog signals from the KV cache during generation and uses them to guide LoRA adapter training.
 
 ## Signal Flow
 
@@ -169,5 +169,5 @@ Environment variables:
 |----------|---------|-------------|
 | `MLX_FORK_PATH` | `~/mlx-fork/mlx-lm` | Path to mlx-fork with socratic_server.py |
 | `ADAPTERS_PATH` | `$MODELS_DIR/eigen/adapters` | Adapter storage |
-| `SOCRATIC_DATA_PATH` | `~/.socratic-tuner` | App data and database |
+| `SOCRATIC_DATA_PATH` | `~/.gemma-studio` | App data and database |
 | `RESEARCH_PATH` | (none) | Optional research docs path |

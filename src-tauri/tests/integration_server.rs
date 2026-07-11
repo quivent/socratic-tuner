@@ -11,8 +11,8 @@
 //!
 //! Run with: cargo test --test integration_server
 
-use socratic_tuner_lib::python::AggregatedSignals;
-use socratic_tuner_lib::training_loop::TrainingLoop;
+use gemma_studio_lib::python::AggregatedSignals;
+use gemma_studio_lib::training_loop::TrainingLoop;
 use emergent_mind::{NeurotransmitterModel, STEERING_DIM};
 
 /// Check if MLX server is running on port 8081.

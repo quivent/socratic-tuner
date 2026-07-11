@@ -30,7 +30,7 @@ from mlx_lm.tuner import linear_to_lora_layers
 # =============================================================================
 
 LEXAR_PATH = Path("$MODELS_DIR")
-KV_CACHE_PATH = LEXAR_PATH / "socratic_tuner" / "kv_caches" / "kv_18turn_20260124_231737.npz"
+KV_CACHE_PATH = LEXAR_PATH / "gemma_studio" / "kv_caches" / "kv_18turn_20260124_231737.npz"
 
 # Fine-tuned sweet spot
 SCALES = [2.0, 2.5, 3.0, 3.5, 4.0]

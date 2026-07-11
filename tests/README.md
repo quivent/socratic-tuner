@@ -55,7 +55,7 @@ Wait for the server to fully load the model before running tests.
 ### Run All Tests
 
 ```bash
-# From socratic-tuner directory
+# From gemma-studio directory
 python tests/run_integration_tests.py
 ```
 

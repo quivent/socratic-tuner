@@ -42,7 +42,7 @@ mlx_whisper --model mlx-community/whisper-large-v3-turbo \
 
 **Reference:** `~/Desktop/i1_translation.md`
 
-## Integration with Socratic Tuner
+## Integration with Gemma Studio
 
 Potential use cases:
 1. **Transcribe training audio** - Convert spoken explanations to text for fine-tuning

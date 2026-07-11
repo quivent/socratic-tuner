@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This document addresses three critical gaps in the Socratic tuner:
+This document addresses three critical gaps in the Gemma Studio:
 1. **Session persistence**: How to save and restore training state across sessions
 2. **LoRA weight validation**: Whether our "learning" actually changes model behavior
 3. **Validation experiments**: How to prove Socratic tuning works

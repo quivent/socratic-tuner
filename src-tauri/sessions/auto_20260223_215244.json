@@ -1,0 +1,34 @@
+{
+  "auto_saved": true,
+  "created": "2026-02-23T21:52:44.116667-05:00",
+  "model": null,
+  "session_id": "socratic-c5b056d8-04b",
+  "summary": {
+    "avg_da": 0.0,
+    "high_quality_turns": 0,
+    "total_turns": 1,
+    "trained": false
+  },
+  "threshold": 0.1,
+  "turns": [
+    {
+      "da": 0.0,
+      "da_z": 0.0,
+      "elapsed": 30.48,
+      "layer_stats": {},
+      "prompt": "Teach me backpropagation from first principles.",
+      "response": "Backpropagation is a fundamental concept in machine learning and neural networks. It's a method for training artificial neural networks by minimizing the error between the network's predictions and the actual outputs. Here's a step-by-step explanation of backpropagation from first principles:\n\n**Introduction**\n\nImagine you have a simple neural network with two inputs, two hidden neurons, and one output. The goal is to train this network to predict the output given the inputs.\n\n**Notations**\n\nLet's denote the inputs as `x1` and `x2`, the hidden neurons as `h1` and `h2`, and the output as `y`. We'll use the following notations:\n\n* `w1`, `w2`, `w3`, and `w4` are the weights connecting the inputs to the hidden neurons.\n* `w5` and `w6` are the weights connecting the hidden neurons to the output.\n* `b1` and `b2` are the biases for the hidden neurons.\n* `b3` is the bias for the output.\n\n**Forward Pass**\n\nThe forward pass involves calculating the output of the network given the inputs. Here's how it works:\n\n1. Calculate the weighted sum of the inputs for each hidden neuron:\n\t* `h1 = w1 * x1 + w2 * x2 + b1`\n\t* `h2 = w3 * x1 + w4 * x2 + b2`\n2. Apply an activation function (e.g., sigmoid or ReLU) to the hidden neurons:\n\t* `h1 = sigmoid(h1)`\n\t* `h2 = sigmoid(h2)`\n3. Calculate the weighted sum of the hidden neurons for the output:\n\t* `y = w5 * h1 + w6 * h2 + b3`\n4. Apply an activation function (e.g., sigmoid or linear) to the output:\n\t* `y = sigmoid(y)`\n\n**Error Calculation**\n\nThe error between the predicted output and the actual output is calculated using a loss function (e.g., mean squared error or cross-entropy). Let's denote the actual output as `y_true`.\n\n* `error = (y_true - y) ^ 2` (for mean squared error)\n\n**Backward Pass**\n\nThe backward pass involves calculating the gradients of the error with respect to each of the weights and biases. This is where the magic of backpropagation happens!\n\n1. Calculate the gradient of the error with respect to the output:\n\t* `dE/dy = 2 * (y_true - y)`\n2. Calculate the gradient of the output with respect to each of the hidden neurons:\n\t* `dy/dh1 = w5`\n\t* `dy/dh2 = w6`\n3. Calculate the gradient of each hidden neuron with respect to its weighted sum:\n\t* `dh1/dh1_sum = sigmoid_derivative(h1)`\n\t* `dh2/dh2_sum = sigmoid_derivative(h2)`\n4. Calculate the gradient of each hidden neuron's weighted sum with respect to each of the inputs:\n\t* `dh1_sum/dx1 = w1`\n\t* `dh1_sum/dx2 = w2`\n\t* `dh2_sum/dx1 = w3`\n\t* `dh2_sum/dx2 = w4`\n5. Calculate the gradient of the error with respect to each of the weights and biases:\n\t* `dE/dw1 = dE/dy * dy/dh1 * dh1/dh1_sum * dh1_sum/dx1`\n\t* `dE/dw2 = dE/dy * dy/dh1 * dh1/dh1_sum * dh1_sum/dx2`\n\t* `dE/dw3 = dE/dy * dy/dh2 * dh2/dh2_sum * dh2_sum/dx1`\n\t* `dE/dw4 = dE/dy * dy/dh2 * dh2/dh2_sum * dh2_sum/dx2`\n\t* `dE/dw5 = dE/dy * dy/dh1`\n\t* `dE/dw6 = dE/dy * dy/dh2`\n\t* `dE/db1 = dE/dy * dy/dh1 * dh1/dh1_sum`\n\t* `dE/db2 = dE/dy * dy/dh2 * dh2/dh2_sum`\n\t* `dE/db3 = dE/dy`\n\n**Weight Updates**\n\nThe final step is to update the weights and biases using the gradients calculated in the backward pass. This is typically done using an optimization algorithm such as stochastic gradient descent (SGD) or Adam.\n\n* `w1 = w1 - learning_rate * dE/dw1`\n* `w2 = w2 - learning_rate * dE/dw2`\n* `w3 = w3 - learning_rate * dE/dw3`\n* `w4 = w4 - learning_rate * dE/dw4`\n* `w5 = w5 - learning_rate * dE/dw5`\n* `w6 = w6 - learning_rate * dE/dw6`\n* `b1 = b1 - learning_rate * dE/db1`\n* `b2 = b2 - learning_rate * dE/db2`\n* `b3 = b3 - learning_rate * dE/db3`\n\nAnd that's it! This is the basic process of backpropagation. Of course, in practice, you'll need to consider more complex neural network architectures, regularization techniques, and optimization algorithms, but this should give you a solid foundation to build upon.\n\nNow, let's implement this in Python:",
+      "signals": {
+        "coherence": 0.0,
+        "confidence": 0.0,
+        "entropy": 0.0,
+        "novelty": 0.0,
+        "quality": 0.0,
+        "zone_summary": {}
+      },
+      "timestamp": "2026-02-23T21:50:43.495282-05:00",
+      "tokens_per_second": 39.0,
+      "turn_idx": 0
+    }
+  ]
+}

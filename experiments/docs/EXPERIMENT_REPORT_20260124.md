@@ -268,7 +268,7 @@ score = epistemic_count + (engagement_count * 0.5) - (deflection_count * 2)
 ```
 Shape: [n_layers=80, n_heads=8, seq_len=variable, head_dim=128]
 Storage: float16 for space efficiency
-Location: $MODELS_DIR/socratic_tuner/kv_caches/
+Location: $MODELS_DIR/gemma_studio/kv_caches/
 ```
 
 ### SVD Projection Method

@@ -26,7 +26,7 @@ import random
 
 # MLX Server config
 MLX_URL = "http://localhost:8080"
-DB_PATH = Path.home() / ".socratic-tuner" / "experiments.db"
+DB_PATH = Path.home() / ".gemma-studio" / "experiments.db"
 
 # Claude API for Socratic tutor
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -893,7 +893,7 @@ def train_adapter(turns: List[Dict], condition: str, output_name: str) -> Dict:
     print(f"  Training on {len(training_turns)}/{len(turns)} turns ({condition})")
 
     # Build training request
-    output_path = Path.home() / ".socratic-tuner" / "adapters" / output_name
+    output_path = Path.home() / ".gemma-studio" / "adapters" / output_name
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {

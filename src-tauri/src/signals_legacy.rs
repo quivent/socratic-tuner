@@ -54,8 +54,8 @@ pub struct LayerMapping {
 }
 
 impl LayerMapping {
-    /// Create layer mapping for Llama 3.3 70B (80 layers)
-    pub fn llama_70b() -> Self {
+    /// Create layer mapping for Gemma 3.3 70B (80 layers)
+    pub fn gemma_70b() -> Self {
         Self {
             total_layers: 80,
             // Biological: V8 mapping
@@ -74,8 +74,8 @@ impl LayerMapping {
         }
     }
 
-    /// Create layer mapping for Llama 3.2 8B (32 layers)
-    pub fn llama_8b() -> Self {
+    /// Create layer mapping for Gemma 3.2 8B (32 layers)
+    pub fn gemma_8b() -> Self {
         Self {
             total_layers: 32,
             // Biological: scaled V8 mapping
@@ -887,7 +887,7 @@ pub struct MultiFrameSignals {
 // These signals are based on the actual transformer architecture, not linear
 // layer parameterization. They measure what the components actually do.
 //
-// Llama 3 Architecture:
+// Gemma 3 Architecture:
 // - Pre-norm (LayerNorm before attention/MLP)
 // - Grouped Query Attention (GQA): 8 KV heads, 64 Q heads (70B)
 // - SwiGLU MLP activation
@@ -2534,7 +2534,7 @@ mod tests {
         let soa = LayerSignalsSoA::from_aos(&aos);
 
         // Compute zone signals using SoA method
-        let mapping = LayerMapping::llama_70b();
+        let mapping = LayerMapping::gemma_70b();
         let zone_soa = soa.compute_zone_signals(&mapping);
 
         // Zone signals should be valid

@@ -55,6 +55,9 @@ pub fn init_schema(conn: &Connection) -> Result<()> {
     if current_version < 10 {
         migrate_v10(conn)?;
     }
+    if current_version < 11 {
+        crate::neural::migrate_v11(conn)?;
+    }
 
     Ok(())
 }

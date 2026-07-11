@@ -1,4 +1,4 @@
-# Socratic Tuner
+# Gemma Studio
 
 A desktop application for Socratic finetuning of LLMs with real-time neurotransmitter signal visualization.
 
@@ -49,8 +49,8 @@ Save, load, compare, and track LoRA adapter lineage.
 
 ```bash
 # Clone the repository
-git clone git@github.com:quivent/socratic-tuner.git
-cd socratic-tuner
+git clone git@github.com:quivent/gemma-studio.git
+cd gemma-studio
 
 # Install Node dependencies
 npm install
@@ -69,7 +69,7 @@ npm run tauri build
 | `MLX_FORK_PATH` | `~/mlx-fork/mlx-lm` | Path to mlx-fork with socratic_server.py |
 | `ADAPTERS_PATH` | `$MODELS_DIR/eigen/adapters` | Where trained adapters are stored |
 | `RESEARCH_PATH` | (none) | Optional: path to research docs (e.g., Eigen/docs/04-research) |
-| `SOCRATIC_DATA_PATH` | `~/.socratic-tuner` | App data and database location |
+| `GEMMA_STUDIO_DATA_PATH` | `~/.gemma-studio` | App data and database location |
 | `SOCRATIC_PYTHON` | `python3` | Python executable for MLX backend |
 
 ### Quick Setup
@@ -87,7 +87,7 @@ export ADAPTERS_PATH=$MODELS_DIR/eigen/adapters
 export RESEARCH_PATH=/path/to/Eigen/docs/04-research
 
 # Optional: Custom app data location
-export SOCRATIC_DATA_PATH=~/.socratic-tuner
+export GEMMA_STUDIO_DATA_PATH=~/.gemma-studio
 ```
 
 ## Development
@@ -105,7 +105,7 @@ This will:
 ## Project Structure
 
 ```
-socratic-tuner/
+gemma-studio/
 ├── src/                        # Svelte frontend
 │   ├── components/
 │   │   ├── SignalMonitor.svelte    # Real-time neurotransmitter viz

@@ -7,9 +7,10 @@
    */
 
   import { onMount, onDestroy } from 'svelte';
-  import { ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel, ttSetExtractionDepth, ttGetExtractionDepth, ttImportConductDeployment } from '../lib/torchTunerApi.js';
+  import { ttProbe, ttConnect, ttGetStatus, ttSetServerUrl, ttGetServerUrl, ttReset, ttGetDaConfig, ttGetSignalConfig, ttSetSignalConfig, ttSetSignalLevel, ttSetExtractionDepth, ttGetExtractionDepth } from '../lib/torchTunerApi.js';
+  import { deployListServers } from '../lib/deployApi.js';
   import { ZONE_COLORS } from '../lib/zoneConstants.js';
-  import { torchTunerTurns, torchTunerConnected } from '../lib/stores.js';
+  import { currentView, torchTunerTurns, torchTunerConnected } from '../lib/stores.js';
 
   import ChatPanel from './torch-tuner/ChatPanel.svelte';
   import SignalHistory from './torch-tuner/SignalHistory.svelte';
@@ -18,7 +19,7 @@
   import ActionBar from './torch-tuner/ActionBar.svelte';
   import SessionBrowser from './torch-tuner/SessionBrowser.svelte';
   import SignalLevelBar from './torch-tuner/SignalLevelBar.svelte';
-  import PacketBrowser from './torch-tuner/PacketBrowser.svelte';
+
 
   let connected = false;
   let connecting = false;
@@ -100,14 +101,76 @@
     } catch (e) { console.warn('Failed to set extraction depth:', e); }
   }
 
-  const SERVER_PRESETS = [
-    { label: 'GH200 (70B)', url: 'http://198.51.100.1:8000' },
-    { label: 'Local MLX', url: 'http://127.0.0.1:8741' },
-  ];
+  // Dynamic server list — discovered from deploy manifest + local MLX detection.
+  // Servers are probed on load; only live servers are shown (dead ones are filtered out).
+  let servers = [];
+  let probeResults = {}; // url → TtProbeResult
+  let probing = false;
+
+  async function loadServers() {
+    const candidates = [];
+    // Always check local MLX
+    candidates.push({ label: 'Local MLX', url: 'http://127.0.0.1:8741', source: 'builtin' });
+    // Add fleet/conduct servers
+    try {
+      const fleet = await deployListServers();
+      for (const s of fleet) {
+        const url = `http://${s.host}:${s.port}`;
+        if (!candidates.some(c => c.url === url)) {
+          candidates.push({
+            label: `${s.name} (${s.gpu || 'GPU'})`,
+            url,
+            source: s.source,
+          });
+        }
+      }
+    } catch {}
+    // Probe all candidates in parallel
+    probing = true;
+    const results = {};
+    await Promise.all(candidates.map(async (s) => {
+      try {
+        results[s.url] = await ttProbe(s.url);
+      } catch (e) {
+        results[s.url] = { url: s.url, online: false, has_health: false, error: e.toString() };
+      }
+    }));
+    probeResults = results;
+    probing = false;
+    // Only show servers that are actually alive (or the currently selected one)
+    servers = candidates.filter(s => {
+      const p = results[s.url];
+      return (p && (p.online || p.has_health)) || s.url === serverUrl;
+    });
+  }
+
+  async function probeAllServers() {
+    await loadServers();
+  }
+
+  function probeStatus(url) {
+    const p = probeResults[url];
+    if (!p) return 'unknown';
+    if (p.has_health) return 'healthy';
+    if (p.online) return 'partial';
+    return 'offline';
+  }
+
+  function probeSummary(url) {
+    const p = probeResults[url];
+    if (!p) return '';
+    if (p.has_health) return p.model_name ? `Model: ${p.model_name}` : 'Healthy';
+    if (p.online) {
+      const missing = (p.endpoints || []).filter(e => !e.available).map(e => e.path);
+      if (missing.length > 0) return `Online — missing: ${missing.join(', ')}`;
+      return `Online (HTTP ${p.http_status || '?'}) — no /health endpoint`;
+    }
+    return p.error || 'Unreachable';
+  }
 
   function presetLabel(url) {
-    const p = SERVER_PRESETS.find(s => s.url === url);
-    return p ? p.label : 'Custom';
+    const s = servers.find(s => s.url === url);
+    return s ? s.label : 'Custom';
   }
 
   // Sidebar tab
@@ -137,12 +200,19 @@
       torchTunerConnected.set(true);
       sessionId = result.session_id;
       modelName = result.model_name;
+      // Update probe result for this server to healthy
+      probeResults = { ...probeResults, [serverUrl]: { url: serverUrl, online: true, has_health: true, model_name: result.model_name, endpoints: [] } };
       try {
         const cfg = await ttGetDaConfig();
         kFactor = cfg.k_factor;
       } catch {}
     } catch (e) {
       connectError = e.toString();
+      // Probe to get detailed status (what's online, what's missing)
+      try {
+        const probe = await ttProbe(serverUrl);
+        probeResults = { ...probeResults, [serverUrl]: probe };
+      } catch {}
     } finally {
       connecting = false;
     }
@@ -193,27 +263,9 @@
     if (e.key === 'Escape') cancelEditUrl();
   }
 
-  let discovering = false;
-  async function discoverConductServer() {
-    discovering = true;
-    try {
-      const info = await ttImportConductDeployment();
-      serverUrl = info.endpoint;
-      connected = false;
-      connectError = null;
-      // Refresh signal config since import sets it
-      sigConfig = await ttGetSignalConfig();
-      sigPreset = info.signals_enabled ? 'Full' : 'Minimal';
-      await connect();
-    } catch (e) {
-      connectError = e.toString();
-    } finally {
-      discovering = false;
-    }
-  }
-
   function handleTurn(e) {
     turns = [...turns, e.detail];
+    if (turns.length > 1000) turns = turns.slice(-1000);
     torchTunerTurns.set(turns);
     refreshStatus();
   }
@@ -262,8 +314,9 @@
     if (v == null) return '—';
     if (v === 0) return '0';
     const abs = Math.abs(v);
-    if (abs >= 0.001) return v.toFixed(4);
-    if (abs >= 0.0001) return v.toFixed(5);
+    if (abs >= 0.01) return v.toFixed(5);
+    if (abs >= 0.001) return v.toFixed(5);
+    if (abs >= 0.0001) return v.toFixed(6);
     return v.toExponential(2);
   }
 
@@ -276,13 +329,15 @@
     if (connected) refreshAll();
   }
 
-  onMount(async () => {
+  // Defer heavy init (HTTP connect, config fetches) until view is visible.
+  // TorchTuner is always mounted (keep-alive) — without this, it blocks startup.
+  let ttInitDone = false;
+  async function initIfNeeded() {
+    if (ttInitDone) return;
+    ttInitDone = true;
     try { serverUrl = await ttGetServerUrl(); } catch {}
     try {
       sigConfig = await ttGetSignalConfig();
-      // The Rust backend returns the matching preset via tt_set_signal_config,
-      // but on load we just need a reasonable initial match.
-      // The backend's matching_preset() is the source of truth.
       sigPreset = sigConfig ? (
         !sigConfig.kv_cache && !sigConfig.logprobs ? 'minimal' :
         sigConfig.kv_cache && !sigConfig.logprobs && sigConfig.signal_mode === 'zones' ? 'light' :
@@ -293,12 +348,43 @@
       ) : 'standard';
     } catch {}
     try { sigDepth = await ttGetExtractionDepth(); } catch {}
+    // Discover + probe servers, then connect
+    await loadServers();
     connect();
+  }
+
+  // Re-sync server URL every time we navigate to this view.
+  // The Deploy page can change the backend URL while we're not visible.
+  async function syncServerUrl() {
+    try {
+      const url = await ttGetServerUrl();
+      if (url !== serverUrl) {
+        serverUrl = url;
+        connected = false;
+        torchTunerConnected.set(false);
+        connectError = null;
+        connect();
+      }
+    } catch {}
+  }
+
+  const unsubTtView = currentView.subscribe(v => {
+    if (v === 'torch-tuner') {
+      if (!ttInitDone) {
+        initIfNeeded();
+      } else {
+        syncServerUrl();
+      }
+    }
+  });
+
+  onMount(() => {
     window.addEventListener('keydown', handleKeydown);
     window.addEventListener('socratic-refresh', handleGlobalRefresh);
   });
 
   onDestroy(() => {
+    unsubTtView();
     window.removeEventListener('keydown', handleKeydown);
     window.removeEventListener('socratic-refresh', handleGlobalRefresh);
   });
@@ -322,24 +408,30 @@
         <button class="url-btn cancel" on:click={cancelEditUrl}>Cancel</button>
       {:else}
         <div class="server-presets">
-          {#each SERVER_PRESETS as preset}
+          {#if servers.length === 0 && !probing}
+            <span class="no-servers">No servers detected</span>
+          {/if}
+          {#each servers as srv}
+            {@const status = probeStatus(srv.url)}
             <button
               class="preset-btn"
-              class:active={serverUrl === preset.url}
-              on:click={() => { urlInput = preset.url; saveUrl(); }}
-            >{preset.label}</button>
+              class:active={serverUrl === srv.url}
+              class:srv-offline={status === 'offline'}
+              on:click={() => { urlInput = srv.url; saveUrl(); }}
+              title={probeSummary(srv.url) || srv.url}
+            ><span class="probe-dot {status}"></span>{srv.label}</button>
           {/each}
           <button
             class="preset-btn"
-            class:active={!SERVER_PRESETS.some(p => p.url === serverUrl)}
+            class:active={!servers.some(s => s.url === serverUrl)}
             on:click={startEditUrl}
           >Custom</button>
           <button
             class="preset-btn discover"
-            on:click={discoverConductServer}
-            disabled={discovering}
-            title="Auto-discover server from conduct deployment"
-          >{discovering ? '...' : 'Discover'}</button>
+            on:click={loadServers}
+            disabled={probing}
+            title="Discover and probe servers"
+          >{probing ? '...' : 'Probe'}</button>
         </div>
         <span class="bar-sep"></span>
         <SignalLevelBar preset={sigPreset} depth={sigDepth} expanded={sigPanelOpen}
@@ -357,7 +449,19 @@
         {:else}
           <span class="dot disconnected"></span>
           {#if connectError}
-            <span class="error-text">{connectError}</span>
+            {@const probe = probeResults[serverUrl]}
+            {#if probe && probe.online && !probe.has_health}
+              <span class="error-text warn">Server online — missing /health</span>
+              {#if probe.endpoints?.length}
+                <span class="endpoint-list">
+                  {#each probe.endpoints as ep}
+                    <span class="ep" class:ok={ep.available} class:miss={!ep.available}>{ep.path}</span>
+                  {/each}
+                </span>
+              {/if}
+            {:else}
+              <span class="error-text">{connectError}</span>
+            {/if}
           {/if}
           <button class="retry-btn" on:click={connect}>Connect</button>
         {/if}
@@ -465,6 +569,7 @@
         {turns}
         {connected}
         {kFactor}
+        {sigConfig}
         bind:asking
         on:turn={handleTurn}
         on:error={handleError}
@@ -478,7 +583,6 @@
         <button class:active={sidebarTab === 'signals'} on:click={() => sidebarTab = 'signals'}>Signals</button>
         <button class:active={sidebarTab === 'explorer'} on:click={() => sidebarTab = 'explorer'}>Explorer</button>
         <button class:active={sidebarTab === 'status'} on:click={() => sidebarTab = 'status'}>Status</button>
-        <button class:active={sidebarTab === 'packets'} on:click={() => sidebarTab = 'packets'}>Packets</button>
       </div>
 
       <div class="sidebar-content">
@@ -558,8 +662,6 @@
               <div class="empty">Ask some questions to see status.</div>
             {/if}
           </div>
-        {:else if sidebarTab === 'packets'}
-          <PacketBrowser currentSessionId={sessionId} />
         {/if}
       </div>
     </div>
@@ -719,6 +821,32 @@
     color: #4ade80;
   }
 
+  .preset-btn .probe-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    background: #555;
+  }
+  .probe-dot.healthy { background: #4ade80; }
+  .probe-dot.partial { background: #facc15; }
+  .probe-dot.offline { background: #f87171; }
+  .probe-dot.unknown { background: #555; }
+
+  .preset-btn.srv-offline {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+
+  .no-servers {
+    font-size: 10px;
+    color: var(--text-disabled);
+    padding: 0 4px;
+    font-style: italic;
+  }
+
   .preset-btn.discover {
     color: #818cf8;
     border-left: 1px solid var(--border-secondary);
@@ -727,6 +855,31 @@
   .preset-btn.discover:hover {
     color: #a5b4fc;
     background: rgba(129, 140, 248, 0.12);
+  }
+
+  .error-text.warn {
+    color: #facc15;
+  }
+
+  .endpoint-list {
+    display: inline-flex;
+    gap: 3px;
+    margin-left: 4px;
+    font-size: 8px;
+    font-family: monospace;
+  }
+  .endpoint-list .ep {
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+  .endpoint-list .ep.ok {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.1);
+  }
+  .endpoint-list .ep.miss {
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.1);
+    text-decoration: line-through;
   }
 
   .bar-sep {

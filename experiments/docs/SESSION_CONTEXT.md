@@ -1,4 +1,4 @@
-# Session Context: Socratic Tuner Experiments
+# Session Context: Gemma Studio Experiments
 
 **Date:** 2026-01-24
 **Purpose:** Context preservation before compaction

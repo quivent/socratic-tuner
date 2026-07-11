@@ -41,11 +41,15 @@
   import MindComposition from './emergent-mind/MindComposition.svelte';
   import GapAnalysis from './emergent-mind/GapAnalysis.svelte';
   import GenotypeExplorer from './emergent-mind/GenotypeExplorer.svelte';
+  import { deployGetLambdaKey } from '../lib/deployApi.js';
 
   const dispatch = createEventDispatcher();
 
+  // Optional prop to set initial tab (e.g., 'minds' when navigated from sidebar)
+  export let initialTab = 'guide';
+
   // Current tab
-  let activeTab = 'guide';
+  let activeTab = initialTab;
 
   // State
   let minds = [];
@@ -96,12 +100,15 @@
   // Server status bar state
   let serverStarting = false;
 
+  // Health card state
+  let lambdaKeyConfigured = false;
+
   // Polling
   let pollInterval;
 
   onMount(async () => {
     await loadAllData();
-    pollInterval = setInterval(refreshStatus, 5000);
+    // polling disabled
 
     // Keyboard shortcut: Cmd+K to focus specialty search (when on Minds tab)
     function handleKeydown(e) {
@@ -155,6 +162,12 @@
 
       await refreshStatus();
       await refreshModel();
+
+      // Check Lambda API key for health card
+      try {
+        const key = await deployGetLambdaKey();
+        lambdaKeyConfigured = !!key;
+      } catch { lambdaKeyConfigured = false; }
     } catch (e) {
       console.error('Failed to load:', e);
     }
@@ -364,18 +377,18 @@
   }
 
   function handleGoToServer() {
-    dispatch('navigate', { view: 'server' });
+    dispatch('navigate', { view: 'servers' });
   }
 
   function handleGoToChat() {
-    dispatch('navigate', { view: 'chat' });
+    dispatch('navigate', { view: 'gemma-chat' });
   }
 
   async function handleStartServer() {
     if (serverStarting) return;
     serverStarting = true;
     try {
-      await startInferenceServer('70B');
+      await startInferenceServer('31B');
       await refreshStatus();
     } catch (e) {
       console.error('Failed to start server:', e);
@@ -767,6 +780,37 @@
                 <code>Identity: Emerging</code>
               </div>
             </div>
+          </section>
+
+          <!-- System Readiness -->
+          <section class="health-card-section">
+            <h3>System Readiness</h3>
+            <div class="health-indicators">
+              <div class="health-indicator">
+                <span class="health-dot" class:health-ok={serverStatus?.server_status === 'running'} class:health-warn={serverStatus?.server_status === 'starting'} class:health-off={serverStatus?.server_status !== 'running' && serverStatus?.server_status !== 'starting'}></span>
+                <div class="health-detail">
+                  <span class="health-label">Inference Server</span>
+                  <span class="health-value">{serverStatus?.server_status === 'running' ? (serverStatus?.loaded_model || 'Online') : serverStatus?.server_status === 'starting' ? 'Starting...' : 'Offline'}</span>
+                </div>
+              </div>
+              <div class="health-indicator">
+                <span class="health-dot" class:health-ok={lambdaKeyConfigured} class:health-off={!lambdaKeyConfigured}></span>
+                <div class="health-detail">
+                  <span class="health-label">Lambda API</span>
+                  <span class="health-value">{lambdaKeyConfigured ? 'Key configured' : 'Not configured'}</span>
+                </div>
+              </div>
+              <div class="health-indicator">
+                <span class="health-dot health-ok"></span>
+                <div class="health-detail">
+                  <span class="health-label">System Memory</span>
+                  <span class="health-value">{serverStatus?.memory ? `${(serverStatus.memory / 1073741824).toFixed(1)} GB used` : 'N/A'}</span>
+                </div>
+              </div>
+            </div>
+            <button class="health-link-btn" on:click={() => dispatch('navigate', { view: 'system-health' })}>
+              View System Health →
+            </button>
           </section>
 
           <section class="cta-section">
@@ -1769,6 +1813,97 @@
   }
 
   /* Call to Action */
+  /* Health card */
+  .health-card-section {
+    margin-top: 28px;
+    padding: 20px;
+    background: var(--bg-secondary, #0d0d12);
+    border: 1px solid var(--border-primary, #1a1a24);
+    border-radius: 10px;
+  }
+
+  .health-card-section h3 {
+    font-size: 15px;
+    color: var(--text-primary, #fff);
+    margin: 0 0 14px 0;
+  }
+
+  .health-indicators {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .health-indicator {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1;
+    min-width: 150px;
+    padding: 10px 12px;
+    background: var(--bg-tertiary, #1a1a24);
+    border-radius: 6px;
+  }
+
+  .health-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 3px;
+    flex-shrink: 0;
+    background: #666;
+  }
+
+  .health-dot.health-ok {
+    background: #4CAF50;
+    box-shadow: 0 0 6px rgba(76, 175, 80, 0.5);
+  }
+
+  .health-dot.health-warn {
+    background: #fa0;
+    box-shadow: 0 0 6px rgba(255, 170, 0, 0.5);
+  }
+
+  .health-dot.health-off {
+    background: #666;
+  }
+
+  .health-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .health-label {
+    font-size: 11px;
+    color: var(--text-muted, #888);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .health-value {
+    font-size: 13px;
+    color: var(--text-primary, #fff);
+    font-weight: 500;
+  }
+
+  .health-link-btn {
+    margin-top: 14px;
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--border-secondary, #333);
+    border-radius: 6px;
+    color: var(--accent-primary, #4a9);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .health-link-btn:hover {
+    background: rgba(68, 170, 153, 0.08);
+    border-color: var(--accent-primary, #4a9);
+  }
+
   .cta-section {
     display: flex;
     flex-direction: column;

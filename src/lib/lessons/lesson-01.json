@@ -9,7 +9,7 @@
     },
     {
       "heading": "What is a Vector?",
-      "content": "A vector is just a list of numbers. For Llama 3.3 70B, each token becomes 8192 numbers.\n\nThink of it like coordinates in an 8192-dimensional space. Similar words end up near each other in this space:\n- \"cat\" and \"dog\" are close (both animals)\n- \"cat\" and \"quantum\" are far (different domains)\n\nThese 8192 numbers capture the MEANING of the token in a way the model can compute with."
+      "content": "A vector is just a list of numbers. For Gemma 4 31B, each token becomes 8192 numbers.\n\nThink of it like coordinates in an 8192-dimensional space. Similar words end up near each other in this space:\n- \"cat\" and \"dog\" are close (both animals)\n- \"cat\" and \"quantum\" are far (different domains)\n\nThese 8192 numbers capture the MEANING of the token in a way the model can compute with."
     },
     {
       "heading": "Why 8192?",

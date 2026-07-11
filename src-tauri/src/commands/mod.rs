@@ -12,14 +12,20 @@ mod adapters;
 pub mod benchmarking;
 pub mod calibrated_benchmark;
 pub mod competition;
-pub mod emergent;
+/// Emergent identity model commands — re-exported from `emergent_app` crate.
+pub mod emergent {
+    #[allow(ambiguous_glob_reexports)]
+    pub use emergent_app::commands::*;
+    pub use emergent_app::state::*;
+    pub use emergent_app::EmergentState;
+}
 mod experiments;
 pub mod genius;
 mod generation;
 mod inference;
 pub mod kv_cache;
 pub mod metacognition;
-mod misc;
+pub(crate) mod misc;
 pub mod repository_benchmark;
 mod signals_integration;
 mod training;
@@ -27,12 +33,16 @@ pub mod training_loop;
 pub mod candle_inference;
 pub mod tools;
 pub mod torch_tuner;
+pub mod deploy;
+pub mod neural;
+pub mod vmmap;
+pub mod vmmap_surgery;
 
 // Re-export all commands.
 // DimensionInfo and MindInfo are defined in multiple command modules as module-specific
 // Tauri response types. Each command returns its own module's type directly via IPC,
 // so the glob shadowing is harmless.
-#[allow(ambiguous_glob_reexports)]
+#[allow(ambiguous_glob_reexports, ambiguous_glob_imports)]
 mod _reexports {
     pub use super::adapters::*;
     pub use super::benchmarking::*;
@@ -53,6 +63,10 @@ mod _reexports {
     pub use super::candle_inference::*;
     pub use super::tools::*;
     pub use super::torch_tuner::*;
+    pub use super::deploy::*;
+    pub use super::neural::*;
+    pub use super::vmmap::*;
+    pub use super::vmmap_surgery::*;
 }
 pub use _reexports::*;
 

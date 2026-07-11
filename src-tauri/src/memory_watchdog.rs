@@ -18,16 +18,16 @@ const KILL_COOLDOWN_SECS: u64 = 30;
 
 /// ML process patterns to monitor
 const ML_PATTERNS: &[&str] = &[
-    "python", "python3", "mlx", "llama",
+    "python", "python3", "mlx", "gemma",
     "experiment", "train", "socratic",
-    "ollama", "torch", "tensorflow"
+    "ogemma", "torch", "tensorflow"
 ];
 
 /// Protected processes - never kill these
 const PROTECTED: &[&str] = &[
     "kernel_task", "launchd", "WindowServer",
     "loginwindow", "Finder", "SystemUIServer",
-    "memory_watchdog", "socratic-tuner"
+    "memory_watchdog", "gemma-studio"
 ];
 
 /// Memory statistics

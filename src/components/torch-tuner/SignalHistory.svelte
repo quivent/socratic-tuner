@@ -117,7 +117,7 @@
   function fmtSlope(s) {
     const abs = Math.abs(s);
     if (abs < 0.001) return s.toExponential(2);
-    return (s >= 0 ? '+' : '') + s.toFixed(4);
+    return (s >= 0 ? '+' : '') + s.toFixed(5);
   }
 
   $: trendLabel = daRegression.slope > 0.005 ? 'Improving'
@@ -219,13 +219,13 @@
     <div class="summary-bar">
       <span class="stat-item"><span class="stat-label">N</span><span class="stat-val">{n}</span></span>
       <span class="sep"></span>
-      <span class="stat-item"><span class="stat-label">DA</span><span class="stat-val" style="color:{daColor(daStat.mean)}">{daStat.mean.toFixed(4)}<span class="pm">&plusmn;</span>{daStat.std.toFixed(4)}</span></span>
+      <span class="stat-item"><span class="stat-label">DA</span><span class="stat-val" style="color:{daColor(daStat.mean)}">{daStat.mean.toFixed(5)}<span class="pm">&plusmn;</span>{daStat.std.toFixed(5)}</span></span>
       <span class="sep"></span>
-      <span class="stat-item"><span class="stat-label">Qual</span><span class="stat-val">{qualStat.mean.toFixed(4)}<span class="pm">&plusmn;</span>{qualStat.std.toFixed(4)}</span></span>
+      <span class="stat-item"><span class="stat-label">Qual</span><span class="stat-val">{qualStat.mean.toFixed(5)}<span class="pm">&plusmn;</span>{qualStat.std.toFixed(5)}</span></span>
       <span class="sep"></span>
-      <span class="stat-item"><span class="stat-label">Nov</span><span class="stat-val">{novStat.mean.toFixed(4)}<span class="pm">&plusmn;</span>{novStat.std.toFixed(4)}</span></span>
+      <span class="stat-item"><span class="stat-label">Nov</span><span class="stat-val">{novStat.mean.toFixed(5)}<span class="pm">&plusmn;</span>{novStat.std.toFixed(5)}</span></span>
       <span class="sep"></span>
-      <span class="stat-item"><span class="stat-label">Coh</span><span class="stat-val">{cohStat.mean.toFixed(4)}<span class="pm">&plusmn;</span>{cohStat.std.toFixed(4)}</span></span>
+      <span class="stat-item"><span class="stat-label">Coh</span><span class="stat-val">{cohStat.mean.toFixed(5)}<span class="pm">&plusmn;</span>{cohStat.std.toFixed(5)}</span></span>
       <span class="sep"></span>
       <span class="stat-item"><span class="stat-label">Ent</span><span class="stat-val">{entMean.toFixed(3)}</span></span>
     </div>
@@ -272,16 +272,16 @@
           {@const r = rows[hoverIdx]}
           <div class="spark-tooltip" style="left:{(hoverIdx / (n - 1 || 1)) * 100}%">
             <span>T{r.turn_idx}</span>
-            <span style="color:#f87171">DA {r.da.toFixed(4)}</span>
-            <span style="color:#4ade80">Q {r.quality.toFixed(4)}</span>
-            <span style="color:#60a5fa">N {r.novelty.toFixed(4)}</span>
-            <span style="color:#c084fc">C {r.coherence.toFixed(4)}</span>
-            {#if r.attn_entropy != null}<span style="color:#fb923c">AE {r.attn_entropy.toFixed(4)}</span>{/if}
-            {#if r.residual_drift != null}<span style="color:#a78bfa">RD {r.residual_drift.toFixed(4)}</span>{/if}
-            {#if r.gate_sparsity != null}<span style="color:#2dd4bf">GS {r.gate_sparsity.toFixed(4)}</span>{/if}
-            {#if r.decision_depth != null}<span style="color:#fbbf24">DD {r.decision_depth.toFixed(4)}</span>{/if}
-            {#if r.entropy_profile_slope != null}<span style="color:#e879f9">EPS {r.entropy_profile_slope.toFixed(4)}</span>{/if}
-            {#if r.spectral_complexity != null}<span style="color:#38bdf8">SC {r.spectral_complexity.toFixed(4)}</span>{/if}
+            <span style="color:#f87171">DA {r.da.toFixed(5)}</span>
+            <span style="color:#4ade80">Q {r.quality.toFixed(5)}</span>
+            <span style="color:#60a5fa">N {r.novelty.toFixed(5)}</span>
+            <span style="color:#c084fc">C {r.coherence.toFixed(5)}</span>
+            {#if r.attn_entropy != null}<span style="color:#fb923c">AE {r.attn_entropy.toFixed(5)}</span>{/if}
+            {#if r.residual_drift != null}<span style="color:#a78bfa">RD {r.residual_drift.toFixed(5)}</span>{/if}
+            {#if r.gate_sparsity != null}<span style="color:#2dd4bf">GS {r.gate_sparsity.toFixed(5)}</span>{/if}
+            {#if r.decision_depth != null}<span style="color:#fbbf24">DD {r.decision_depth.toFixed(5)}</span>{/if}
+            {#if r.entropy_profile_slope != null}<span style="color:#e879f9">EPS {r.entropy_profile_slope.toFixed(5)}</span>{/if}
+            {#if r.spectral_complexity != null}<span style="color:#38bdf8">SC {r.spectral_complexity.toFixed(5)}</span>{/if}
           </div>
         {/if}
       </div>
@@ -365,24 +365,24 @@
               class:hover-row={hoverIdx === i}
             >
               <td class="cell-idx">{t.turn_idx}</td>
-              <td class="cell-num" style="color:{daColor(t.da)}; font-weight:600">{t.da.toFixed(4)}</td>
-              <td class="cell-num">{t.quality.toFixed(4)}</td>
-              <td class="cell-num">{t.novelty.toFixed(4)}</td>
-              <td class="cell-num">{t.coherence.toFixed(4)}</td>
+              <td class="cell-num" style="color:{daColor(t.da)}; font-weight:600">{t.da.toFixed(5)}</td>
+              <td class="cell-num">{t.quality.toFixed(5)}</td>
+              <td class="cell-num">{t.novelty.toFixed(5)}</td>
+              <td class="cell-num">{t.coherence.toFixed(5)}</td>
               <td class="cell-num">{t.entropy.toFixed(3)}</td>
               <td class="cell-num">{t.confidence.toFixed(3)}</td>
               {#if hasFwdSignals}
                 <td class="cell-num" style="color:#fb923c">{t.attn_entropy != null ? t.attn_entropy.toFixed(3) : '\u2014'}</td>
-                <td class="cell-num" style="color:#a78bfa">{t.residual_drift != null ? t.residual_drift.toFixed(4) : '\u2014'}</td>
+                <td class="cell-num" style="color:#a78bfa">{t.residual_drift != null ? t.residual_drift.toFixed(5) : '\u2014'}</td>
                 <td class="cell-num" style="color:#2dd4bf">{t.gate_sparsity != null ? t.gate_sparsity.toFixed(3) : '\u2014'}</td>
                 <td class="cell-num" style="color:#fbbf24">{t.decision_depth != null ? t.decision_depth.toFixed(3) : '\u2014'}</td>
-                <td class="cell-num" style="color:#e879f9">{t.entropy_profile_slope != null ? t.entropy_profile_slope.toFixed(4) : '\u2014'}</td>
-                <td class="cell-num" style="color:#38bdf8">{t.spectral_complexity != null ? t.spectral_complexity.toFixed(4) : '\u2014'}</td>
+                <td class="cell-num" style="color:#e879f9">{t.entropy_profile_slope != null ? t.entropy_profile_slope.toFixed(5) : '\u2014'}</td>
+                <td class="cell-num" style="color:#38bdf8">{t.spectral_complexity != null ? t.spectral_complexity.toFixed(5) : '\u2014'}</td>
               {/if}
               <td class="cell-status">{t.da >= threshold ? '\u2713' : '\u2014'}</td>
               <td class="cell-num cell-delta" style="color:{delta !== null ? deltaColor(delta) : '#555'}">
                 {#if delta !== null}
-                  {delta >= 0 ? '+' : ''}{delta.toFixed(4)}
+                  {delta >= 0 ? '+' : ''}{delta.toFixed(5)}
                 {:else}
                   &mdash;
                 {/if}

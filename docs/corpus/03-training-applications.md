@@ -2,7 +2,7 @@
 
 ## Overview
 
-Standard LoRA fine-tuning treats the transformer as a black box: apply uniform rank across all layers, train on curated data, hope for the best. Socratic Tuner's signal pipeline --- extracting per-layer attention entropy, residual stream drift, gate sparsity, RMSNorm scale, and Q-K cosine similarity during inference --- turns the transformer into a glass box. Every forward pass produces an 80-layer diagnostic profile that reveals *which layers are doing work*, *which layers are coasting*, and *where the model's internal representations are changing*. This document describes how that diagnostic profile drives six practical training applications.
+Standard LoRA fine-tuning treats the transformer as a black box: apply uniform rank across all layers, train on curated data, hope for the best. Gemma Studio's signal pipeline --- extracting per-layer attention entropy, residual stream drift, gate sparsity, RMSNorm scale, and Q-K cosine similarity during inference --- turns the transformer into a glass box. Every forward pass produces an 80-layer diagnostic profile that reveals *which layers are doing work*, *which layers are coasting*, and *where the model's internal representations are changing*. This document describes how that diagnostic profile drives six practical training applications.
 
 The signal types referenced below come from `torch_tuner.rs`, specifically the `TtLayerStat` struct: `attn_entropy`, `residual_norm`, `residual_cosine`, `gate_sparsity`, and `rms_scale`. Aggregate turn-level signals (`TtTurnSignals`) include `attn_entropy`, `residual_drift`, `gate_sparsity`, and `decision_depth`. All are extracted via `merge_forward_pass_signals()` and aggregated via `aggregate_forward_pass()`.
 
@@ -266,7 +266,7 @@ Signal-Guided LoRA Training
 Adapted Model ---> Next Discourse Turn (repeat)
 ```
 
-The key insight unifying all six applications: a transformer's forward pass is not just producing output --- it is producing a detailed report of its own internal dynamics. Standard fine-tuning ignores this report. Socratic Tuner reads it.
+The key insight unifying all six applications: a transformer's forward pass is not just producing output --- it is producing a detailed report of its own internal dynamics. Standard fine-tuning ignores this report. Gemma Studio reads it.
 
 ---
 

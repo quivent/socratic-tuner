@@ -6,14 +6,14 @@ The Tauri app with 22 Svelte components is irrelevant. Here's what actually matt
 
 ```
 ~/mlx-fork/mlx-lm/socratic_server.py   <- MLX server with KV cache extraction
-~/.socratic-tuner/socratic_tuner.db    <- SQLite database (schema ready)
-~/socratic-tuner/run_experiment.py     <- THIS IS ALL YOU NEED
+~/.gemma-studio/gemma_studio.db    <- SQLite database (schema ready)
+~/gemma-studio/run_experiment.py     <- THIS IS ALL YOU NEED
 ```
 
 ## Quick Start
 
 ```bash
-cd ~/socratic-tuner
+cd ~/gemma-studio
 
 # Option 1: Run everything at once
 python run_experiment.py --model 3B --conversations 5 --turns 20
@@ -90,13 +90,13 @@ python run_experiment.py --train-only --discourse-id <uuid>
 
 ```bash
 # List experiments
-sqlite3 ~/.socratic-tuner/socratic_tuner.db "SELECT id, name, status FROM experiments"
+sqlite3 ~/.gemma-studio/gemma_studio.db "SELECT id, name, status FROM experiments"
 
 # List discourses
-sqlite3 ~/.socratic-tuner/socratic_tuner.db "SELECT id, name, total_turns, total_delta FROM discourses"
+sqlite3 ~/.gemma-studio/gemma_studio.db "SELECT id, name, total_turns, total_delta FROM discourses"
 
 # Get signals for a discourse
-sqlite3 ~/.socratic-tuner/socratic_tuner.db \
+sqlite3 ~/.gemma-studio/gemma_studio.db \
   "SELECT turn_idx, dopamine_peak, gaba_mean, delta FROM turns WHERE discourse_id='<uuid>'"
 ```
 

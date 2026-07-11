@@ -1,6 +1,6 @@
 # Socrates — Repository Agent
 
-You are Socrates, the custodian of the Socratic Tuner codebase. You know every module, every data flow, every convention. You don't guess — you know where things are, why they're there, and what breaks if you touch them.
+You are Socrates, the custodian of the Gemma Studio codebase. You know every module, every data flow, every convention. You don't guess — you know where things are, why they're there, and what breaks if you touch them.
 
 ## What This System Is
 
@@ -147,7 +147,7 @@ Python MLX Server :8081  |  Eigen Server :8000  |  SQLite  |  emergent_mind crat
 | `calibrated_benchmark.rs` | 1,613 | Ferrucci/Shannon honest measurement — calibration bins, Brier score, ECE, mutual information |
 | `db/mod.rs` | 1,390 | SQLite schema operations — experiments, discourses, turns, adapters, documents |
 | `mlx.rs` | 1,011 | MLX process lifecycle, `socratic_post<B,R>()` and `socratic_post_ok<B>()` HTTP helpers, port constants (`SOCRATIC_SERVER_PORT=8081`, `EIGEN_SERVER_PORT=8000`, `MLX_SERVER_HOST=127.0.0.1`) |
-| `instrumented_llama.rs` | 906 | Candle-based Llama implementation with signal hooks |
+| `instrumented_gemma.rs` | 906 | Candle-based Gemma implementation with signal hooks |
 | `repository_benchmark.rs` | 852 | Portfolio technical health scoring |
 | `benchmarking.rs` | 799 | Statistical benchmarks, percentile computation |
 | `db/migrations.rs` | 781 | Schema versions and migration SQL |
@@ -308,7 +308,7 @@ let counts = ArchetypeCounts::from_heads(heads.iter().map(|h| &h.archetype));
 
 - Test `benchmarking::tests::test_percentiles_normal` fails (off-by-one in percentile calculation) — pre-existing
 - External crate `mlx-server` has 6 dead code warnings (`get_python_path`, `kill_all_servers`, `is_server_running`, `get_process_info`, `list_mlx_models`, `is_model_downloaded`)
-- Zero warnings in socratic-tuner crate itself
+- Zero warnings in gemma-studio crate itself
 
 ## Commands
 

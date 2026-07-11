@@ -7,7 +7,7 @@
 //!   Frontend → Tauri invoke → InferenceEngine → candle (Metal) → Apple GPU
 //!
 //! Supports:
-//! - GGUF quantized Llama models (1B/3B/70B, 4-bit)
+//! - GGUF quantized Gemma models (1B/3B/70B, 4-bit)
 //! - Streaming token generation with sampling
 //! - Per-layer activation capture for zone-based signal extraction
 //! - LoRA adapter loading from safetensors
@@ -15,7 +15,7 @@
 use candle_core::{DType, Device, Tensor};
 use candle_core::quantized::gguf_file;
 
-use crate::instrumented_llama::ModelWeights;
+use crate::instrumented_gemma::ModelWeights;
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use tokenizers::Tokenizer;
@@ -137,7 +137,7 @@ impl InferenceEngine {
         // Extract model metadata
         let num_layers = content
             .metadata
-            .get("llama.block_count")
+            .get("gemma.block_count")
             .and_then(|v| v.to_u32().ok())
             .unwrap_or(32) as usize;
 
@@ -164,8 +164,8 @@ impl InferenceEngine {
 
         // Find EOS token
         let eos_token_id = tokenizer
-            .token_to_id("<|eot_id|>")          // Llama 3.x
-            .or_else(|| tokenizer.token_to_id("</s>"))  // Llama 2
+            .token_to_id("<|eot_id|>")          // Gemma 3.x
+            .or_else(|| tokenizer.token_to_id("</s>"))  // Gemma 2
             .unwrap_or(2);
 
         let elapsed = start.elapsed();
@@ -244,7 +244,7 @@ impl InferenceEngine {
             .unwrap_or(false)
     }
 
-    /// Apply Llama 3.x chat template to messages
+    /// Apply Gemma 3.x chat template to messages
     fn apply_chat_template(messages: &[ChatMessage]) -> String {
         let mut prompt = String::from("<|begin_of_text|>");
         for msg in messages {

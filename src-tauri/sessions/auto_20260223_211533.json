@@ -1,0 +1,841 @@
+{
+  "auto_saved": true,
+  "created": "2026-02-23T21:15:33.104759-05:00",
+  "model": "~/models/mlx-community/Llama-3.3-70B-Instruct-4bit/current",
+  "session_id": "socratic-33d6748f-d02",
+  "summary": {
+    "avg_da": 0.7811767578125,
+    "high_quality_turns": 1,
+    "total_turns": 1,
+    "trained": false
+  },
+  "threshold": 0.1,
+  "turns": [
+    {
+      "da": 0.7811767578125,
+      "da_z": 0.0,
+      "elapsed": 67.11,
+      "layer_stats": {
+        "0": {
+          "head_count": 1,
+          "max": 0.60791015625,
+          "mean": 0.044920921325683594,
+          "mean_abs_k": 0.0889892578125,
+          "mean_abs_v": 0.0008525848388671875,
+          "sparsity": 0.0,
+          "std_dev": 0.0014448165893554688,
+          "zone": "GLU"
+        },
+        "1": {
+          "head_count": 1,
+          "max": 11.6953125,
+          "mean": 0.8535385131835938,
+          "mean_abs_k": 1.69140625,
+          "mean_abs_v": 0.0156707763671875,
+          "sparsity": 0.0,
+          "std_dev": 0.02252197265625,
+          "zone": "GLU"
+        },
+        "10": {
+          "head_count": 1,
+          "max": 9.2421875,
+          "mean": 0.63873291015625,
+          "mean_abs_k": 1.1572265625,
+          "mean_abs_v": 0.1202392578125,
+          "sparsity": 0.0,
+          "std_dev": 0.153564453125,
+          "zone": "GABA"
+        },
+        "11": {
+          "head_count": 1,
+          "max": 10.921875,
+          "mean": 0.68896484375,
+          "mean_abs_k": 1.2763671875,
+          "mean_abs_v": 0.1015625,
+          "sparsity": 0.0,
+          "std_dev": 0.1317138671875,
+          "zone": "GABA"
+        },
+        "12": {
+          "head_count": 1,
+          "max": 14.4296875,
+          "mean": 0.59814453125,
+          "mean_abs_k": 1.0625,
+          "mean_abs_v": 0.1337890625,
+          "sparsity": 0.0,
+          "std_dev": 0.171142578125,
+          "zone": "GABA"
+        },
+        "13": {
+          "head_count": 1,
+          "max": 13.5546875,
+          "mean": 0.604217529296875,
+          "mean_abs_k": 1.095703125,
+          "mean_abs_v": 0.11273193359375,
+          "sparsity": 0.0,
+          "std_dev": 0.1444091796875,
+          "zone": "GABA"
+        },
+        "14": {
+          "head_count": 1,
+          "max": 11.578125,
+          "mean": 0.6060791015625,
+          "mean_abs_k": 1.0771484375,
+          "mean_abs_v": 0.135009765625,
+          "sparsity": 0.0,
+          "std_dev": 0.179443359375,
+          "zone": "GABA"
+        },
+        "15": {
+          "head_count": 1,
+          "max": 8.8671875,
+          "mean": 0.595947265625,
+          "mean_abs_k": 1.064453125,
+          "mean_abs_v": 0.12744140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1629638671875,
+          "zone": "GABA"
+        },
+        "16": {
+          "head_count": 1,
+          "max": 12.9765625,
+          "mean": 0.6143798828125,
+          "mean_abs_k": 1.08984375,
+          "mean_abs_v": 0.138916015625,
+          "sparsity": 0.0,
+          "std_dev": 0.1778564453125,
+          "zone": "GABA"
+        },
+        "17": {
+          "head_count": 1,
+          "max": 10.1171875,
+          "mean": 0.63848876953125,
+          "mean_abs_k": 1.1640625,
+          "mean_abs_v": 0.1129150390625,
+          "sparsity": 0.0,
+          "std_dev": 0.1484375,
+          "zone": "GABA"
+        },
+        "18": {
+          "head_count": 1,
+          "max": 10.9453125,
+          "mean": 0.665283203125,
+          "mean_abs_k": 1.185546875,
+          "mean_abs_v": 0.14501953125,
+          "sparsity": 0.0,
+          "std_dev": 0.19091796875,
+          "zone": "GABA"
+        },
+        "19": {
+          "head_count": 1,
+          "max": 10.8203125,
+          "mean": 0.659912109375,
+          "mean_abs_k": 1.189453125,
+          "mean_abs_v": 0.13037109375,
+          "sparsity": 0.0,
+          "std_dev": 0.168701171875,
+          "zone": "GABA"
+        },
+        "2": {
+          "head_count": 1,
+          "max": 13.703125,
+          "mean": 1.0745697021484375,
+          "mean_abs_k": 2.125,
+          "mean_abs_v": 0.024139404296875,
+          "sparsity": 0.0,
+          "std_dev": 0.034393310546875,
+          "zone": "GLU"
+        },
+        "20": {
+          "head_count": 1,
+          "max": 11.4296875,
+          "mean": 0.69140625,
+          "mean_abs_k": 1.2392578125,
+          "mean_abs_v": 0.1435546875,
+          "sparsity": 0.0,
+          "std_dev": 0.1820068359375,
+          "zone": "ACh"
+        },
+        "21": {
+          "head_count": 1,
+          "max": 11.015625,
+          "mean": 0.66741943359375,
+          "mean_abs_k": 1.20703125,
+          "mean_abs_v": 0.1278076171875,
+          "sparsity": 0.0,
+          "std_dev": 0.1693115234375,
+          "zone": "ACh"
+        },
+        "22": {
+          "head_count": 1,
+          "max": 8.8515625,
+          "mean": 0.6781005859375,
+          "mean_abs_k": 1.2021484375,
+          "mean_abs_v": 0.154052734375,
+          "sparsity": 0.0,
+          "std_dev": 0.197998046875,
+          "zone": "ACh"
+        },
+        "23": {
+          "head_count": 1,
+          "max": 11.515625,
+          "mean": 0.702392578125,
+          "mean_abs_k": 1.25390625,
+          "mean_abs_v": 0.15087890625,
+          "sparsity": 0.0,
+          "std_dev": 0.1953125,
+          "zone": "ACh"
+        },
+        "24": {
+          "head_count": 1,
+          "max": 10.3984375,
+          "mean": 0.76397705078125,
+          "mean_abs_k": 1.419921875,
+          "mean_abs_v": 0.1080322265625,
+          "sparsity": 0.0,
+          "std_dev": 0.1553955078125,
+          "zone": "ACh"
+        },
+        "25": {
+          "head_count": 1,
+          "max": 10.296875,
+          "mean": 0.7117919921875,
+          "mean_abs_k": 1.2978515625,
+          "mean_abs_v": 0.125732421875,
+          "sparsity": 0.0,
+          "std_dev": 0.16064453125,
+          "zone": "ACh"
+        },
+        "26": {
+          "head_count": 1,
+          "max": 11.265625,
+          "mean": 0.7274169921875,
+          "mean_abs_k": 1.298828125,
+          "mean_abs_v": 0.156005859375,
+          "sparsity": 0.0,
+          "std_dev": 0.1973876953125,
+          "zone": "ACh"
+        },
+        "27": {
+          "head_count": 1,
+          "max": 12.7578125,
+          "mean": 0.74761962890625,
+          "mean_abs_k": 1.357421875,
+          "mean_abs_v": 0.1378173828125,
+          "sparsity": 0.0,
+          "std_dev": 0.180908203125,
+          "zone": "ACh"
+        },
+        "28": {
+          "head_count": 1,
+          "max": 12.6875,
+          "mean": 0.71160888671875,
+          "mean_abs_k": 1.2685546875,
+          "mean_abs_v": 0.1546630859375,
+          "sparsity": 0.0,
+          "std_dev": 0.1973876953125,
+          "zone": "ACh"
+        },
+        "29": {
+          "head_count": 1,
+          "max": 11.109375,
+          "mean": 0.68017578125,
+          "mean_abs_k": 1.205078125,
+          "mean_abs_v": 0.1552734375,
+          "sparsity": 0.0,
+          "std_dev": 0.2044677734375,
+          "zone": "ACh"
+        },
+        "3": {
+          "head_count": 1,
+          "max": 15.6015625,
+          "mean": 0.90966796875,
+          "mean_abs_k": 1.787109375,
+          "mean_abs_v": 0.0322265625,
+          "sparsity": 0.0,
+          "std_dev": 0.042327880859375,
+          "zone": "GLU"
+        },
+        "30": {
+          "head_count": 1,
+          "max": 12.4296875,
+          "mean": 0.74066162109375,
+          "mean_abs_k": 1.3486328125,
+          "mean_abs_v": 0.1326904296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1676025390625,
+          "zone": "ACh"
+        },
+        "31": {
+          "head_count": 1,
+          "max": 14.40625,
+          "mean": 0.718017578125,
+          "mean_abs_k": 1.291015625,
+          "mean_abs_v": 0.14501953125,
+          "sparsity": 0.0,
+          "std_dev": 0.19140625,
+          "zone": "ACh"
+        },
+        "32": {
+          "head_count": 1,
+          "max": 12.421875,
+          "mean": 0.72125244140625,
+          "mean_abs_k": 1.32421875,
+          "mean_abs_v": 0.1182861328125,
+          "sparsity": 0.0,
+          "std_dev": 0.1492919921875,
+          "zone": "ACh"
+        },
+        "33": {
+          "head_count": 1,
+          "max": 13.6015625,
+          "mean": 0.658203125,
+          "mean_abs_k": 1.1689453125,
+          "mean_abs_v": 0.1474609375,
+          "sparsity": 0.0,
+          "std_dev": 0.1885986328125,
+          "zone": "ACh"
+        },
+        "34": {
+          "head_count": 1,
+          "max": 12.5546875,
+          "mean": 0.70257568359375,
+          "mean_abs_k": 1.279296875,
+          "mean_abs_v": 0.1258544921875,
+          "sparsity": 0.0,
+          "std_dev": 0.162109375,
+          "zone": "ACh"
+        },
+        "35": {
+          "head_count": 1,
+          "max": 11.7578125,
+          "mean": 0.71978759765625,
+          "mean_abs_k": 1.3115234375,
+          "mean_abs_v": 0.1280517578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1627197265625,
+          "zone": "ACh"
+        },
+        "36": {
+          "head_count": 1,
+          "max": 10.8046875,
+          "mean": 0.718475341796875,
+          "mean_abs_k": 1.318359375,
+          "mean_abs_v": 0.11859130859375,
+          "sparsity": 0.0,
+          "std_dev": 0.1552734375,
+          "zone": "ACh"
+        },
+        "37": {
+          "head_count": 1,
+          "max": 12.1171875,
+          "mean": 0.694000244140625,
+          "mean_abs_k": 1.28515625,
+          "mean_abs_v": 0.10284423828125,
+          "sparsity": 0.0,
+          "std_dev": 0.1295166015625,
+          "zone": "ACh"
+        },
+        "38": {
+          "head_count": 1,
+          "max": 12.4375,
+          "mean": 0.765869140625,
+          "mean_abs_k": 1.4140625,
+          "mean_abs_v": 0.11767578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1492919921875,
+          "zone": "ACh"
+        },
+        "39": {
+          "head_count": 1,
+          "max": 10.6796875,
+          "mean": 0.81475830078125,
+          "mean_abs_k": 1.4736328125,
+          "mean_abs_v": 0.1558837890625,
+          "sparsity": 0.0,
+          "std_dev": 0.2041015625,
+          "zone": "ACh"
+        },
+        "4": {
+          "head_count": 1,
+          "max": 19.40625,
+          "mean": 0.76104736328125,
+          "mean_abs_k": 1.4658203125,
+          "mean_abs_v": 0.0562744140625,
+          "sparsity": 0.0,
+          "std_dev": 0.0772705078125,
+          "zone": "GLU"
+        },
+        "40": {
+          "head_count": 1,
+          "max": 9.6015625,
+          "mean": 0.79071044921875,
+          "mean_abs_k": 1.443359375,
+          "mean_abs_v": 0.1380615234375,
+          "sparsity": 0.0,
+          "std_dev": 0.183349609375,
+          "zone": "ACh"
+        },
+        "41": {
+          "head_count": 1,
+          "max": 10.4609375,
+          "mean": 0.80072021484375,
+          "mean_abs_k": 1.4931640625,
+          "mean_abs_v": 0.1082763671875,
+          "sparsity": 0.0,
+          "std_dev": 0.13720703125,
+          "zone": "ACh"
+        },
+        "42": {
+          "head_count": 1,
+          "max": 9.484375,
+          "mean": 0.88330078125,
+          "mean_abs_k": 1.6640625,
+          "mean_abs_v": 0.1025390625,
+          "sparsity": 0.0,
+          "std_dev": 0.1346435546875,
+          "zone": "ACh"
+        },
+        "43": {
+          "head_count": 1,
+          "max": 14.5390625,
+          "mean": 0.9010009765625,
+          "mean_abs_k": 1.673828125,
+          "mean_abs_v": 0.128173828125,
+          "sparsity": 0.0,
+          "std_dev": 0.1656494140625,
+          "zone": "ACh"
+        },
+        "44": {
+          "head_count": 1,
+          "max": 9.734375,
+          "mean": 0.77020263671875,
+          "mean_abs_k": 1.3759765625,
+          "mean_abs_v": 0.1644287109375,
+          "sparsity": 0.0,
+          "std_dev": 0.2117919921875,
+          "zone": "ACh"
+        },
+        "45": {
+          "head_count": 1,
+          "max": 11.015625,
+          "mean": 0.82696533203125,
+          "mean_abs_k": 1.55078125,
+          "mean_abs_v": 0.1031494140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1307373046875,
+          "zone": "ACh"
+        },
+        "46": {
+          "head_count": 1,
+          "max": 10.9921875,
+          "mean": 1.20068359375,
+          "mean_abs_k": 2.3359375,
+          "mean_abs_v": 0.0654296875,
+          "sparsity": 0.0,
+          "std_dev": 0.083251953125,
+          "zone": "ACh"
+        },
+        "47": {
+          "head_count": 1,
+          "max": 8.6171875,
+          "mean": 0.8438720703125,
+          "mean_abs_k": 1.5498046875,
+          "mean_abs_v": 0.137939453125,
+          "sparsity": 0.0,
+          "std_dev": 0.1873779296875,
+          "zone": "ACh"
+        },
+        "48": {
+          "head_count": 1,
+          "max": 9.140625,
+          "mean": 0.872802734375,
+          "mean_abs_k": 1.611328125,
+          "mean_abs_v": 0.13427734375,
+          "sparsity": 0.0,
+          "std_dev": 0.1732177734375,
+          "zone": "ACh"
+        },
+        "49": {
+          "head_count": 1,
+          "max": 7.88671875,
+          "mean": 0.8477783203125,
+          "mean_abs_k": 1.564453125,
+          "mean_abs_v": 0.131103515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1739501953125,
+          "zone": "ACh"
+        },
+        "5": {
+          "head_count": 1,
+          "max": 15.2734375,
+          "mean": 0.715789794921875,
+          "mean_abs_k": 1.3564453125,
+          "mean_abs_v": 0.07513427734375,
+          "sparsity": 0.0,
+          "std_dev": 0.11083984375,
+          "zone": "GLU"
+        },
+        "50": {
+          "head_count": 1,
+          "max": 7.51953125,
+          "mean": 0.909515380859375,
+          "mean_abs_k": 1.716796875,
+          "mean_abs_v": 0.10223388671875,
+          "sparsity": 0.0,
+          "std_dev": 0.1331787109375,
+          "zone": "NE"
+        },
+        "51": {
+          "head_count": 1,
+          "max": 7.98828125,
+          "mean": 0.8553466796875,
+          "mean_abs_k": 1.5791015625,
+          "mean_abs_v": 0.131591796875,
+          "sparsity": 0.0,
+          "std_dev": 0.1689453125,
+          "zone": "NE"
+        },
+        "52": {
+          "head_count": 1,
+          "max": 12.0703125,
+          "mean": 0.7967529296875,
+          "mean_abs_k": 1.375,
+          "mean_abs_v": 0.218505859375,
+          "sparsity": 0.0,
+          "std_dev": 0.283203125,
+          "zone": "NE"
+        },
+        "53": {
+          "head_count": 1,
+          "max": 7.45703125,
+          "mean": 0.843597412109375,
+          "mean_abs_k": 1.5625,
+          "mean_abs_v": 0.12469482421875,
+          "sparsity": 0.0,
+          "std_dev": 0.165283203125,
+          "zone": "NE"
+        },
+        "54": {
+          "head_count": 1,
+          "max": 9.7421875,
+          "mean": 0.93597412109375,
+          "mean_abs_k": 1.7763671875,
+          "mean_abs_v": 0.0955810546875,
+          "sparsity": 0.0,
+          "std_dev": 0.133544921875,
+          "zone": "NE"
+        },
+        "55": {
+          "head_count": 1,
+          "max": 8.953125,
+          "mean": 0.880462646484375,
+          "mean_abs_k": 1.6513671875,
+          "mean_abs_v": 0.10955810546875,
+          "sparsity": 0.0,
+          "std_dev": 0.141357421875,
+          "zone": "NE"
+        },
+        "56": {
+          "head_count": 1,
+          "max": 8.90625,
+          "mean": 0.72991943359375,
+          "mean_abs_k": 1.30078125,
+          "mean_abs_v": 0.1590576171875,
+          "sparsity": 0.0,
+          "std_dev": 0.210205078125,
+          "zone": "NE"
+        },
+        "57": {
+          "head_count": 1,
+          "max": 9.1953125,
+          "mean": 0.8277587890625,
+          "mean_abs_k": 1.5400390625,
+          "mean_abs_v": 0.115478515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1480712890625,
+          "zone": "NE"
+        },
+        "58": {
+          "head_count": 1,
+          "max": 8.5078125,
+          "mean": 0.890533447265625,
+          "mean_abs_k": 1.67578125,
+          "mean_abs_v": 0.10528564453125,
+          "sparsity": 0.0,
+          "std_dev": 0.1376953125,
+          "zone": "NE"
+        },
+        "59": {
+          "head_count": 1,
+          "max": 7.6953125,
+          "mean": 0.906829833984375,
+          "mean_abs_k": 1.708984375,
+          "mean_abs_v": 0.10467529296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1474609375,
+          "zone": "NE"
+        },
+        "6": {
+          "head_count": 1,
+          "max": 12.28125,
+          "mean": 0.680572509765625,
+          "mean_abs_k": 1.2626953125,
+          "mean_abs_v": 0.09844970703125,
+          "sparsity": 0.0,
+          "std_dev": 0.12841796875,
+          "zone": "GLU"
+        },
+        "60": {
+          "head_count": 1,
+          "max": 9.46875,
+          "mean": 0.70526123046875,
+          "mean_abs_k": 1.2587890625,
+          "mean_abs_v": 0.1517333984375,
+          "sparsity": 0.0,
+          "std_dev": 0.2060546875,
+          "zone": "NE"
+        },
+        "61": {
+          "head_count": 1,
+          "max": 8.734375,
+          "mean": 0.879150390625,
+          "mean_abs_k": 1.6630859375,
+          "mean_abs_v": 0.09521484375,
+          "sparsity": 0.0,
+          "std_dev": 0.1246337890625,
+          "zone": "NE"
+        },
+        "62": {
+          "head_count": 1,
+          "max": 9.6171875,
+          "mean": 1.17620849609375,
+          "mean_abs_k": 2.287109375,
+          "mean_abs_v": 0.0653076171875,
+          "sparsity": 0.0,
+          "std_dev": 0.08306884765625,
+          "zone": "NE"
+        },
+        "63": {
+          "head_count": 1,
+          "max": 8.390625,
+          "mean": 0.92724609375,
+          "mean_abs_k": 1.7412109375,
+          "mean_abs_v": 0.11328125,
+          "sparsity": 0.0,
+          "std_dev": 0.1541748046875,
+          "zone": "NE"
+        },
+        "64": {
+          "head_count": 1,
+          "max": 10.484375,
+          "mean": 0.79473876953125,
+          "mean_abs_k": 1.447265625,
+          "mean_abs_v": 0.1422119140625,
+          "sparsity": 0.0,
+          "std_dev": 0.18798828125,
+          "zone": "NE"
+        },
+        "65": {
+          "head_count": 1,
+          "max": 9.9765625,
+          "mean": 0.99267578125,
+          "mean_abs_k": 1.9052734375,
+          "mean_abs_v": 0.080078125,
+          "sparsity": 0.0,
+          "std_dev": 0.10223388671875,
+          "zone": "NE"
+        },
+        "66": {
+          "head_count": 1,
+          "max": 9.046875,
+          "mean": 0.932220458984375,
+          "mean_abs_k": 1.7607421875,
+          "mean_abs_v": 0.10369873046875,
+          "sparsity": 0.0,
+          "std_dev": 0.1348876953125,
+          "zone": "NE"
+        },
+        "67": {
+          "head_count": 1,
+          "max": 9.1640625,
+          "mean": 0.8250732421875,
+          "mean_abs_k": 1.5,
+          "mean_abs_v": 0.150146484375,
+          "sparsity": 0.0,
+          "std_dev": 0.1964111328125,
+          "zone": "NE"
+        },
+        "68": {
+          "head_count": 1,
+          "max": 10.9453125,
+          "mean": 0.75848388671875,
+          "mean_abs_k": 1.337890625,
+          "mean_abs_v": 0.1790771484375,
+          "sparsity": 0.0,
+          "std_dev": 0.2325439453125,
+          "zone": "NE"
+        },
+        "69": {
+          "head_count": 1,
+          "max": 11.0234375,
+          "mean": 0.80859375,
+          "mean_abs_k": 1.45703125,
+          "mean_abs_v": 0.16015625,
+          "sparsity": 0.0,
+          "std_dev": 0.2109375,
+          "zone": "NE"
+        },
+        "7": {
+          "head_count": 1,
+          "max": 10.0703125,
+          "mean": 0.63946533203125,
+          "mean_abs_k": 1.171875,
+          "mean_abs_v": 0.1070556640625,
+          "sparsity": 0.0,
+          "std_dev": 0.1405029296875,
+          "zone": "GLU"
+        },
+        "70": {
+          "head_count": 1,
+          "max": 12.6015625,
+          "mean": 0.77978515625,
+          "mean_abs_k": 1.388671875,
+          "mean_abs_v": 0.1708984375,
+          "sparsity": 0.0,
+          "std_dev": 0.2410888671875,
+          "zone": "DA"
+        },
+        "71": {
+          "head_count": 1,
+          "max": 11.7421875,
+          "mean": 0.70245361328125,
+          "mean_abs_k": 1.2421875,
+          "mean_abs_v": 0.1627197265625,
+          "sparsity": 0.0,
+          "std_dev": 0.211181640625,
+          "zone": "DA"
+        },
+        "72": {
+          "head_count": 1,
+          "max": 15.765625,
+          "mean": 0.739501953125,
+          "mean_abs_k": 1.2490234375,
+          "mean_abs_v": 0.22998046875,
+          "sparsity": 0.0,
+          "std_dev": 0.3017578125,
+          "zone": "DA"
+        },
+        "73": {
+          "head_count": 1,
+          "max": 11.203125,
+          "mean": 0.7568359375,
+          "mean_abs_k": 1.2822265625,
+          "mean_abs_v": 0.2314453125,
+          "sparsity": 0.0,
+          "std_dev": 0.292724609375,
+          "zone": "DA"
+        },
+        "74": {
+          "head_count": 1,
+          "max": 13.8828125,
+          "mean": 0.79345703125,
+          "mean_abs_k": 1.3427734375,
+          "mean_abs_v": 0.244140625,
+          "sparsity": 0.0,
+          "std_dev": 0.31396484375,
+          "zone": "DA"
+        },
+        "75": {
+          "head_count": 1,
+          "max": 11.5859375,
+          "mean": 0.765625,
+          "mean_abs_k": 1.31640625,
+          "mean_abs_v": 0.21484375,
+          "sparsity": 0.0,
+          "std_dev": 0.27734375,
+          "zone": "DA"
+        },
+        "76": {
+          "head_count": 1,
+          "max": 9.9921875,
+          "mean": 0.7442626953125,
+          "mean_abs_k": 1.2119140625,
+          "mean_abs_v": 0.276611328125,
+          "sparsity": 0.0,
+          "std_dev": 0.354248046875,
+          "zone": "DA"
+        },
+        "77": {
+          "head_count": 1,
+          "max": 10.3046875,
+          "mean": 0.769287109375,
+          "mean_abs_k": 1.279296875,
+          "mean_abs_v": 0.25927734375,
+          "sparsity": 0.0,
+          "std_dev": 0.34423828125,
+          "zone": "DA"
+        },
+        "78": {
+          "head_count": 1,
+          "max": 10.4609375,
+          "mean": 0.79852294921875,
+          "mean_abs_k": 1.37890625,
+          "mean_abs_v": 0.2181396484375,
+          "sparsity": 0.0,
+          "std_dev": 0.2822265625,
+          "zone": "DA"
+        },
+        "79": {
+          "head_count": 1,
+          "max": 7.6328125,
+          "mean": 0.9620361328125,
+          "mean_abs_k": 1.732421875,
+          "mean_abs_v": 0.191650390625,
+          "sparsity": 0.0,
+          "std_dev": 0.2493896484375,
+          "zone": "DA"
+        },
+        "8": {
+          "head_count": 1,
+          "max": 17.03125,
+          "mean": 0.665283203125,
+          "mean_abs_k": 1.2333984375,
+          "mean_abs_v": 0.09716796875,
+          "sparsity": 0.0,
+          "std_dev": 0.1285400390625,
+          "zone": "GLU"
+        },
+        "9": {
+          "head_count": 1,
+          "max": 17.375,
+          "mean": 0.7030029296875,
+          "mean_abs_k": 1.3212890625,
+          "mean_abs_v": 0.084716796875,
+          "sparsity": 0.0,
+          "std_dev": 0.1121826171875,
+          "zone": "GLU"
+        }
+      },
+      "prompt": "Explain the concept of entropy in information theory.",
+      "response": "In information theory, entropy is a measure of the amount of uncertainty or randomness in a probability distribution. It was introduced by Claude Shannon in 1948 and is a fundamental concept in the field.\n\n**Definition:**\n\nEntropy (H) is a measure of the average amount of information produced by a stochastic (random) process. It is typically denoted by the symbol H and is measured in units of bits (or nats, or dits, depending on the base of the logarithm used).\n\n**Mathematical Formulation:**\n\nThe entropy of a discrete random variable X with a probability distribution P(X) is defined as:\n\nH(X) = - ∑ P(x) log2 P(x)\n\nwhere the sum is taken over all possible values of X, and P(x) is the probability of each value.\n\nFor a continuous random variable, the entropy is defined as:\n\nH(X) = - ∫ P(x) log2 P(x) dx\n\nwhere the integral is taken over the entire range of X.\n\n**Interpretation:**\n\nEntropy measures the amount of uncertainty or randomness in a probability distribution. A higher entropy value indicates a greater amount of uncertainty, while a lower entropy value indicates a greater amount of predictability.\n\nHere are some key interpretations of entropy:\n\n1. **Uncertainty**: Entropy measures the amount of uncertainty in a probability distribution. A higher entropy value means that the outcome of the random process is more uncertain.\n2. **Information**: Entropy is a measure of the amount of information produced by a random process. A higher entropy value means that the process produces more information.\n3. **Randomness**: Entropy measures the amount of randomness in a probability distribution. A higher entropy value means that the process is more random.\n4. **Predictability**: Entropy is inversely related to predictability. A lower entropy value means that the outcome of the random process is more predictable.\n\n**Examples:**\n\n1. **Coin toss**: The entropy of a fair coin toss is 1 bit, because there are two equally likely outcomes (heads or tails), and the outcome is completely random.\n2. **Die roll**: The entropy of a fair six-sided die roll is approximately 2.58 bits, because there are six equally likely outcomes, and the outcome is more random than a coin toss.\n3. **Text message**: The entropy of a text message is typically much higher than a coin toss or die roll, because there are many possible characters and words that can be used, and the message is more complex and random.\n\n**Applications:**\n\nEntropy has numerous applications in information theory, including:\n\n1. **Data compression**: Entropy is used to measure the compressibility of data.\n2. **Error-correcting codes**: Entropy is used to design error-correcting codes that can detect and correct errors in digital data.\n3. **Cryptography**: Entropy is used to measure the security of cryptographic systems.\n4. **Machine learning**: Entropy is used in machine learning algorithms to measure the uncertainty of predictions.\n\nIn summary, entropy is a fundamental concept in information theory that measures the amount of uncertainty or randomness in a probability distribution. It has numerous applications in data compression, error-correcting codes, cryptography, and machine learning.<|eot_id|>",
+      "signals": {
+        "coherence": 0.7691182454427083,
+        "confidence": 0.9341622128428922,
+        "entropy": 0.1663872315633978,
+        "novelty": 1.0,
+        "quality": 0.7811767578125,
+        "zone_summary": {
+          "ach": 0.13065185546875,
+          "da": 0.219970703125,
+          "gaba": 0.125799560546875,
+          "glu": 0.05916881561279297,
+          "ne": 0.12537841796875
+        }
+      },
+      "timestamp": "2026-02-23T21:11:09.325506-05:00",
+      "tokens_per_second": 9.8,
+      "turn_idx": 0
+    }
+  ]
+}

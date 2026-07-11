@@ -1,688 +1,348 @@
 <script>
   /**
-   * ModelSelector - Display and select from available Llama models
-   * Shows full specifications, layer zones, and training recommendations
+   * ModelSelector - Gemma 4 31B specification page
+   *
+   * Single-model display (this app is Gemma 4 31B only). Compact, information-
+   * dense layout matching the rest of the app (Resources, GPU Control, etc.) —
+   * no hero sections, no gradients, just tight cards and clear numbers.
    */
 
-  import { MODELS, MODEL_COMPARISON, EXPERIMENT_RECOMMENDATIONS, getLayerZones } from '../lib/models.js';
-  import { writable } from 'svelte/store';
+  import { GEMMA_4_31B, MODEL_SPEC_TABLE, EXPERIMENT_RECOMMENDATIONS, getLayerZones, isFullAttentionLayer } from '../lib/models.js';
 
-  export let onSelect = () => {};
+  const model = GEMMA_4_31B;
+  const zones = getLayerZones(model.architecture.layers);
+  const recommendations = EXPERIMENT_RECOMMENDATIONS['31B'];
 
-  let selectedModel = '3B';
-  let showDetails = true;
+  const layerStrip = Array.from({ length: model.architecture.layers }, (_, i) => {
+    const layer = i + 1;
+    return { layer, full: isFullAttentionLayer(layer) };
+  });
 
-  $: model = MODELS[selectedModel];
-  $: zones = model?.layerZones || {};
-  $: recommendations = EXPERIMENT_RECOMMENDATIONS[selectedModel];
+  const zoneColors = {
+    glutamate: '#94a3b8',
+    gaba: '#60a5fa',
+    ach: '#4ade80',
+    ne: '#f87171',
+    dopamine: '#facc15',
+  };
 </script>
 
-<div class="model-selector">
-  <header class="header">
-    <h2>Llama Models for Socratic Finetuning</h2>
-    <p class="subtitle">Select a model to view specifications and begin experiments</p>
-  </header>
-
-  <!-- Model Cards -->
-  <div class="model-cards">
-    {#each Object.entries(MODELS) as [id, m]}
-      <div
-        class="model-card"
-        class:selected={selectedModel === id}
-        style="--accent-color: {m.color}"
-        on:click={() => { selectedModel = id; onSelect(id); }}
-        role="button"
-        tabindex="0"
-        on:keypress={(e) => e.key === 'Enter' && (selectedModel = id)}
-      >
-        <div class="card-header">
-          <span class="model-name">{m.name}</span>
-          <span class="params">{m.parameters}</span>
-        </div>
-
-        <div class="card-body">
-          <div class="stat">
-            <span class="label">Layers</span>
-            <span class="value">{m.architecture.layers}</span>
-          </div>
-          <div class="stat">
-            <span class="label">KV Heads</span>
-            <span class="value">{m.architecture.kvHeads}</span>
-          </div>
-          <div class="stat">
-            <span class="label">Head Dim</span>
-            <span class="value">{m.architecture.headDim}</span>
-          </div>
-          <div class="stat">
-            <span class="label">Released</span>
-            <span class="value">{m.releaseDate}</span>
-          </div>
-        </div>
-
-        <div class="card-footer">
-          <span class="speed">{m.qualities.speed}</span>
-          <span class="use-case">{m.qualities.useCase.split(',')[0]}</span>
-        </div>
-      </div>
-    {/each}
+<div class="model-page">
+  <div class="page-header">
+    <div class="hdr-left">
+      <h1>{model.fullName}</h1>
+      <span class="release-badge">{model.releaseDate}</span>
+    </div>
+    <span class="subtitle">{model.parameters} · {model.architecture.layers} layers · GeGLU · hybrid linear/full attention</span>
   </div>
 
-  <!-- Selected Model Details -->
-  {#if model}
-    <div class="model-details">
-      <div class="details-header">
-        <h3>{model.fullName}</h3>
-        <button class="toggle-btn" on:click={() => showDetails = !showDetails}>
-          {showDetails ? 'Hide Details' : 'Show Details'}
-        </button>
-      </div>
-
-      {#if showDetails}
-        <!-- Architecture Section -->
-        <section class="section">
-          <h4>Architecture</h4>
-          <div class="specs-grid">
-            <div class="spec">
-              <span class="spec-label">Total Layers</span>
-              <span class="spec-value">{model.architecture.layers}</span>
-            </div>
-            <div class="spec">
-              <span class="spec-label">KV Heads</span>
-              <span class="spec-value">{model.architecture.kvHeads}</span>
-            </div>
-            <div class="spec">
-              <span class="spec-label">Head Dimension</span>
-              <span class="spec-value">{model.architecture.headDim}</span>
-            </div>
-            <div class="spec">
-              <span class="spec-label">Hidden Size</span>
-              <span class="spec-value">{model.architecture.hiddenSize}</span>
-            </div>
-            <div class="spec">
-              <span class="spec-label">Vocabulary</span>
-              <span class="spec-value">{model.architecture.vocabSize.toLocaleString()}</span>
-            </div>
-            <div class="spec">
-              <span class="spec-label">Model ID</span>
-              <span class="spec-value mono">{model.id}</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- KV Cache Section -->
-        <section class="section">
-          <h4>KV Cache Memory</h4>
-          <div class="cache-table">
-            <div class="cache-row header">
-              <span>Context</span>
-              <span>Cache Size</span>
-            </div>
-            <div class="cache-row">
-              <span>2K tokens</span>
-              <span>{model.kvCache.sizeAt2K}</span>
-            </div>
-            <div class="cache-row">
-              <span>4K tokens</span>
-              <span>{model.kvCache.sizeAt4K}</span>
-            </div>
-            <div class="cache-row">
-              <span>8K tokens</span>
-              <span>{model.kvCache.sizeAt8K}</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Layer Zones Section -->
-        <section class="section">
-          <h4>Neurotransmitter Layer Zones</h4>
-          <div class="layer-visualization">
-            {#each Object.entries(zones) as [zone, range]}
-              {@const width = ((range.end - range.start) / model.architecture.layers) * 100}
-              {@const left = (range.start / model.architecture.layers) * 100}
-              <div
-                class="zone-bar {zone}"
-                style="width: {width}%; left: {left}%"
-                title="{zone.toUpperCase()}: Layers {range.start}-{range.end}"
-              >
-                <span class="zone-label">{zone.toUpperCase()}</span>
-              </div>
-            {/each}
-          </div>
-          <div class="zone-legend">
-            <div class="legend-item glu"><span class="dot"></span> Glutamate (Raw)</div>
-            <div class="legend-item gaba"><span class="dot"></span> GABA (Inhibition)</div>
-            <div class="legend-item ach"><span class="dot"></span> ACh (Learning)</div>
-            <div class="legend-item ne"><span class="dot"></span> NE (Amplification)</div>
-            <div class="legend-item dopamine"><span class="dot"></span> DA (Output)</div>
-          </div>
-          <div class="zone-details">
-            {#each Object.entries(zones) as [zone, range]}
-              <div class="zone-detail">
-                <span class="zone-name">{zone.toUpperCase()}</span>
-                <span class="zone-range">Layers {range.start}-{range.end}</span>
-                <span class="zone-desc">{range.description}</span>
-              </div>
-            {/each}
-          </div>
-        </section>
-
-        <!-- Qualities Section -->
-        <section class="section">
-          <h4>Training Characteristics</h4>
-          <div class="qualities-grid">
-            <div class="quality">
-              <span class="q-label">Speed</span>
-              <span class="q-value">{model.qualities.speed}</span>
-            </div>
-            <div class="quality">
-              <span class="q-label">Memory</span>
-              <span class="q-value">{model.qualities.memory}</span>
-            </div>
-            <div class="quality">
-              <span class="q-label">Reasoning</span>
-              <span class="q-value">{model.qualities.reasoning}</span>
-            </div>
-            <div class="quality">
-              <span class="q-label">Metacognition</span>
-              <span class="q-value">{model.qualities.metacognition}</span>
-            </div>
-          </div>
-          <div class="use-case-full">
-            <strong>Best For:</strong> {model.qualities.useCase}
-          </div>
-        </section>
-
-        <!-- Training Notes -->
-        <section class="section">
-          <h4>Training Notes</h4>
-          <ul class="notes-list">
-            {#each model.trainingNotes as note}
-              <li>{note}</li>
-            {/each}
-          </ul>
-        </section>
-
-        <!-- Experiment Recommendations -->
-        {#if recommendations}
-          <section class="section">
-            <h4>Recommended Experiments</h4>
-            <div class="exp-recommendations">
-              <div class="exp-group recommended">
-                <span class="exp-label">Recommended</span>
-                <span class="exp-list">{recommendations.recommended.join(', ') || 'None'}</span>
-              </div>
-              <div class="exp-group suitable">
-                <span class="exp-label">Suitable</span>
-                <span class="exp-list">{recommendations.suitable.join(', ') || 'None'}</span>
-              </div>
-              <div class="exp-group not-recommended">
-                <span class="exp-label">Not Recommended</span>
-                <span class="exp-list">{recommendations.notRecommended.join(', ') || 'None'}</span>
-              </div>
-            </div>
-            <p class="exp-reason">{recommendations.reason}</p>
-          </section>
-        {/if}
-      {/if}
+  <!-- Summary strip -->
+  <div class="summary">
+    <div class="summary-cell">
+      <span class="s-label">Full Attn</span>
+      <span class="s-value">{model.architecture.attentionPattern.fullAttentionCount}</span>
+      <span class="s-sub">1/6 layers</span>
     </div>
-  {/if}
+    <div class="summary-cell">
+      <span class="s-label">Linear Attn</span>
+      <span class="s-value">{model.architecture.attentionPattern.linearAttentionCount}</span>
+      <span class="s-sub">5/6 layers</span>
+    </div>
+    <div class="summary-cell">
+      <span class="s-label">Sliding Window</span>
+      <span class="s-value">{model.architecture.attentionPattern.slidingWindow}</span>
+      <span class="s-sub">tokens</span>
+    </div>
+    <div class="summary-cell">
+      <span class="s-label">MLP Matrices</span>
+      <span class="s-value">3</span>
+      <span class="s-sub">gate/up/down</span>
+    </div>
+    <div class="summary-cell">
+      <span class="s-label">Memory</span>
+      <span class="s-value">18 GB</span>
+      <span class="s-sub">4-bit quantized</span>
+    </div>
+  </div>
 
-  <!-- Comparison Table -->
-  <div class="comparison-section">
-    <h3>Model Comparison</h3>
-    <table class="comparison-table">
-      <thead>
-        <tr>
-          <th>Feature</th>
-          <th>1B</th>
-          <th>3B</th>
-          <th>70B</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each MODEL_COMPARISON as row}
-          <tr>
-            <td class="feature">{row.feature}</td>
-            <td>{row['1B']}</td>
-            <td>{row['3B']}</td>
-            <td>{row['70B']}</td>
-          </tr>
+  <!-- Attention pattern -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Attention Pattern — 60 Layers</span>
+    </div>
+    <p class="panel-note">{model.architecture.attentionPattern.description}</p>
+    <div class="attention-strip">
+      {#each layerStrip as { layer, full }}
+        <div
+          class="attn-cell"
+          class:full
+          title="Layer {layer}: {full ? 'Full global attention' : `Linear attention (${model.architecture.attentionPattern.slidingWindow}-token window)`}"
+        >{#if full}<span class="attn-mark">F</span>{/if}</div>
+      {/each}
+    </div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="dot" style="background:#facc15"></span><strong>F</strong> — Full global attention — every 6th layer</span>
+      <span class="legend-item"><span class="dot" style="background:#60a5fa; opacity:0.5"></span>Linear attention — {model.architecture.attentionPattern.slidingWindow}-token window</span>
+    </div>
+  </div>
+
+  <!-- MLP weight distribution -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">MLP Block — gate_proj / up_proj / down_proj</span>
+    </div>
+    <p class="panel-note">{model.weightMassNote}</p>
+
+    <div class="weight-bar">
+      <div class="weight-seg mlp" style="width: 86%">MLP ~86%</div>
+      <div class="weight-seg attn" style="width: 14%">Attn ~14%</div>
+    </div>
+
+    <div class="proj-grid">
+      {#each Object.entries(model.projections) as [name, proj]}
+        {@const isMlp = name.startsWith('gate') || name.startsWith('up') || name.startsWith('down')}
+        <div class="proj-card" class:mlp={isMlp}>
+          <div class="proj-name">{name}</div>
+          <div class="proj-shape">{proj.shape.join(' × ')}</div>
+          <div class="proj-size" class:mlp-size={isMlp}>{proj.sizePerLayer}</div>
+          {#if proj.role}<div class="proj-role">{proj.role}</div>{/if}
+        </div>
+      {/each}
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- Specification -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Specification</span>
+      </div>
+      <div class="spec-list">
+        {#each MODEL_SPEC_TABLE as row}
+          <div class="spec-row">
+            <span class="spec-feature">{row.feature}</span>
+            <span class="spec-val">{row.value}</span>
+          </div>
         {/each}
-      </tbody>
-    </table>
+      </div>
+    </div>
+
+    <!-- KV Cache -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">KV Cache Memory</span>
+      </div>
+      <p class="panel-note">{model.kvCache.note}</p>
+      <div class="cache-list">
+        <div class="cache-row hdr"><span>Context</span><span>Cache Size</span></div>
+        <div class="cache-row"><span>2K tokens</span><span class="mono">{model.kvCache.sizeAt2K}</span></div>
+        <div class="cache-row"><span>4K tokens</span><span class="mono">{model.kvCache.sizeAt4K}</span></div>
+        <div class="cache-row"><span>8K tokens</span><span class="mono">{model.kvCache.sizeAt8K}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer zones -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Neurotransmitter Layer Zones</span>
+    </div>
+    <div class="layer-viz">
+      {#each Object.entries(zones) as [zone, range]}
+        {@const width = ((range.end - range.start) / model.architecture.layers) * 100}
+        {@const left = (range.start / model.architecture.layers) * 100}
+        <div class="zone-bar" style="width: {width}%; left: {left}%; background: {zoneColors[zone]}" title="{zone.toUpperCase()}: Layers {range.start}-{range.end}">
+          <span class="zone-label">{zone.toUpperCase()}</span>
+        </div>
+      {/each}
+    </div>
+    <div class="zone-details">
+      {#each Object.entries(model.layerZones) as [zone, range]}
+        <div class="zone-detail" style="--zone-color: {zoneColors[zone]}">
+          <span class="zone-name">{zone.toUpperCase()}</span>
+          <span class="zone-range mono">L{range.start}–{range.end}</span>
+          <span class="zone-desc">{range.description}</span>
+        </div>
+      {/each}
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- Training characteristics -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Training Characteristics</span>
+      </div>
+      <div class="qual-list">
+        <div class="qual-row"><span class="q-label">Speed</span><span class="q-value">{model.qualities.speed}</span></div>
+        <div class="qual-row"><span class="q-label">Memory</span><span class="q-value">{model.qualities.memory}</span></div>
+        <div class="qual-row"><span class="q-label">Reasoning</span><span class="q-value">{model.qualities.reasoning}</span></div>
+        <div class="qual-row"><span class="q-label">Metacognition</span><span class="q-value">{model.qualities.metacognition}</span></div>
+      </div>
+      <p class="use-case"><strong>Best for:</strong> {model.qualities.useCase}</p>
+    </div>
+
+    <!-- Experiment recommendations -->
+    {#if recommendations}
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Recommended Experiments</span>
+        </div>
+        <div class="exp-row recommended">
+          <span class="exp-label">Recommended</span>
+          <span class="exp-list">{recommendations.recommended.join(', ') || 'None'}</span>
+        </div>
+        <div class="exp-row suitable">
+          <span class="exp-label">Suitable</span>
+          <span class="exp-list">{recommendations.suitable.join(', ') || 'None'}</span>
+        </div>
+        <div class="exp-row not-recommended">
+          <span class="exp-label">Not Recommended</span>
+          <span class="exp-list">{recommendations.notRecommended.join(', ') || 'None'}</span>
+        </div>
+        <p class="exp-reason">{recommendations.reason}</p>
+      </div>
+    {/if}
+  </div>
+
+  <!-- Training notes -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Training Notes</span>
+    </div>
+    <ul class="notes-list">
+      {#each model.trainingNotes as note}
+        <li>{note}</li>
+      {/each}
+    </ul>
   </div>
 </div>
 
 <style>
-  .model-selector {
-    padding: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
+  .model-page {
+    padding: 1.5rem; max-width: 1100px; margin: 0 auto;
+    height: 100%; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
   }
+  .model-page::-webkit-scrollbar { width: 6px; }
+  .model-page::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
 
-  .header {
-    margin-bottom: 24px;
+  .mono { font-family: monospace; }
+
+  /* Header */
+  .page-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border-primary, #1a1a24);
+    flex-wrap: wrap; gap: 6px;
   }
-
-  .header h2 {
-    margin: 0 0 8px 0;
-    color: #fff;
-    font-size: 24px;
+  .hdr-left { display: flex; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 18px; color: var(--text-primary, #fff); }
+  .release-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: rgba(var(--accent-primary-rgb, 68, 170, 153), 0.12);
+    border: 1px solid rgba(var(--accent-primary-rgb, 68, 170, 153), 0.3);
+    color: var(--accent-primary, #4a9);
   }
+  .subtitle { font-size: 11px; color: var(--text-disabled, #666); }
 
-  .subtitle {
-    color: #888;
-    margin: 0;
+  /* Summary strip */
+  .summary {
+    display: flex; gap: 1px; background: var(--border-primary, #1a1a24);
+    border-radius: 8px; overflow: hidden;
   }
-
-  /* Model Cards */
-  .model-cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
+  .summary-cell {
+    flex: 1; padding: 10px 10px; background: var(--bg-secondary, #0d0d12);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
   }
+  .s-label { font-size: 9px; color: var(--text-disabled, #666); text-transform: uppercase; letter-spacing: 0.5px; }
+  .s-value { font-size: 15px; font-weight: 700; font-family: monospace; color: var(--text-primary, #fff); }
+  .s-sub { font-size: 8px; color: var(--text-disabled, #555); font-family: monospace; text-align: center; }
 
-  .model-card {
-    background: #0d0d12;
-    border: 2px solid #1a1a24;
-    border-radius: 12px;
-    padding: 16px;
-    cursor: pointer;
-    transition: all 0.2s;
+  /* Panels */
+  .panel {
+    background: var(--bg-secondary, #0d0d12);
+    border: 1px solid var(--border-primary, #1a1a24);
+    border-radius: 8px;
+    padding: 14px 16px;
   }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .panel-title { font-size: 12px; font-weight: 700; color: var(--text-muted, #888); text-transform: uppercase; letter-spacing: 0.4px; }
+  .panel-note { font-size: 11px; color: var(--text-disabled, #666); line-height: 1.5; margin: 0 0 10px; }
 
-  .model-card:hover {
-    border-color: #333;
-    transform: translateY(-2px);
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Attention strip */
+  .attention-strip { display: grid; grid-template-columns: repeat(60, 1fr); gap: 1px; margin-bottom: 8px; }
+  .attn-cell {
+    height: 20px; border-radius: 1px; background: #60a5fa; opacity: 0.3;
+    display: flex; align-items: center; justify-content: center;
   }
+  .attn-cell.full { background: #facc15; opacity: 0.85; }
+  .attn-mark { font-size: 7px; font-weight: 800; color: #08080c; line-height: 1; }
 
-  .model-card.selected {
-    border-color: var(--accent-color);
-    background: rgba(74, 153, 153, 0.05);
+  .legend-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text-disabled, #666); }
+  .legend-item .dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Weight bar + projections */
+  .weight-bar { display: flex; height: 24px; border-radius: 5px; overflow: hidden; margin-bottom: 10px; }
+  .weight-seg { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .weight-seg.mlp { background: rgba(250, 204, 21, 0.15); color: #facc15; }
+  .weight-seg.attn { background: rgba(96, 165, 250, 0.12); color: #60a5fa; }
+
+  .proj-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .proj-card {
+    background: var(--bg-tertiary, #1a1a24); border: 1px solid var(--border-primary, #1a1a24);
+    border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 3px;
   }
+  .proj-card.mlp { border-color: rgba(250, 204, 21, 0.2); background: rgba(250, 204, 21, 0.03); }
+  .proj-name { font-family: monospace; font-size: 11px; color: var(--text-primary, #fff); font-weight: 600; }
+  .proj-shape { font-family: monospace; font-size: 9.5px; color: var(--text-disabled, #666); }
+  .proj-size { font-size: 10px; color: var(--accent-primary, #4a9); }
+  .proj-size.mlp-size { color: #facc15; }
+  .proj-role { font-size: 9px; color: var(--text-disabled, #555); line-height: 1.35; margin-top: 2px; }
 
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #1a1a24;
-  }
+  /* Spec list */
+  .spec-list { display: flex; flex-direction: column; gap: 4px; }
+  .spec-row { display: flex; justify-content: space-between; padding: 5px 8px; background: var(--bg-tertiary, #1a1a24); border-radius: 4px; }
+  .spec-feature { color: var(--text-disabled, #666); font-size: 10.5px; }
+  .spec-val { color: var(--text-primary, #fff); font-family: monospace; font-size: 10.5px; }
 
-  .model-name {
-    font-size: 16px;
-    font-weight: bold;
-    color: #fff;
-  }
+  /* Cache list */
+  .cache-list { display: flex; flex-direction: column; gap: 3px; }
+  .cache-row { display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bg-tertiary, #1a1a24); border-radius: 4px; font-size: 11px; }
+  .cache-row.hdr { background: transparent; color: var(--text-disabled, #555); font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; padding: 0 10px; }
 
-  .params {
-    font-size: 14px;
-    color: var(--accent-color, #4a9);
-    font-weight: bold;
-  }
+  /* Layer zones */
+  .layer-viz { position: relative; height: 28px; background: var(--bg-tertiary, #1a1a24); border-radius: 5px; margin-bottom: 10px; overflow: hidden; }
+  .zone-bar { position: absolute; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: #08080c; opacity: 0.85; }
+  .zone-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
 
-  .card-body {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .stat {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .stat .label {
-    font-size: 10px;
-    color: #666;
-    text-transform: uppercase;
-  }
-
-  .stat .value {
-    font-size: 14px;
-    color: #ccc;
-    font-family: monospace;
-  }
-
-  .card-footer {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #888;
-  }
-
-  .speed {
-    color: var(--accent-color, #4a9);
-  }
-
-  /* Model Details */
-  .model-details {
-    background: #0a0a0f;
-    border: 1px solid #1a1a24;
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 24px;
-  }
-
-  .details-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-  }
-
-  .details-header h3 {
-    margin: 0;
-    color: #fff;
-  }
-
-  .toggle-btn {
-    padding: 6px 12px;
-    background: #1a1a24;
-    border: 1px solid #333;
-    border-radius: 4px;
-    color: #888;
-    cursor: pointer;
-    font-size: 12px;
-  }
-
-  .section {
-    margin-bottom: 24px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid #1a1a24;
-  }
-
-  .section:last-child {
-    margin-bottom: 0;
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  .section h4 {
-    margin: 0 0 12px 0;
-    color: #4a9;
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .specs-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-  }
-
-  .spec {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .spec-label {
-    font-size: 11px;
-    color: #666;
-  }
-
-  .spec-value {
-    font-size: 16px;
-    color: #fff;
-  }
-
-  .spec-value.mono {
-    font-family: monospace;
-    font-size: 11px;
-    color: #888;
-  }
-
-  /* Cache Table */
-  .cache-table {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .cache-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 12px;
-    background: #0d0d12;
-    border-radius: 4px;
-  }
-
-  .cache-row.header {
-    background: #1a1a24;
-    font-weight: bold;
-    color: #888;
-  }
-
-  /* Layer Visualization */
-  .layer-visualization {
-    position: relative;
-    height: 40px;
-    background: #1a1a24;
-    border-radius: 4px;
-    margin-bottom: 12px;
-    overflow: hidden;
-  }
-
-  .zone-bar {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    font-weight: bold;
-    color: #000;
-    opacity: 0.9;
-  }
-
-  .zone-bar.glutamate { background: #fff; }
-  .zone-bar.gaba { background: #4169E1; color: #fff; }
-  .zone-bar.ach { background: #32CD32; }
-  .zone-bar.ne { background: #DC143C; color: #fff; }
-  .zone-bar.dopamine { background: #FFD700; }
-
-  .zone-label {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 4px;
-  }
-
-  .zone-legend {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-  }
-
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    color: #888;
-  }
-
-  .legend-item .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
-  }
-
-  .legend-item.glu .dot { background: #fff; }
-  .legend-item.gaba .dot { background: #4169E1; }
-  .legend-item.ach .dot { background: #32CD32; }
-  .legend-item.ne .dot { background: #DC143C; }
-  .legend-item.dopamine .dot { background: #FFD700; }
-
-  .zone-details {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-  }
-
-  .zone-detail {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px;
-    background: #0d0d12;
-    border-radius: 4px;
-  }
-
-  .zone-name {
-    font-size: 11px;
-    font-weight: bold;
-    color: #4a9;
-  }
-
-  .zone-range {
-    font-size: 12px;
-    color: #fff;
-    font-family: monospace;
-  }
-
-  .zone-desc {
-    font-size: 10px;
-    color: #666;
-  }
+  .zone-details { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .zone-detail { display: flex; flex-direction: column; gap: 3px; padding: 8px; background: var(--bg-tertiary, #1a1a24); border-radius: 5px; border-left: 2px solid var(--zone-color); }
+  .zone-name { font-size: 9.5px; font-weight: 700; color: var(--accent-primary, #4a9); letter-spacing: 0.3px; }
+  .zone-range { font-size: 10px; color: var(--text-primary, #fff); }
+  .zone-desc { font-size: 9px; color: var(--text-disabled, #555); line-height: 1.3; }
 
   /* Qualities */
-  .qualities-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    margin-bottom: 12px;
-  }
+  .qual-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .qual-row { display: flex; justify-content: space-between; padding: 6px 8px; background: var(--bg-tertiary, #1a1a24); border-radius: 4px; }
+  .q-label { font-size: 9.5px; color: var(--text-disabled, #666); text-transform: uppercase; letter-spacing: 0.3px; }
+  .q-value { font-size: 11px; color: var(--text-primary, #fff); }
 
-  .quality {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px;
-    background: #0d0d12;
-    border-radius: 4px;
-  }
+  .use-case { font-size: 11px; line-height: 1.5; color: var(--text-muted, #888); margin: 0; }
+  .use-case strong { color: var(--text-primary, #fff); }
 
-  .q-label {
-    font-size: 10px;
-    color: #666;
-    text-transform: uppercase;
-  }
-
-  .q-value {
-    font-size: 14px;
-    color: #fff;
-  }
-
-  .use-case-full {
-    font-size: 13px;
-    color: #888;
-    padding: 12px;
-    background: #0d0d12;
-    border-radius: 4px;
-  }
+  /* Experiment recommendations */
+  .exp-row { padding: 8px; border-radius: 5px; margin-bottom: 6px; }
+  .exp-row.recommended { background: rgba(var(--accent-primary-rgb, 68, 170, 153), 0.08); }
+  .exp-row.suitable { background: rgba(250, 204, 21, 0.06); }
+  .exp-row.not-recommended { background: rgba(244, 68, 68, 0.06); }
+  .exp-label { display: block; font-size: 9px; color: var(--text-disabled, #666); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px; }
+  .exp-list { font-family: monospace; font-size: 11px; color: var(--text-primary, #fff); }
+  .exp-reason { font-size: 10.5px; color: var(--text-disabled, #666); margin: 8px 0 0; line-height: 1.5; }
 
   /* Notes */
-  .notes-list {
-    margin: 0;
-    padding-left: 20px;
-    color: #888;
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .notes-list li {
-    margin-bottom: 4px;
-  }
-
-  /* Experiment Recommendations */
-  .exp-recommendations {
-    display: flex;
-    gap: 16px;
-    margin-bottom: 12px;
-  }
-
-  .exp-group {
-    flex: 1;
-    padding: 12px;
-    border-radius: 4px;
-  }
-
-  .exp-group.recommended { background: rgba(74, 153, 153, 0.1); }
-  .exp-group.suitable { background: rgba(255, 215, 0, 0.1); }
-  .exp-group.not-recommended { background: rgba(244, 68, 68, 0.1); }
-
-  .exp-label {
-    display: block;
-    font-size: 10px;
-    color: #666;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-
-  .exp-list {
-    font-family: monospace;
-    font-size: 14px;
-    color: #fff;
-  }
-
-  .exp-reason {
-    font-size: 12px;
-    color: #888;
-    margin: 0;
-    font-style: italic;
-  }
-
-  /* Comparison Table */
-  .comparison-section {
-    background: #0a0a0f;
-    border: 1px solid #1a1a24;
-    border-radius: 12px;
-    padding: 20px;
-  }
-
-  .comparison-section h3 {
-    margin: 0 0 16px 0;
-    color: #fff;
-  }
-
-  .comparison-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-
-  .comparison-table th,
-  .comparison-table td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid #1a1a24;
-  }
-
-  .comparison-table th {
-    color: #4a9;
-    font-weight: bold;
-    background: #0d0d12;
-  }
-
-  .comparison-table td {
-    color: #ccc;
-  }
-
-  .comparison-table td.feature {
-    color: #888;
-    font-weight: bold;
-  }
-
-  .comparison-table tr:hover td {
-    background: rgba(74, 153, 153, 0.05);
-  }
+  .notes-list { margin: 0; padding-left: 18px; color: var(--text-muted, #888); font-size: 11.5px; line-height: 1.6; }
+  .notes-list li { margin-bottom: 5px; }
 </style>

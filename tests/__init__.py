@@ -8,7 +8,7 @@ This package contains comprehensive integration tests for:
 
 Prerequisites:
     - MLX server running with a loaded model
-    - socratic-tuner backend running (for Tauri integration)
+    - gemma-studio backend running (for Tauri integration)
     - Python 3.8+ with pytest
 """
 

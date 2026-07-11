@@ -8,6 +8,7 @@
    */
 
   import { onMount, onDestroy } from 'svelte';
+  import { currentView } from '../lib/stores.js';
   import { MINDS } from '../lib/minds/index.js';
   import {
     ttConnect, ttGetStatus, ttGetSignals, ttGetServerUrl,
@@ -529,17 +530,40 @@
     if (connected) refreshAll();
   }
 
-  // ── Lifecycle ───────────────────────────────────────────────
-  onMount(async () => {
+  // ── Visibility-aware init + polling ─────────────────────────
+  // Workbench is always mounted (keep-alive) — defer connect + polling until visible
+  let visible = false;
+  let wbInitDone = false;
+
+  async function wbInitIfNeeded() {
+    if (wbInitDone) return;
+    wbInitDone = true;
     try { serverUrl = await ttGetServerUrl(); } catch {}
     await connect();
-    pollInterval = setInterval(refreshAll, 15000);
+  }
+
+  const unsubView = currentView.subscribe(v => {
+    visible = v === 'workbench';
+    if (visible) {
+      wbInitIfNeeded();
+      if (connected && !pollInterval) {
+        // polling disabled
+      }
+    } else if (pollInterval) {
+      clearInterval(pollInterval);
+      pollInterval = null;
+    }
+  });
+
+  // ── Lifecycle ───────────────────────────────────────────────
+  onMount(() => {
     window.addEventListener('keydown', handleKeydown);
     window.addEventListener('socratic-refresh', handleGlobalRefresh);
   });
 
   onDestroy(() => {
     if (pollInterval) clearInterval(pollInterval);
+    unsubView();
     window.removeEventListener('keydown', handleKeydown);
     window.removeEventListener('socratic-refresh', handleGlobalRefresh);
   });

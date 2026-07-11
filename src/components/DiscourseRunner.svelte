@@ -22,11 +22,10 @@
   import MindSelector from './discourse-runner/MindSelector.svelte';
   import ChatMessages from './discourse-runner/ChatMessages.svelte';
   import InputArea from './discourse-runner/InputArea.svelte';
-  import LayerDetail from './discourse-runner/LayerDetail.svelte';
   // EXPERIMENTAL: MemoryPanel moved to experimental/ - backend not fully implemented
   // import MemoryPanel from './MemoryPanel.svelte';
 
-  export let height = 600;
+  export let height = null;  // null = fill container
   export let preselectedMind = null;  // Mind pre-selected from TrainingGuide
 
   const dispatch = createEventDispatcher();
@@ -34,7 +33,6 @@
   let inputText = '';
   let messagesContainer;
   let showSignalDetails = false;
-  let selectedTurn = null;
   let showMemories = true;
 
   // Server status polling
@@ -51,7 +49,7 @@
 
   onMount(() => {
     refreshServerStatus();
-    statusPoll = setInterval(refreshServerStatus, 5000);
+    // polling disabled
   });
 
   onDestroy(() => {
@@ -265,10 +263,6 @@
     }, 100);
   }
 
-  function selectTurn(turn) {
-    selectedTurn = selectedTurn?.id === turn.id ? null : turn;
-  }
-
   // Mind selection functions
   function selectMind(mindId) {
     activeMindId = mindId;
@@ -297,7 +291,7 @@
 
 <svelte:window on:click={handleClickOutside} />
 
-<div class="discourse-runner" style="height: {height}px;">
+<div class="discourse-runner" style={height ? `height: ${height}px` : ''}>
   <div class="header">
     <div class="header-left">
       <h3>Discourse Runner</h3>
@@ -312,12 +306,12 @@
     <div class="stats">
       <div class="server-status" class:offline={!serverRunning}>
         <span class="status-dot" style="background: {statusColor}"></span>
-        {#if serverRunning && serverModel}
-          <span class="model-name">{serverModel}</span>
+        {#if serverRunning}
+          <span class="model-name">Gemma</span>
         {:else if serverStatus?.server_status === 'starting'}
           <span class="status-text">Starting...</span>
         {:else}
-          <span class="status-text">Server offline</span>
+          <span class="status-text">Offline</span>
         {/if}
       </div>
       <span>Turns: {$discourseTurns.length}</span>
@@ -337,8 +331,6 @@
     <div class="messages-column">
       <ChatMessages
         bind:messagesContainer
-        {selectedTurn}
-        onSelectTurn={selectTurn}
         onToggleBreakthrough={toggleBreakthrough}
         {getTurnMindDisplay}
       />
@@ -359,7 +351,6 @@
   {/if}
   -->
 
-  <LayerDetail {selectedTurn} />
 </div>
 
 <style>
@@ -369,6 +360,7 @@
     background: #0d0d12;
     border: 1px solid #1a1a24;
     border-radius: 8px;
+    height: 100%;
   }
 
   .header {

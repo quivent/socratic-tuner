@@ -112,12 +112,12 @@
       ]},
     { n: 9,  label: 'Drop Attention = Light',       values: 163_840,    bytes: 163_840 * 4,    info: 45,  time: '10-15s',   color: '#60a5fa',
       status: null,
-      captured: 'KV cache only, all 80 layers',
+      captured: 'KV cache only, all 60 layers',
       lost: 'Attention entropy — how focused or diffuse attention is',
       cliff: true, cliffDelta: -12,
       fields: ['layer_stats'],
       capabilities: [
-        'KV cache statistics — K/V norms, sparsity, standard deviation across all 80 layers',
+        'KV cache statistics — K/V norms, sparsity, standard deviation across all 60 layers',
         'Zone-level activity — 5-zone means from KV data',
         'Basic DA scoring — from KV activity alone',
         'No behavioral signals — only know what\'s stored, not how it\'s used',
@@ -155,7 +155,7 @@
     { n: 13, label: 'KV cache, single layer',       values: 2_048,      bytes: 2_048 * 4,      info: 22,  time: '5-7s',     color: '#e879f9',
       status: null,
       captured: '1,024 K + 1,024 V from one layer',
-      lost: 'All depth information — one snapshot of 80 layers',
+      lost: 'All depth information — one snapshot of 60 layers',
       fields: ['layer_stats (1 layer)'],
       capabilities: [
         'Single-layer KV snapshot — raw K and V tensor statistics',
@@ -164,12 +164,12 @@
       ]},
     { n: 14, label: 'JSON: all scalars',             values: 1_920,      bytes: 1_920 * 8,      info: 35,  time: null,       color: '#f472b6',
       status: null,
-      captured: '24 summary stats x 80 layers — the sufficient statistics',
+      captured: '24 summary stats x 60 layers — the sufficient statistics',
       lost: 'Raw tensor values, but summary stats compress efficiently',
       paradox: true,
       fields: ['24 scalars/layer: mean_k, mean_v, std_k, std_v, sparsity_k, sparsity_v, mean_abs_k, mean_abs_v, attn_entropy, attn_recency, residual_norm, residual_cosine, gate_sparsity, gate_mean, rmsnorm_pre_attn, rmsnorm_pre_ffn, q_proj_norm, qk_cosine, logit_lens_top_prob, logit_lens_entropy, entropy_lens_entropy, spectral_centroid, spectral_bandwidth, spectral_rolloff'],
       capabilities: [
-        'Complete per-layer profiling — 24 dimensions per layer, 80 layers',
+        'Complete per-layer profiling — 24 dimensions per layer, 60 layers',
         'Zone signal profiles — aggregate any signal type across the 5 zones',
         'Cross-layer gradient analysis — slopes, inflections, asymmetry',
         'Time series — track all 24 signals across turns',
@@ -177,7 +177,7 @@
       ]},
     { n: 15, label: 'After Rust merge',              values: 1_600,      bytes: 1_600 * 8,      info: 33,  time: null,       color: '#fb7185',
       status: 'stored-current',
-      captured: '20 fields x 80 layers — current stored representation',
+      captured: '20 fields x 60 layers — current stored representation',
       lost: '4 fields dropped per layer: max_entropy, recency_ratio, mean_activation, gate_entropy',
       fields: ['20 scalars/layer: mean_k, mean_v, std_k, std_v, sparsity_k, sparsity_v, mean_abs_k, mean_abs_v, attn_entropy, residual_norm, residual_cosine, gate_sparsity, gate_mean, rmsnorm_pre_attn, rmsnorm_pre_ffn, q_proj_norm, qk_cosine, entropy_lens_entropy, spectral_centroid, spectral_bandwidth'],
       capabilities: [
@@ -201,7 +201,7 @@
     { n: 17, label: 'Per-turn aggregates',           values: 19,         bytes: 19 * 8,         info: 15,  time: null,       color: '#ef4444',
       status: null,
       captured: '7 fwd-pass + 5 zone means + 5 core + 2 DA',
-      lost: 'All spatial structure — one number per signal for 80 layers',
+      lost: 'All spatial structure — one number per signal for 60 layers',
       fields: ['attn_entropy, attn_recency, residual_drift, gate_sparsity, decision_depth, entropy_slope, spectral_complexity, zone_glu, zone_gaba, zone_ach, zone_ne, zone_da, quality, novelty, coherence, coherence_raw, da_threshold, da_raw, da_z'],
       capabilities: [
         'Session-level trends — 19 scalars per turn, trackable over time',
@@ -309,7 +309,7 @@
     <div class="hero-content">
       <h1 class="hero-title">Signal Cascade</h1>
       <p class="hero-sub">
-        A Llama 3.3 70B forward pass produces <span class="mono-bright">28,636,160</span> capturable values.
+        A Gemma 4 31B forward pass produces <span class="mono-bright">28,636,160</span> capturable values.
         Through 20 compression thresholds, this reduces to <span class="mono-bright">1</span> DA score &mdash;
         a compression ratio of <span class="mono-bright">141 billion : 1</span> from FLOPs.
       </p>
@@ -403,7 +403,7 @@
               <span class="cs-unit">info retained</span>
             </div>
           </div>
-          <div class="cs-desc">20 fields x 80 layers. 4 fields dropped at merge (max_entropy, recency_ratio, mean_activation, gate_entropy). This is what persists to SQLite.</div>
+          <div class="cs-desc">20 fields x 60 layers. 4 fields dropped at merge (max_entropy, recency_ratio, mean_activation, gate_entropy). This is what persists to SQLite.</div>
         </div>
       </div>
     </section>
@@ -705,7 +705,7 @@
               <div class="paradox-bar" style="width: {mounted ? 35 : 0}%; background: #f472b6"></div>
             </div>
             <span class="paradox-pct" style="color: #f472b6">35% info</span>
-            <span class="paradox-what">24 summary statistics x 80 layers across all 9 signal types</span>
+            <span class="paradox-what">24 summary statistics x 60 layers across all 9 signal types</span>
           </div>
         </div>
 
@@ -796,7 +796,7 @@
       <button class="footer-link" on:click={() => currentView.set('signal-levels')}>Signal Levels &rarr;</button>
       <button class="footer-link" on:click={() => currentView.set('signal-atlas')}>Signal Atlas &rarr;</button>
       <button class="footer-link" on:click={() => currentView.set('torch-tuner')}>Torch Tuner &rarr;</button>
-      <span class="footer-note">Llama 3.3 70B &mdash; 80 layers &mdash; GH200 480GB &mdash; --flash-attn off</span>
+      <span class="footer-note">Gemma 4 31B &mdash; 60 layers &mdash; GH200 480GB &mdash; --flash-attn off</span>
     </footer>
   </div>
 </div>

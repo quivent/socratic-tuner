@@ -1,6 +1,6 @@
 //! Tauri commands for the Genius Matrix
 
-use crate::db::{CrossEvaluation, FrontierZone, MindCategory, MindSubSpecialty, MindSpecialtyScore, SpecialtyVariance, EmergentState};
+use crate::db::{CrossEvaluation, FrontierZone, SpecialtyVariance, EmergentState};
 use crate::genius_matrix::{GeniusMatrix, NUM_DIMENSIONS};
 use crate::math::cosine_similarity;
 use serde::Serialize;
@@ -241,24 +241,11 @@ pub fn genius_get_matrix_transposed(state: tauri::State<GeniusState>) -> Result<
     Ok(transposed)
 }
 
-/// Response for mind categories with assignments and sub-specialties
-#[derive(Debug, Serialize)]
-pub struct CategoriesResponse {
-    pub categories: Vec<MindCategory>,
-    pub assignments: HashMap<String, String>,
-    pub specialties: Vec<MindSubSpecialty>,
-    pub scores: Vec<MindSpecialtyScore>,
-}
-
-/// Get mind categories, assignments, sub-specialties and scores from the database
+/// Get mind categories, assignments, sub-specialties and scores from the shared minds database
 #[tauri::command]
-pub fn genius_get_categories(app_state: tauri::State<AppState>) -> Result<CategoriesResponse, String> {
-    let db = app_state.db.lock().map_err(|e| e.to_string())?;
-    let categories = db.get_mind_categories().map_err(|e| e.to_string())?;
-    let assignments = db.get_mind_category_map().map_err(|e| e.to_string())?;
-    let specialties = db.get_all_sub_specialties().map_err(|e| e.to_string())?;
-    let scores = db.get_all_specialty_scores().map_err(|e| e.to_string())?;
-    Ok(CategoriesResponse { categories, assignments, specialties, scores })
+pub fn genius_get_categories(minds_db: tauri::State<std::sync::Mutex<eigen_db::MindsDb>>) -> Result<eigen_db::CategoriesResponse, String> {
+    let db = minds_db.lock().map_err(|e| e.to_string())?;
+    db.get_categories_response().map_err(|e| e.to_string())
 }
 
 /// Get the emergent identity state for Strange Loops visualization

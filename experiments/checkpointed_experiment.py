@@ -35,7 +35,7 @@ from kv_to_weights import KVToWeightProjector, ProjectionConfig
 
 # Storage paths
 LEXAR_PATH = Path("$MODELS_DIR")
-CHECKPOINT_DIR = LEXAR_PATH / "socratic_tuner" / "checkpoints"
+CHECKPOINT_DIR = LEXAR_PATH / "gemma_studio" / "checkpoints"
 RESULTS_DIR = Path("results")
 
 # Quick test mode (fewer probes, fewer turns)
@@ -382,7 +382,7 @@ def run_experiment(
 
             # Save KV cache to Lexar
             if LEXAR_PATH.exists():
-                cache_dir = LEXAR_PATH / "socratic_tuner" / "kv_caches"
+                cache_dir = LEXAR_PATH / "gemma_studio" / "kv_caches"
                 cache_dir.mkdir(parents=True, exist_ok=True)
                 cache_path = cache_dir / f"kv_{experiment_id}.npz"
 

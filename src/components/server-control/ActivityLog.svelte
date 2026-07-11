@@ -24,15 +24,15 @@
 </section>
 
 <style>
-  .log-section { padding: 0; overflow: hidden; background: #1e1e1e; border-radius: 10px; }
-  .log-toggle { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 1rem; background: none; border: none; color: #888; font-size: 0.8rem; cursor: pointer; }
+  .log-section { padding: 0; overflow: hidden; background: #1e1e1e; border-radius: 6px; }
+  .log-toggle { width: 100%; display: flex; align-items: center; gap: 5px; padding: 6px 10px; background: none; border: none; color: #888; font-size: 11px; cursor: pointer; }
   .log-toggle:hover { background: #252525; }
-  .toggle-arrow { font-size: 0.65rem; color: #555; }
-  .log-count { margin-left: auto; padding: 0.15rem 0.5rem; background: #333; border-radius: 8px; font-size: 0.7rem; }
-  .log-container { max-height: 150px; overflow-y: auto; padding: 0 1rem 1rem; font-family: monospace; font-size: 0.7rem; }
+  .toggle-arrow { font-size: 9px; color: #555; }
+  .log-count { margin-left: auto; padding: 1px 6px; background: #333; border-radius: 6px; font-size: 10px; }
+  .log-container { max-height: 120px; overflow-y: auto; padding: 0 10px 8px; font-family: monospace; font-size: 10px; }
   .log-empty { color: #555; font-style: italic; }
-  .log-entry { display: flex; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid #252525; }
-  .log-time { color: #555; min-width: 60px; }
+  .log-entry { display: flex; gap: 8px; padding: 2px 0; border-bottom: 1px solid #252525; }
+  .log-time { color: #555; min-width: 55px; }
   .log-msg { color: #888; }
   .log-entry.success .log-msg { color: #4CAF50; }
   .log-entry.error .log-msg { color: #f44336; }

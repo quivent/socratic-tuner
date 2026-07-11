@@ -11,7 +11,7 @@ Usage:
 Prerequisites:
     - MLX server running with a loaded model
     - Python 3.8+ with pytest installed
-    - Optional: socratic-tuner backend for Tauri tests
+    - Optional: gemma-studio backend for Tauri tests
 
 Examples:
     # Run all tests

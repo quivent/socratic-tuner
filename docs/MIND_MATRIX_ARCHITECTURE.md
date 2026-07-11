@@ -4,7 +4,7 @@
 
 The Mind-Matrix Architecture represents a fundamental reconceptualization of how multiple expert perspectives can be integrated into a unified cognitive system. Rather than treating minds as static persona templates or simple prompt prefixes, this architecture defines minds as **points in a continuous parameter space**, with the Assembler serving as the **learned routing function** over that space.
 
-This document provides a complete specification of the mathematical framework, implementation details, and integration pathways for the Mind-Matrix system within the Socratic Tuner project.
+This document provides a complete specification of the mathematical framework, implementation details, and integration pathways for the Mind-Matrix system within the Gemma Studio project.
 
 ---
 
@@ -358,7 +358,7 @@ Extremely lightweight - fits in L1 cache
 
 ### Neurotransmitter Reward Mapping
 
-The Mind-Matrix architecture leverages the Socratic Tuner's neurotransmitter extraction system as a training signal:
+The Mind-Matrix architecture leverages the Gemma Studio's neurotransmitter extraction system as a training signal:
 
 ```python
 def compute_routing_reward(signals: NeurotransmitterSignals, active_minds: List[str]) -> float:
@@ -689,7 +689,7 @@ The Mind-Matrix architecture is validated through systematic ablation experiment
 
 ### Internal Documentation
 
-- `/docs/architecture.md` - Core Socratic Tuner architecture
+- `/docs/architecture.md` - Core Gemma Studio architecture
 - `/docs/THE_SOCRATIC_METHOD.md` - Philosophical foundations
 - `/src/lib/socratic/mind-merge.js` - Merge strategy implementations
 - `/src/lib/experiments/mind-ablation.js` - Ablation experiment framework
@@ -737,4 +737,4 @@ As of v2.1.0, the Mind-Matrix includes 64 minds across the following categories:
 
 *Document Version: 1.0.0*
 *Last Updated: 2026-01-24*
-*Socratic Tuner Project*
+*Gemma Studio Project*

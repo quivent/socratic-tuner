@@ -7,12 +7,20 @@ export default defineConfig({
   resolve: {
     alias: {
       $lib: path.resolve('./src/lib')
-    }
+    },
+    dedupe: ['@tauri-apps/api'],
   },
   clearScreen: false,
   server: {
     port: 41973,
     strictPort: true,
+    // Proxy API calls to the standalone Axum server (web mode)
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+    },
   },
   envPrefix: ['VITE_', 'TAURI_'],
   build: {

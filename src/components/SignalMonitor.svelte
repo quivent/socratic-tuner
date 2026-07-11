@@ -13,7 +13,7 @@
 
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '../lib/invoke.js';
-  import { currentSignals, signalHistory, isGenerating, streamingActive, currentGenerationSignals, metacognitionMetrics, metacogLevelColors } from '../lib/stores.js';
+  import { currentView, currentSignals, signalHistory, isGenerating, streamingActive, currentGenerationSignals, metacognitionMetrics, metacogLevelColors } from '../lib/stores.js';
   import { NEUROTRANSMITTERS, SPECULATIVE_SIGNALS, getSignalGradient, formatSignalValue, getSignalStatus, getSpeculativeGradient } from '../lib/neurotransmitters.js';
   import SpeculativePanel from './signal-monitor/SpeculativePanel.svelte';
   import MetacogOverlay from './signal-monitor/MetacogOverlay.svelte';
@@ -52,11 +52,36 @@
   const maxPoints = 200;
   const signalOrder = ['dopamine', 'gaba', 'ne', 'ach', 'serotonin', 'glutamate'];
 
+  // Only animate + poll when parent view is visible (discourse or experiments)
+  let monitorVisible = false;
+  let specInterval = null;
+
+  const unsubView = currentView.subscribe(v => {
+    monitorVisible = v === 'discourse' || v === 'experiments';
+    if (monitorVisible) {
+      if (!animationId && ctx) animate();
+      if (!specInterval) startSpecPoll();
+    } else {
+      if (animationId) { cancelAnimationFrame(animationId); animationId = null; }
+      if (specInterval) { clearInterval(specInterval); specInterval = null; }
+    }
+  });
+
+  function startSpecPoll() {
+    specInterval = setInterval(async () => {
+      if (speculativeEnabled) {
+        try {
+          const signals = await invoke('get_speculative_signals');
+          if (signals) speculativeSignals = signals;
+        } catch (e) {}
+      }
+    }, 1000);
+  }
+
   onMount(async () => {
     ctx = canvas.getContext('2d');
-    animate();
+    if (monitorVisible) animate();
 
-    // Check if speculative decoding is enabled
     try {
       const config = await invoke('get_speculative_config');
       speculativeEnabled = config.enabled;
@@ -64,27 +89,13 @@
       console.warn('Could not get speculative config:', e);
     }
 
-    // Poll for speculative signals when enabled
-    const checkSpeculative = setInterval(async () => {
-      if (speculativeEnabled) {
-        try {
-          const signals = await invoke('get_speculative_signals');
-          if (signals) {
-            speculativeSignals = signals;
-          }
-        } catch (e) {
-          console.warn('Could not get speculative signals:', e);
-        }
-      }
-    }, 1000);
-
-    return () => clearInterval(checkSpeculative);
+    if (monitorVisible) startSpecPoll();
   });
 
   onDestroy(() => {
-    if (animationId) {
-      cancelAnimationFrame(animationId);
-    }
+    if (animationId) cancelAnimationFrame(animationId);
+    if (specInterval) clearInterval(specInterval);
+    unsubView();
   });
 
   // Update signals from store

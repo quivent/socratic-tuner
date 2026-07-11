@@ -12,7 +12,7 @@
 
 /**
  * Discourse 2 Data - 22 Turns
- * Model: Llama 3.1 70B
+ * Model: Gemma 3.1 70B
  * Final Cache: 6848 tokens (2.0GB)
  * Adapter Base: socratic_v6_0_conv_end.safetensors (524MB)
  */

@@ -2,7 +2,7 @@
 
 **Version:** 1.0
 **Date:** 2026-02-24
-**System:** Socratic Tuner (Tauri/Rust + Svelte)
+**System:** Gemma Studio (Tauri/Rust + Svelte)
 **Reference Model:** LLaMA 3.3 70B Instruct (80 layers, 64 heads, d_model=8192, SwiGLU MLP)
 **Inference Servers:** MLX fork (local, Metal) · llama.cpp fork (remote, CUDA)
 **Signal Types:** 9 classes, 20 per-layer fields, 12 per-turn aggregates
@@ -1393,6 +1393,6 @@ Turns that look like learning but aren't:
 
 ---
 
-*Generated from the Socratic Tuner codebase on 2026-02-24.*
+*Generated from the Gemma Studio codebase on 2026-02-24.*
 *Signal extraction verified against GH200 server (198.51.100.1) — 9/9 signal types confirmed.*
 *See also: [01-signal-taxonomy.md](01-signal-taxonomy.md), [02-learning-signatures.md](02-learning-signatures.md), [07-extraction-frontier.md](07-extraction-frontier.md)*

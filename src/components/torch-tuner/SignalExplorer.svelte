@@ -198,8 +198,9 @@
     if (v == null) return '—';
     if (v === 0) return '0';
     const abs = Math.abs(v);
-    if (abs >= 0.001) return v.toFixed(4);
-    if (abs >= 0.0001) return v.toFixed(5);
+    if (abs >= 0.01) return v.toFixed(5);
+    if (abs >= 0.001) return v.toFixed(5);
+    if (abs >= 0.0001) return v.toFixed(6);
     return v.toExponential(2);
   }
 
@@ -208,7 +209,7 @@
     const abs = Math.abs(v);
     if (abs >= 1) return v.toFixed(1);
     if (abs >= 0.01) return v.toFixed(3);
-    if (abs >= 0.001) return v.toFixed(4);
+    if (abs >= 0.001) return v.toFixed(5);
     return v.toExponential(1);
   }
 

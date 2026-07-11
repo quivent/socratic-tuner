@@ -1,6 +1,6 @@
 //! Integration tests 7-9: Multi-step and end-to-end behaviors
 //!
-//! These tests stitch together multiple subsystems of the Socratic Tuner
+//! These tests stitch together multiple subsystems of the Gemma Studio
 //! to verify that the full pipeline — routing, signals, training, and
 //! emergent identity — works as an integrated whole.
 
@@ -9,19 +9,19 @@ use tempfile::TempDir;
 
 use emergent_mind::NeurotransmitterModel;
 
-use socratic_tuner_lib::minds::router::create_router;
-use socratic_tuner_lib::minds::interaction::{
+use gemma_studio_lib::minds::router::create_router;
+use gemma_studio_lib::minds::interaction::{
     apply_interaction_effects, compute_interaction_energy, DOMAIN_GROUPS,
 };
-use socratic_tuner_lib::minds::params::MindId;
-use socratic_tuner_lib::python::AggregatedSignals;
-use socratic_tuner_lib::signals::computation::{compute_layer_signals_flat, compute_zone_signals};
-use socratic_tuner_lib::signals::kv_cache::KVCacheFlat;
-use socratic_tuner_lib::signals::layer_signals::LayerSignalsSoA;
-use socratic_tuner_lib::signals::zones::LayerMapping;
-use socratic_tuner_lib::training_loop::{TrainingLoop, extract_da_from_signals};
+use gemma_studio_lib::minds::params::MindId;
+use gemma_studio_lib::python::AggregatedSignals;
+use gemma_studio_lib::signals::computation::{compute_layer_signals_flat, compute_zone_signals};
+use gemma_studio_lib::signals::kv_cache::KVCacheFlat;
+use gemma_studio_lib::signals::layer_signals::LayerSignalsSoA;
+use gemma_studio_lib::signals::zones::LayerMapping;
+use gemma_studio_lib::training_loop::{TrainingLoop, extract_da_from_signals};
 
-use socratic_tuner_lib::kv_cache::manager::MemoryManager;
+use gemma_studio_lib::kv_cache::manager::MemoryManager;
 
 // ---------------------------------------------------------------------------
 // Test 7: Full loop WITHOUT inference

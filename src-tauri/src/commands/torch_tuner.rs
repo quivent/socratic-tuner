@@ -46,6 +46,12 @@ pub struct TtSignalsTurnSummary {
     pub residual_drift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gate_sparsity: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision_depth: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entropy_profile_slope: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectral_complexity: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -145,6 +151,118 @@ pub struct TtLoadResult {
 
 // ── Commands ─────────────────────────────────────────────────────────
 
+/// Probe result for a server URL — lightweight check before full connect.
+#[derive(Debug, Serialize)]
+pub struct TtProbeResult {
+    pub url: String,
+    /// Server is reachable (TCP connection succeeded or HTTP responded)
+    pub online: bool,
+    /// /health endpoint responded with valid JSON
+    pub has_health: bool,
+    /// Model name from /health (if available)
+    pub model_name: Option<String>,
+    /// HTTP status code from /health (if server responded)
+    pub http_status: Option<u16>,
+    /// Endpoints that responded vs. missing
+    pub endpoints: Vec<TtProbeEndpoint>,
+    /// Human-readable error if offline
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TtProbeEndpoint {
+    pub path: String,
+    pub available: bool,
+}
+
+/// Probe a server URL — check reachability, /health, and key endpoints.
+/// Returns structured status even when the server is partially available.
+#[tauri::command]
+pub async fn tt_probe(url: String) -> Result<TtProbeResult, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .map_err(|e| format!("HTTP client error: {}", e))?;
+
+    let mut result = TtProbeResult {
+        url: url.clone(),
+        online: false,
+        has_health: false,
+        model_name: None,
+        http_status: None,
+        endpoints: Vec::new(),
+        error: None,
+    };
+
+    // Try /health first (our socratic server endpoint)
+    let health_url = format!("{}/health", url);
+    match client.get(&health_url).send().await {
+        Ok(resp) => {
+            result.online = true;
+            result.http_status = Some(resp.status().as_u16());
+            if resp.status().is_success() {
+                if let Ok(json) = resp.json::<serde_json::Value>().await {
+                    result.has_health = true;
+                    result.model_name = json.get("model")
+                        .and_then(|v| v.as_str())
+                        .map(String::from);
+                }
+            }
+        }
+        Err(e) => {
+            // /health failed — try root or /v1/models to see if server is at least online
+            let root_url = format!("{}/", url);
+            match client.get(&root_url).send().await {
+                Ok(resp) => {
+                    result.online = true;
+                    result.http_status = Some(resp.status().as_u16());
+                }
+                Err(_) => {
+                    result.error = Some(format!("Server unreachable: {}", e));
+                    return Ok(result);
+                }
+            }
+        }
+    }
+
+    // If online, probe key endpoints
+    if result.online {
+        let endpoints_to_check = [
+            "/health",
+            "/v1/chat/completions",
+            "/v1/adapters/current",
+            "/internals",
+        ];
+        for path in endpoints_to_check {
+            let ep_url = format!("{}{}", url, path);
+            // Use HEAD or GET with a short timeout — we just want to know if it responds
+            let available = match client.head(&ep_url).send().await {
+                Ok(resp) => {
+                    let s = resp.status().as_u16();
+                    // 200, 405 (method not allowed for HEAD but route exists), 400 (bad request but route exists)
+                    s == 200 || s == 405 || s == 400
+                }
+                Err(_) => {
+                    // Fallback: try GET for servers that don't support HEAD
+                    match client.get(&ep_url).send().await {
+                        Ok(resp) => {
+                            let s = resp.status().as_u16();
+                            s != 404
+                        }
+                        Err(_) => false,
+                    }
+                }
+            };
+            result.endpoints.push(TtProbeEndpoint {
+                path: path.to_string(),
+                available,
+            });
+        }
+    }
+
+    Ok(result)
+}
+
 /// Connect to the MLX server, populate session info.
 #[tauri::command]
 pub async fn tt_connect(
@@ -240,6 +358,20 @@ pub async fn tt_ask(
         )
     };
 
+    // Emit log events to the frontend so the UI can show progress
+    macro_rules! tt_log {
+        ($window:expr, $($arg:tt)*) => {
+            let msg = format!($($arg)*);
+            log::info!("[Torch Tuner] {}", msg);
+            let _ = $window.emit("tt-log", &msg);
+        };
+    }
+
+    let enabled_count = [sig.kv_cache, sig.attention, sig.residual, sig.gate,
+        sig.rmsnorm, sig.q_proj, sig.logit_lens, sig.entropy_lens, sig.spectral]
+        .iter().filter(|&&b| b).count();
+    tt_log!(window, "Turn {} — {} signals enabled, sending to {}", turn_idx, enabled_count, server_url);
+
     // Build request from granular signal config.
     // Unknown fields are ignored by servers that don't support them.
     let mut body = serde_json::json!({
@@ -281,13 +413,26 @@ pub async fn tt_ask(
         .build()
         .map_err(|e| format!("HTTP client error: {}", e))?;
 
+    tt_log!(window, "POST {} ({} messages, {} tokens max)", url, messages.len(), 2048);
+
     let t0 = Instant::now();
+    let _ = window.emit("tt-net", serde_json::json!({
+        "phase": "connecting", "url": &url, "method": "POST", "elapsed": 0.0
+    }));
     let response = client
         .post(&url)
         .json(&body)
         .send()
         .await
         .map_err(|e| {
+            let elapsed = t0.elapsed().as_secs_f64();
+            let _ = window.emit("tt-net", serde_json::json!({
+                "phase": "error",
+                "url": &url,
+                "method": "POST",
+                "elapsed": elapsed,
+                "error": e.to_string(),
+            }));
             if let Ok(mut s) = state.session.lock() {
                 s.messages.pop();
             }
@@ -298,9 +443,27 @@ pub async fn tt_ask(
             }
         })?;
 
+    let first_byte_elapsed = t0.elapsed().as_secs_f64();
+    let status_code = response.status().as_u16();
+    let resp_content_type = response.headers().get("content-type")
+        .and_then(|v| v.to_str().ok()).unwrap_or("unknown").to_string();
+    let _ = window.emit("tt-net", serde_json::json!({
+        "phase": "receiving", "url": &url, "method": "POST",
+        "elapsed": first_byte_elapsed, "status": status_code,
+        "content_type": &resp_content_type
+    }));
+
     if !response.status().is_success() {
         let status = response.status();
         let body_text = response.text().await.unwrap_or_default();
+        let _ = window.emit("tt-net", serde_json::json!({
+            "phase": "error",
+            "url": &url,
+            "method": "POST",
+            "elapsed": t0.elapsed().as_secs_f64(),
+            "status": status.as_u16(),
+            "error": format!("{}: {}", status, &body_text),
+        }));
         if let Ok(mut s) = state.session.lock() {
             s.messages.pop();
         }
@@ -308,6 +471,7 @@ pub async fn tt_ask(
     }
 
     let elapsed = t0.elapsed().as_secs_f64();
+    tt_log!(window, "Response received in {:.1}s — parsing", elapsed);
 
     // Check if server returned SSE (phase streaming) or plain JSON (legacy)
     let content_type = response
@@ -325,7 +489,7 @@ pub async fn tt_ask(
             e
         })?
     } else {
-        // Plain JSON — server doesn't support stream_phases (e.g. llama.cpp)
+        // Plain JSON — server doesn't support stream_phases (e.g. gemma.cpp)
         response.json().await.map_err(|e| {
             if let Ok(mut s) = state.session.lock() {
                 s.messages.pop();
@@ -354,6 +518,25 @@ pub async fn tt_ask(
         }
     }
 
+    let total_elapsed = t0.elapsed().as_secs_f64();
+    let _ = window.emit("tt-net", serde_json::json!({
+        "phase": "done",
+        "url": &url,
+        "method": "POST",
+        "elapsed": total_elapsed,
+        "status": status_code,
+        "first_byte": first_byte_elapsed,
+    }));
+
+    let layer_count = raw.internals.as_ref()
+        .and_then(|i| i.layer_stats.as_ref())
+        .map_or(0, |l| l.len());
+    let has_fwd = raw.internals.as_ref()
+        .and_then(|i| i.attention_stats.as_ref())
+        .map_or(false, |a| !a.is_empty());
+    tt_log!(window, "Parsed: {} layers, fwd signals: {}", layer_count, if has_fwd { "yes" } else { "no" });
+
+    tt_log!(window, "Building turn data + aggregates");
     let mut turn = torch_tuner::build_turn_data(turn_idx, &question, &raw, elapsed);
 
     let mut session = state.session.lock().map_err(|e| e.to_string())?;
@@ -368,22 +551,22 @@ pub async fn tt_ask(
     });
     session.turns.push(turn.clone());
 
-    info!(
-        "[Torch Tuner] Turn {} — DA(raw): {:.6}, z: {:.2}σ, {:.0} tok/s",
-        turn.turn_idx, turn.da, turn.da_z, turn.tokens_per_second
-    );
+    tt_log!(window, "DA: {:.6} ({:.2}σ), {:.0} tok/s — done",
+        turn.da, turn.da_z, turn.tokens_per_second);
 
     Ok(turn)
 }
 
-/// Parse an SSE response stream, emitting `tt-phase` Tauri events for each phase
-/// and returning the final RawResponse from the `complete` event.
+/// Parse an SSE response stream, emitting `tt-phase` and `tt-token` Tauri events
+/// for real-time UI feedback, and returning the final RawResponse from the `complete` event.
 async fn parse_sse_response(
     mut response: reqwest::Response,
     window: &tauri::WebviewWindow,
 ) -> Result<torch_tuner::RawResponse, String> {
     let mut buffer = String::new();
     let mut raw: Option<torch_tuner::RawResponse> = None;
+    let mut token_count: u32 = 0;
+    let gen_start = std::time::Instant::now();
 
     while let Some(chunk) = response
         .chunk()
@@ -401,12 +584,28 @@ async fn parse_sse_response(
                 if let Some(data) = line.strip_prefix("data: ") {
                     if let Ok(event) = serde_json::from_str::<serde_json::Value>(data) {
                         match event.get("type").and_then(|t| t.as_str()) {
+                            Some("token") => {
+                                token_count += 1;
+                                let content = event.get("content")
+                                    .and_then(|c| c.as_str())
+                                    .unwrap_or("");
+                                let elapsed = gen_start.elapsed().as_secs_f64();
+                                let tps = if elapsed > 0.1 { token_count as f64 / elapsed } else { 0.0 };
+                                let payload = serde_json::json!({
+                                    "text": content,
+                                    "tokens": token_count,
+                                    "tps": tps,
+                                });
+                                let _ = window.emit("tt-token", payload);
+                            }
                             Some("phase") => {
                                 if let Some(phase) = event.get("phase").and_then(|p| p.as_str()) {
                                     let _ = window.emit("tt-phase", phase);
+                                    let _ = window.emit("tt-log", format!("Server phase: {}", phase));
                                 }
                             }
                             Some("complete") => {
+                                let _ = window.emit("tt-log", "Server: complete — receiving payload");
                                 if let Some(data_val) = event.get("data") {
                                     raw = Some(
                                         serde_json::from_value(data_val.clone())
@@ -459,6 +658,9 @@ pub fn tt_get_signals(
                 attn_entropy: t.signals.attn_entropy,
                 residual_drift: t.signals.residual_drift,
                 gate_sparsity: t.signals.gate_sparsity,
+                decision_depth: t.signals.decision_depth,
+                entropy_profile_slope: t.signals.entropy_profile_slope,
+                spectral_complexity: t.signals.spectral_complexity,
             }
         })
         .collect();
@@ -750,11 +952,11 @@ pub async fn tt_train(
                     "response": t.response,
                     "signals": {
                         "dopamine_peak": t.signals.quality,
-                        "gaba_mean": zs.get("gaba").or(zs.get("GABA")).unwrap_or(&0.0),
-                        "ne_mean": zs.get("norepinephrine").or(zs.get("ne")).unwrap_or(&0.0),
+                        "gaba_mean": zs.get("GABA").unwrap_or(&0.0),
+                        "ne_mean": zs.get("NE").unwrap_or(&0.0),
                         "ach_peak": t.signals.coherence,
-                        "glutamate_mean": zs.get("glutamate").or(zs.get("glu")).or(zs.get("GLU")).unwrap_or(&0.0),
-                        "serotonin_score": zs.get("serotonin").or(zs.get("5ht")).or(zs.get("5HT")).unwrap_or(&0.0),
+                        "glutamate_mean": zs.get("GLU").unwrap_or(&0.0),
+                        "da_mean": zs.get("DA").unwrap_or(&0.0),
                         "consolidation_weight": t.da,
                     }
                 })
@@ -1150,7 +1352,7 @@ pub fn tt_import_conduct_deployment(
 
     if !manifest_path.exists() {
         return Err(format!(
-            "No conduct deployment found at {}. Deploy with: conduct load llama-3.3-70b --dtype gguf",
+            "No conduct deployment found at {}. Deploy with: conduct load gemma-3.3-70b --dtype gguf",
             manifest_path.display()
         ));
     }
@@ -1316,7 +1518,7 @@ pub async fn tt_unload_adapter(
 }
 
 /// Merge the current adapter into base weights permanently.
-/// Note: merge is only supported by the MLX server, not llama.cpp.
+/// Note: merge is only supported by the MLX server, not gemma.cpp.
 #[tauri::command]
 pub async fn tt_merge_adapter(
     state: State<'_, TorchTunerState>,

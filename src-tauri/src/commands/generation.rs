@@ -19,7 +19,7 @@ use crate::python::{
     AggregatedSignals, LayerDistribution, NeurotransmitterSignals,
 };
 use crate::training_loop::TrainingLoopState;
-use crate::commands::emergent::EmergentState;
+use emergent_app::EmergentState;
 use crate::commands::kv_cache::KVCacheState;
 use super::AppState;
 
@@ -95,7 +95,7 @@ pub async fn send_prompt(
     let session_id = mind_id.clone();
 
     // Generate with streaming (session_id enables server-side KV cache persistence)
-    let (response_text, token_signals, signals_real) = client.generate_stream(messages, turn_idx, session_id).await?;
+    let (response_text, token_signals, signals_real, per_layer_means) = client.generate_stream(messages, turn_idx, session_id).await?;
 
     // Register mind in KV cache pool so the UI can track it
     if let Some(ref mid) = mind_id {
@@ -144,8 +144,12 @@ pub async fn send_prompt(
         consolidation_weight: 0.0,
     };
 
-    // Derive layer distribution from real signal aggregates (replaces mock)
-    let layer_dist = layer_distribution_from_signals(&aggregated);
+    // Use real per-layer data when available, fall back to zone aggregates
+    let layer_dist = if let Some(ref means) = per_layer_means {
+        layer_distribution_from_per_layer(means)
+    } else {
+        layer_distribution_from_signals(&aggregated)
+    };
 
     // === CLOSED LOOP INTEGRATION ===
     // Feed extracted signals to NeurotransmitterModel and collect training candidates.
@@ -157,7 +161,7 @@ pub async fn send_prompt(
         let mut turn_log = emergent_state.turn_log.lock().map_err(|e| e.to_string())?;
 
         training_loop.process_turn(
-            &mut emergent_model,
+            &mut *emergent_model as &mut dyn emergent_mind_api::FeedbackReceiver,
             &prompt,
             &response_text,
             &aggregated,
@@ -169,13 +173,11 @@ pub async fn send_prompt(
         log::warn!("[Training Loop] Skipping training integration — signals are placeholders (turn {})", turn_idx);
         (
             eigen_core::DaSignal::new(0.0, 0.0, 0.0),
-            emergent_mind::NeurotransmitterSteering {
-                values: ndarray::Array1::zeros(emergent_mind::STEERING_DIM),
+            emergent_mind_api::FeedbackResult {
+                values: vec![0.0f32; emergent_mind_api::STEERING_DIM],
                 confidence: 0.0,
-                attention: ndarray::Array1::zeros(emergent_mind::MAX_CONCEPTS),
-                dim_activations: ndarray::Array1::zeros(emergent_mind::MAX_DIMENSIONS),
-                active_concepts: Vec::new(),
-                active_dimensions: Vec::new(),
+                active_concepts: 0,
+                active_dimensions: 0,
             },
             false,
         )
@@ -210,7 +212,7 @@ pub async fn send_prompt(
         let scale = steering.confidence as f64 * attenuation;
         let steering_path = format!("/tmp/emergent_steering_{}.json", std::process::id());
         let steering_json = serde_json::json!({
-            "values": steering.values.to_vec(),
+            "values": &steering.values,
             "confidence": steering.confidence,
         });
         match serde_json::to_string_pretty(&steering_json) {
@@ -224,7 +226,7 @@ pub async fn send_prompt(
                     ).await {
                         Ok(_) => debug!(
                             "[Steering] Auto-applied: confidence={:.3} scale={:.3} (attenuation={:.3}) concepts={} dims={}",
-                            steering.confidence, scale, attenuation, steering.active_concepts.len(), steering.active_dimensions.len()
+                            steering.confidence, scale, attenuation, steering.active_concepts, steering.active_dimensions
                         ),
                         Err(e) => log::warn!("[Steering] Auto-apply failed (non-fatal): {}", e),
                     }
@@ -240,8 +242,8 @@ pub async fn send_prompt(
         da_aggregate: da_signal.aggregate(),
         qualifies_for_training,
         confidence: steering.confidence,
-        active_concepts: steering.active_concepts.len(),
-        active_dimensions: steering.active_dimensions.len(),
+        active_concepts: steering.active_concepts,
+        active_dimensions: steering.active_dimensions,
     };
 
     // Log training qualification
@@ -317,8 +319,44 @@ pub async fn send_prompt(
     })
 }
 
+/// Build layer distribution from real per-layer KV cache measurements.
+/// Each layer gets its actual measured value — no zone flattening.
+fn layer_distribution_from_per_layer(means: &[f64]) -> LayerDistribution {
+    let num_layers = means.len().min(80);
+    let mut percentages = vec![0.0; 80];
+
+    // Copy real per-layer values
+    for (i, &val) in means.iter().take(80).enumerate() {
+        percentages[i] = val;
+    }
+
+    // Normalize to 100%
+    let total: f64 = percentages.iter().sum();
+    if total > 0.0 {
+        for p in &mut percentages {
+            *p = *p / total * 100.0;
+        }
+    }
+
+    let mut indexed: Vec<(i32, f64)> = percentages
+        .iter()
+        .enumerate()
+        .map(|(i, &p)| (i as i32, p))
+        .collect();
+    indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    let top_10 = indexed.into_iter().take(10).collect();
+
+    let total_delta = means.iter().take(num_layers).sum::<f64>().abs() * 0.001;
+
+    LayerDistribution {
+        percentages,
+        top_10_layers: top_10,
+        total_delta,
+    }
+}
+
 /// Derive per-layer activity distribution from aggregated neurotransmitter signals.
-/// Maps zone values to their corresponding layer ranges (80 layers for 70B model).
+/// Fallback: maps zone values to their corresponding layer ranges (80 layers for 70B model).
 fn layer_distribution_from_signals(signals: &AggregatedSignals) -> LayerDistribution {
     let mut percentages = vec![0.0; 80];
 

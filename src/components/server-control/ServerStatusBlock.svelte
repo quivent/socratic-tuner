@@ -42,38 +42,38 @@
   .status-block {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
+    gap: 8px;
+    padding: 6px 10px;
     background: var(--bg-input);
-    border: 2px solid var(--border-secondary);
-    border-radius: 12px;
-    min-width: 260px;
+    border: 1px solid var(--border-secondary);
+    border-radius: 6px;
+    min-width: 180px;
   }
 
   .status-block.running { border-color: var(--status-running); background: rgba(var(--accent-success-rgb), 0.08); }
 
-  .status-indicator { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+  .status-indicator { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
 
-  .pulse-ring { width: 20px; height: 20px; background: var(--status-running); border-radius: 50%; animation: pulse 2s infinite; }
-  .idle-ring { width: 20px; height: 20px; background: #444; border-radius: 50%; }
-  .loading-ring { width: 20px; height: 20px; border: 3px solid var(--border-secondary); border-top-color: var(--status-running); border-radius: 50%; animation: spin 1s linear infinite; }
+  .pulse-ring { width: 10px; height: 10px; background: var(--status-running); border-radius: 50%; animation: pulse 2s infinite; }
+  .idle-ring { width: 10px; height: 10px; background: #444; border-radius: 50%; }
+  .loading-ring { width: 12px; height: 12px; border: 2px solid var(--border-secondary); border-top-color: var(--status-running); border-radius: 50%; animation: spin 1s linear infinite; }
 
-  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-success-rgb), 0.4); } 50% { box-shadow: 0 0 0 10px rgba(var(--accent-success-rgb), 0); } }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-success-rgb), 0.4); } 50% { box-shadow: 0 0 0 6px rgba(var(--accent-success-rgb), 0); } }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .status-text { flex: 1; }
-  .status-label { display: block; font-size: 1.1rem; font-weight: 700; }
-  .status-detail { font-size: 0.75rem; color: var(--text-disabled); }
+  .status-label { display: block; font-size: 12px; font-weight: 600; }
+  .status-detail { font-size: 10px; color: var(--text-disabled); }
 
   .power-btn {
-    width: 44px; height: 44px; border-radius: 50%; border: none;
-    background: var(--border-secondary); color: var(--text-muted); font-size: 1.1rem; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    width: 28px; height: 28px; border-radius: 50%; border: none;
+    background: var(--border-secondary); color: var(--text-muted); font-size: 11px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
   }
   .power-btn:hover:not(:disabled) { background: #444; color: var(--text-primary); }
   .power-btn.on { background: var(--accent-danger); color: white; }
   .power-btn.loading { background: var(--status-running); }
   .power-btn:disabled { cursor: wait; }
 
-  .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+  .spinner { width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
 </style>

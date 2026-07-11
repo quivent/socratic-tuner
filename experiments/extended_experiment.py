@@ -32,8 +32,8 @@ from kv_to_weights import KVToWeightProjector, ProjectionConfig, KVSnapshot
 
 LEXAR_PATH = Path("$MODELS_DIR")
 # Use the extended cache from previous experiment (12 turns, 7107 tokens)
-KV_CACHE_PATH = LEXAR_PATH / "socratic_tuner" / "kv_caches" / "kv_extended_20260124_223704.npz"
-CHECKPOINT_PATH = LEXAR_PATH / "socratic_tuner" / "checkpoints" / "checkpoint_20260124_221125.pkl"
+KV_CACHE_PATH = LEXAR_PATH / "gemma_studio" / "kv_caches" / "kv_extended_20260124_223704.npz"
+CHECKPOINT_PATH = LEXAR_PATH / "gemma_studio" / "checkpoints" / "checkpoint_20260124_221125.pkl"
 
 # Higher learning rates
 LEARNING_RATES = [10.0, 25.0, 50.0, 100.0, 200.0]
@@ -456,7 +456,7 @@ def run():
     # Save extended KV cache
     print("\n[7] Saving 18-turn KV cache...")
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    cache_path = LEXAR_PATH / "socratic_tuner" / "kv_caches" / f"kv_18turn_{timestamp}.npz"
+    cache_path = LEXAR_PATH / "gemma_studio" / "kv_caches" / f"kv_18turn_{timestamp}.npz"
 
     kv_data = {}
     for i, lc in enumerate(student.cache):

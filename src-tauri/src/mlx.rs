@@ -12,7 +12,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 
 pub const EIGEN_SERVER_PORT: u16 = 8000;
-pub const SOCRATIC_SERVER_PORT: u16 = 8741;
+pub const SOCRATIC_SERVER_PORT: u16 = 8000;
 pub const MLX_SERVER_HOST: &str = "127.0.0.1";
 pub const GH200_SERVER_URL: &str = "http://198.51.100.1:8000";
 
@@ -58,9 +58,9 @@ pub fn get_model_path(model_id: &str) -> Result<String, String> {
     // First, try mapping short IDs to mlx-server registry keys
     let registry_key = match model_id {
         "1B" => None, // 1B not in mlx-server registry (too small for standard use)
-        "3B" => Some("llama-3b"),
-        "8B" => Some("llama-8b"),
-        "70B" => Some("llama-70b"),
+        "3B" => Some("gemma-3b"),
+        "8B" => Some("gemma-8b"),
+        "70B" => Some("gemma-70b"),
         _ => {
             // Try as a direct mlx-server registry key (e.g., "qwen-72b", "mistral-large")
             if mlx_server::MODEL_REGISTRY.contains_key(model_id) {
@@ -90,9 +90,9 @@ pub fn get_model_path(model_id: &str) -> Result<String, String> {
 
     // Fall back to hard-coded Socratic paths for sizes not in the registry
     match model_id {
-        "1B" => Ok("mlx-community/Llama-3.2-1B-Instruct-4bit".to_string()),
-        "3B" => Ok("mlx-community/Llama-3.2-3B-Instruct-4bit".to_string()),
-        "70B" => Ok("mlx-community/Llama-3.3-70B-Instruct-4bit".to_string()),
+        "1B" => Ok("mlx-community/Gemma-3.2-1B-Instruct-4bit".to_string()),
+        "3B" => Ok("mlx-community/Gemma-3.2-3B-Instruct-4bit".to_string()),
+        "70B" => Ok("mlx-community/Gemma-3.3-70B-Instruct-4bit".to_string()),
         _ => Err(format!(
             "Unknown model ID: {}. Available: 1B, 3B, 8B, 70B, or any key from mlx-server registry ({})",
             model_id,
@@ -115,7 +115,8 @@ pub struct MLXModelInfo {
     pub id: String,
     pub object: String,
     pub created: i64,
-    pub owned_by: String,
+    #[serde(default)]
+    pub owned_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -138,7 +139,7 @@ impl Default for SpeculativeSettings {
     fn default() -> Self {
         Self {
             enabled: false,
-            draft_model: "mlx-community/Llama-3.2-1B-Instruct-4bit".to_string(),
+            draft_model: "mlx-community/Gemma-3.2-1B-Instruct-4bit".to_string(),
         }
     }
 }
@@ -319,19 +320,21 @@ impl MLXManager {
                     .map_err(|e| format!("Failed to start Eigen server: {}", e))?
             }
             MLXBackend::Socratic => {
-                // Use Socratic server (custom fork with research features)
-                let socratic_server = std::env::var("MLX_FORK_PATH")
-                    .map(|p| std::path::PathBuf::from(p).join("socratic_server.py"))
+                // Use MLX server with --socratic flag (built into mlx-fork)
+                // Invocation: python -m mlx_lm.server --model <path> --socratic --port 8000
+                let mlx_lm_path = std::env::var("MLX_FORK_PATH")
+                    .map(|p| std::path::PathBuf::from(p).join("mlx_lm/server.py"))
                     .unwrap_or_else(|_| {
                         std::env::var("HOME")
-                            .map(|h| std::path::PathBuf::from(h).join("mlx-fork/mlx-lm/socratic_server.py"))
-                            .unwrap_or_else(|_| std::path::PathBuf::from("socratic_server.py"))
+                            .map(|h| std::path::PathBuf::from(h).join("mlx-fork/mlx-lm/mlx_lm/server.py"))
+                            .unwrap_or_else(|_| std::path::PathBuf::from("mlx_lm/server.py"))
                     });
 
                 let mut cmd = Command::new("python3");
-                cmd.arg(&socratic_server)
+                cmd.arg("-m").arg("mlx_lm.server")
                     .arg("--model")
                     .arg(&model_path)
+                    .arg("--socratic")
                     .arg("--port")
                     .arg(SOCRATIC_SERVER_PORT.to_string());
 
@@ -380,7 +383,7 @@ impl MLXManager {
         self.set_speculative_settings(SpeculativeSettings {
             enabled: speculative_enabled,
             draft_model: draft_model.unwrap_or_else(|| {
-                "mlx-community/Llama-3.2-1B-Instruct-4bit".to_string()
+                "mlx-community/Gemma-3.2-1B-Instruct-4bit".to_string()
             }),
         });
 
@@ -841,15 +844,15 @@ mod tests {
     fn test_model_path_mapping() {
         assert_eq!(
             get_model_path("1B").unwrap(),
-            "mlx-community/Llama-3.2-1B-Instruct-4bit"
+            "mlx-community/Gemma-3.2-1B-Instruct-4bit"
         );
         assert_eq!(
             get_model_path("3B").unwrap(),
-            "mlx-community/Llama-3.2-3B-Instruct-4bit"
+            "mlx-community/Gemma-3.2-3B-Instruct-4bit"
         );
         assert_eq!(
             get_model_path("70B").unwrap(),
-            "mlx-community/Llama-3.3-70B-Instruct-4bit"
+            "mlx-community/Gemma-3.3-70B-Instruct-4bit"
         );
         assert!(get_model_path("invalid").is_err());
     }

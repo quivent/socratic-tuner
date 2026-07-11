@@ -5,7 +5,7 @@
 //!
 //! Memory constraints:
 //! - 128 GB unified memory Mac
-//! - 40 GB model weights (Llama 3.3 70B)
+//! - 40 GB model weights (Gemma 3.3 70B)
 //! - 60 GB budget for hot mind pools
 //! - 25 minds @ ~2.4 GB each in memory
 //! - Remaining 44 minds on NVMe (~0.5s swap time)

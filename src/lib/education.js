@@ -1063,7 +1063,7 @@ export const DIAGRAMS = {
 │   │  15496  │  1917   │   0     │  128009 │                                │
 │   └─────────┴─────────┴─────────┴─────────┘                                │
 │                                                                             │
-│   LLAMA 3 VOCABULARY:                                                       │
+│   GEMMA 4 VOCABULARY:                                                       │
 │                                                                             │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
 │   │  Total tokens:     128,256                                           │   │
@@ -1097,7 +1097,7 @@ export const DIAGRAMS = {
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                             │
 │   ┌───────────────────────────────────────────────────────────────────┐     │
-│   │  LLAMA 3.2 1B          LLAMA 3.2 3B           LLAMA 3.1 70B       │     │
+│   │  GEMMA 4 31B          GEMMA 4 31B           GEMMA 4 31B       │     │
 │   │  (September 2024)      (September 2024)       (July 2024)         │     │
 │   └───────────────────────────────────────────────────────────────────┘     │
 │                                                                             │
@@ -1205,7 +1205,7 @@ export const DIAGRAMS = {
 │   └─────────────────────────────────────────────────────────────────────┘   │
 │                                                                             │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  RMSNorm (Llama, Modern LLMs)                                        │   │
+│   │  RMSNorm (Gemma, Modern LLMs)                                        │   │
 │   │                                                                      │   │
 │   │  RMSNorm(x) = γ × x / √(mean(x²) + ε)                                │   │
 │   │                                                                      │   │
@@ -1257,15 +1257,15 @@ export const DIAGRAMS = {
 │   └─────────────────────────────────────────────────────────────────────┘   │
 │                                                                             │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │  SiLU / Swish (Llama uses this!)                                     │   │
+│   │  SiLU / Swish (Gemma uses this!)                                     │   │
 │   │                                                                      │   │
 │   │  f(x) = x × σ(x)            │       ╱                                │   │
 │   │  σ = sigmoid                │     ─╱                                 │   │
 │   │                             │   ─╱                                   │   │
 │   │  Self-gated, smooth         │  ╱                                     │   │
-│   │  Used in: Llama, Mistral    ──┼──                                    │   │
+│   │  Used in: Gemma, Mistral    ──┼──                                    │   │
 │   │                             ╱ │                                      │   │
-│   │  Llama FFN:                ╱  │                                      │   │
+│   │  Gemma FFN:                ╱  │                                      │   │
 │   │  out = SiLU(W_gate × x) × (W_up × x)                                │   │
 │   │          ↑                    ↑                                      │   │
 │   │       gating              linear                                     │   │
@@ -1353,7 +1353,7 @@ Each head can attend to different aspects:
 - Head 2 might track pronouns and referents
 - Head 3 might track semantic relationships
 
-Llama 3 70B has:
+Gemma 4 31B has:
 - 64 query heads (grouped into 8 groups)
 - 8 key-value heads (shared across groups)
 - 128 dimensions per head
@@ -1937,7 +1937,7 @@ The algorithm behind modern tokenizers:
 Example evolution:
 "the" → ['t','h','e'] → ['th','e'] → ['the']
 
-LLAMA 3 VOCABULARY:
+GEMMA 4 VOCABULARY:
 Total: 128,256 tokens
 
 - 0-255: Single bytes (UTF-8 compatible)
@@ -2130,7 +2130,7 @@ Cons: More computation than ReLU
 
 Used in: GPT, BERT, early transformers
 
-SILU / SWISH (Llama's choice):
+SILU / SWISH (Gemma's choice):
 f(x) = x × σ(x) where σ is sigmoid
 
 Also written: f(x) = x / (1 + exp(-x))
@@ -2142,7 +2142,7 @@ Pros:
 
 Cons: Slightly slower than ReLU
 
-LLAMA FFN STRUCTURE:
+GEMMA FFN STRUCTURE:
 output = W_down(SiLU(W_gate(x)) × W_up(x))
 
 The gating structure:
@@ -2169,7 +2169,7 @@ CHOOSING ACTIVATIONS:
     fullDescription: `
 MODEL SPECIFICATIONS:
 
-LLAMA 3.2 1B:
+GEMMA 4 31B:
 - Parameters: 1.24 billion
 - Layers: 16
 - Hidden dim: 2048
@@ -2178,7 +2178,7 @@ LLAMA 3.2 1B:
 - Context: 128K tokens
 - Memory (4-bit): ~0.7 GB
 
-LLAMA 3.2 3B:
+GEMMA 4 31B:
 - Parameters: 3.21 billion
 - Layers: 28
 - Hidden dim: 3072
@@ -2187,7 +2187,7 @@ LLAMA 3.2 3B:
 - Context: 128K tokens
 - Memory (4-bit): ~1.8 GB
 
-LLAMA 3.1 70B:
+GEMMA 4 31B:
 - Parameters: 70.6 billion
 - Layers: 80
 - Hidden dim: 8192

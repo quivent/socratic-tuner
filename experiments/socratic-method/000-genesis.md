@@ -112,7 +112,7 @@ Progressive Socratic disclosure. The researcher knows the answer. The model disc
 
 **A:** Through a self-reinforcing loop: generate response → evaluate → update parameters → generate new response → repeat.
 
-*Observation: The model has described the training loop of the socratic-tuner. Generate → evaluate (DA signal) → update (LoRA) → generate again. It derived the architecture from first principles.*
+*Observation: The model has described the training loop of the gemma-studio. Generate → evaluate (DA signal) → update (LoRA) → generate again. It derived the architecture from first principles.*
 
 ---
 
@@ -132,7 +132,7 @@ Progressive Socratic disclosure. The researcher knows the answer. The model disc
 
 **A:** *(Session crashed before response)*
 
-*Observation: The model never answered. But the answer was already given across the previous 11 turns. The researcher was about to close the loop — take the model's own reasoning, extract it as a weight update, and feed it back. The KV cache IS the learning. Extract it into weights. The session crashed, but the insight survived. It became the socratic-tuner.*
+*Observation: The model never answered. But the answer was already given across the previous 11 turns. The researcher was about to close the loop — take the model's own reasoning, extract it as a weight update, and feed it back. The KV cache IS the learning. Extract it into weights. The session crashed, but the insight survived. It became the gemma-studio.*
 
 ---
 
@@ -146,7 +146,7 @@ This discourse demonstrates the founding observation:
 
 3. **Convergence happened organically.** The researcher and the model arrived at the same conclusions through different paths — the researcher through years of research, the model through 11 turns of Socratic dialogue.
 
-4. **The crash at Turn 12 is the irony.** The system that would persist learning didn't exist yet. The insight was volatile — trapped in a session that died. This is precisely the problem the socratic-tuner solves.
+4. **The crash at Turn 12 is the irony.** The system that would persist learning didn't exist yet. The insight was volatile — trapped in a session that died. This is precisely the problem the gemma-studio solves.
 
 ## Significance
 

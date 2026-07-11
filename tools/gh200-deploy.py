@@ -12,6 +12,7 @@ Usage:
     ./tools/gh200-deploy.py <host> --restart         # stop + start (no build)
     ./tools/gh200-deploy.py <host> --stop            # stop the remote server
     ./tools/gh200-deploy.py <host> --logs            # tail remote server log
+    ./tools/gh200-deploy.py <host> --spec-decode       # enable speculative decoding (1B draft, 4 tokens)
     ./tools/gh200-deploy.py <host> --json            # machine-readable JSON output
     ./tools/gh200-deploy.py <host> --dry-run         # show what would happen
 
@@ -43,8 +44,11 @@ GPU_LAYERS = 99
 
 REMOTE_LLAMA = "/home/ubuntu/llama.cpp"
 REMOTE_MODEL = "/home/ubuntu/models/Llama-3.3-70B-Instruct-Q4_K_M.gguf"
+REMOTE_DRAFT_MODEL = "/home/ubuntu/models/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
 REMOTE_LOG = "/home/ubuntu/llama-server.log"
 MODEL_URL = "https://huggingface.co/bartowski/Llama-3.3-70B-Instruct-GGUF/resolve/main/Llama-3.3-70B-Instruct-Q4_K_M.gguf"
+DRAFT_MODEL_URL = "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+DRAFT_TOKENS = int(os.environ.get("GH200_DRAFT_TOKENS", "4"))
 
 GIT_REPO = "git@github.com:quivent/llama.cpp.git"
 GIT_BRANCH = "socratic-kv-signals"
@@ -191,9 +195,9 @@ def output_json(status: str, signal_count: int = 0,
 
 # ── Server lifecycle ─────────────────────────────────────────────────
 
-def server_start_cmd():
+def server_start_cmd(spec_decode: bool = False):
     """Build the nohup llama-server start command."""
-    return (
+    cmd = (
         f"nohup {REMOTE_LLAMA}/build/bin/llama-server "
         f"--model {REMOTE_MODEL} "
         f"--ctx-size {CTX_SIZE} "
@@ -201,9 +205,16 @@ def server_start_cmd():
         f"--n-gpu-layers {GPU_LAYERS} "
         f"--host 0.0.0.0 "
         f"--port {SERVER_PORT} "
-        f"--flash-attn off "
-        f"> {REMOTE_LOG} 2>&1 &"
+        f"--flash-attn on "
     )
+    if spec_decode:
+        cmd += (
+            f"--model-draft {REMOTE_DRAFT_MODEL} "
+            f"--gpu-layers-draft {GPU_LAYERS} "
+            f"--draft-max {DRAFT_TOKENS} "
+        )
+    cmd += f"> {REMOTE_LOG} 2>&1 &"
+    return cmd
 
 
 def stop_server():
@@ -222,9 +233,10 @@ def stop_server():
     ok("Server stopped")
 
 
-def start_server():
-    log(f"Starting llama-server on port {SERVER_PORT} (--flash-attn off)...")
-    ssh_run(server_start_cmd(), check=False)
+def start_server(spec_decode: bool = False):
+    mode = "speculative decoding" if spec_decode else "standard"
+    log(f"Starting llama-server on port {SERVER_PORT} ({mode})...")
+    ssh_run(server_start_cmd(spec_decode=spec_decode), check=False)
 
     log("Waiting for model to load (~20-30s for 70B Q4)...")
     for _ in range(60):
@@ -331,7 +343,8 @@ def verify() -> tuple[int, int]:
 
 # ── Manifest ─────────────────────────────────────────────────────────
 
-def write_manifest(signal_count: int = 9, adapters_ok: bool = True):
+def write_manifest(signal_count: int = 9, adapters_ok: bool = True,
+                    spec_decode: bool = False):
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -348,6 +361,11 @@ def write_manifest(signal_count: int = 9, adapters_ok: bool = True):
         "endpoint": endpoint(),
         "context_length": CTX_SIZE,
         "deployed_at": timestamp,
+        "speculative_decoding": {
+            "enabled": spec_decode,
+            "draft_model": "Llama-3.2-1B-Instruct-Q4_K_M.gguf" if spec_decode else None,
+            "draft_tokens": DRAFT_TOKENS if spec_decode else 0,
+        },
         "signals": {
             "enabled": signal_count > 0,
             "types": SIGNAL_NAMES,
@@ -507,17 +525,35 @@ def do_init(args):
         ssh_run(wget_cmd, timeout=600)
         ok("Model downloaded")
 
+    # Phase 7.5: Download draft model for speculative decoding
+    if args.spec_decode:
+        log("Phase 7.5/8: Downloading draft model (Llama 3.2 1B, ~770MB)...")
+        draft_check = ssh_run(
+            f"test -s {REMOTE_DRAFT_MODEL} && echo EXISTS || echo MISSING",
+            capture=True,
+        )
+        if "EXISTS" in draft_check.stdout:
+            ok("Draft model already downloaded")
+        else:
+            hf_token = os.environ.get("HF_TOKEN", "")
+            wget_cmd = f"mkdir -p ~/models && wget -q -O {REMOTE_DRAFT_MODEL} "
+            if hf_token:
+                wget_cmd += f'--header "Authorization: Bearer {hf_token}" '
+            wget_cmd += f'"{DRAFT_MODEL_URL}"'
+            ssh_run(wget_cmd, timeout=120)
+            ok("Draft model downloaded")
+
     # Phase 8: Start server + verify + manifest
     log("Phase 8/8: Starting server and verifying...")
     # Stop any existing server first
     ssh_run("pgrep llama-server && kill $(pgrep llama-server) 2>/dev/null; sleep 2", check=False)
-    start_server()
+    start_server(spec_decode=args.spec_decode)
 
     print(file=sys.stderr)
     signal_count, adapter_pass = verify()
     adapters_ok = adapter_pass == 2
 
-    write_manifest(signal_count, adapters_ok)
+    write_manifest(signal_count, adapters_ok, spec_decode=args.spec_decode)
 
     # Summary
     print(file=sys.stderr)
@@ -576,10 +612,28 @@ def do_deploy(args):
     )
     ok("Build complete")
 
+    # Step 3.5: Download draft model if speculative decoding requested
+    if args.spec_decode:
+        log("Downloading draft model if needed...")
+        draft_check = ssh_run(
+            f"test -s {REMOTE_DRAFT_MODEL} && echo EXISTS || echo MISSING",
+            capture=True,
+        )
+        if "EXISTS" in draft_check.stdout:
+            ok("Draft model already present")
+        else:
+            hf_token = os.environ.get("HF_TOKEN", "")
+            wget_cmd = f"mkdir -p ~/models && wget -q -O {REMOTE_DRAFT_MODEL} "
+            if hf_token:
+                wget_cmd += f'--header "Authorization: Bearer {hf_token}" '
+            wget_cmd += f'"{DRAFT_MODEL_URL}"'
+            ssh_run(wget_cmd, timeout=120)
+            ok("Draft model downloaded")
+
     # Step 4: Restart
     log("Step 4/5: Restarting server...")
     stop_server()
-    start_server()
+    start_server(spec_decode=args.spec_decode)
 
     # Step 5: Verify + manifest
     log("Step 5/5: Verifying deployment...")
@@ -587,7 +641,7 @@ def do_deploy(args):
     signal_count, adapter_pass = verify()
     adapters_ok = adapter_pass == 2
 
-    write_manifest(signal_count, adapters_ok)
+    write_manifest(signal_count, adapters_ok, spec_decode=args.spec_decode)
 
     # Summary
     print(file=sys.stderr)
@@ -647,7 +701,7 @@ def do_stop(args):
 def do_restart(args):
     check_ssh()
     stop_server()
-    start_server()
+    start_server(spec_decode=args.spec_decode)
     if args.json:
         output_json("ok", message="Server restarted")
 
@@ -707,6 +761,8 @@ def main():
     mode.add_argument("--logs", "-l", action="store_true",
                       help="Tail remote server log")
 
+    parser.add_argument("--spec-decode", action="store_true",
+                        help="Enable speculative decoding (Llama 3.2 1B draft, 2 tokens)")
     parser.add_argument("--json", "-j", action="store_true",
                         help="Machine-readable JSON output (stdout only)")
     parser.add_argument("--dry-run", "-n", action="store_true",

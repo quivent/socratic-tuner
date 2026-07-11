@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Checkpoint Manager for Socratic Tuner
+Checkpoint Manager for Gemma Studio
 
 Save and restore training state across sessions using safetensors format.
 Falls back to npz if safetensors not available.
@@ -360,7 +360,7 @@ def main():
     """CLI for checkpoint management."""
     import argparse
 
-    parser = argparse.ArgumentParser(description="Checkpoint Manager for Socratic Tuner")
+    parser = argparse.ArgumentParser(description="Checkpoint Manager for Gemma Studio")
     parser.add_argument("--dir", default="./checkpoints", help="Checkpoint directory")
 
     subparsers = parser.add_subparsers(dest="command")

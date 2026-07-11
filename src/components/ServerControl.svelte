@@ -31,12 +31,12 @@
   };
 
   const OLLAMA_MODELS = [
-    { id: 'llama3.2:1b', name: 'Llama 3.2 1B', size: '1.3GB', params: '1B' },
-    { id: 'llama3.2:3b', name: 'Llama 3.2 3B', size: '2.0GB', params: '3B' },
-    { id: 'llama3.3:70b', name: 'Llama 3.3 70B', size: '43GB', params: '70B' },
+    { id: 'gemma2:2b', name: 'Gemma 2 2B', size: '1.6GB', params: '2B' },
+    { id: 'gemma2:9b', name: 'Gemma 2 9B', size: '5.4GB', params: '9B' },
+    { id: 'gemma2:27b', name: 'Gemma 2 27B', size: '16GB', params: '27B' },
     { id: 'qwen2.5:7b', name: 'Qwen 2.5 7B', size: '4.7GB', params: '7B' },
     { id: 'mistral:7b', name: 'Mistral 7B', size: '4.1GB', params: '7B' },
-    { id: 'codellama:13b', name: 'Code Llama 13B', size: '7.4GB', params: '13B' },
+    { id: 'codegemma:7b', name: 'CodeGemma 7B', size: '5.0GB', params: '7B' },
     { id: 'deepseek-r1:8b', name: 'DeepSeek R1 8B', size: '4.9GB', params: '8B' }
   ];
 
@@ -50,7 +50,7 @@
 
   let serverConfig = { host: '127.0.0.1', port: 8080 };
   let targetModel = '70B';
-  let ollamaModel = 'llama3.2:3b';
+  let ollamaModel = 'gemma2:2b';
   let useSpeculative = false;
   let draftModel = '1B';
 
@@ -298,7 +298,7 @@
 
 <style>
   .server-control {
-    padding: 1.5rem;
+    padding: 12px 16px;
     max-width: 1100px;
     margin: 0 auto;
     color: #e0e0e0;
@@ -308,17 +308,17 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 2rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1.5rem;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
     border-bottom: 1px solid #333;
   }
 
   .main-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    margin-bottom: 1.5rem;
+    gap: 10px;
+    margin-bottom: 10px;
   }
 
   @media (max-width: 800px) {

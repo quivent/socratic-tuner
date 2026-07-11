@@ -69,7 +69,7 @@ pub fn save_adapter(
         created_at: chrono::Utc::now().to_rfc3339(),
         discourse_id: config.discourse_id.clone(),
         notes: config.notes.clone(),
-        base_model: config.base_model.unwrap_or_else(|| "llama-3.2-1B".to_string()),
+        base_model: config.base_model.unwrap_or_else(|| "gemma-3.2-1B".to_string()),
         rank: config.rank.unwrap_or(16),
         alpha: config.alpha.unwrap_or(32.0),
     };

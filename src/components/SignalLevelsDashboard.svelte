@@ -79,7 +79,7 @@
   // Pipeline tiers — redesigned with intermediate representations
   // Each scalar is an f64 (8 bytes). GPU-side values are fp32 (4 bytes) or fp16 (2 bytes).
   const PIPELINE = [
-    { tier: '—', label: 'Forward Pass Compute',    value: '~140B',   unit: 'FLOPs',               color: '#f87171', magnitude: 140_000_000_000, bytes: null, desc: 'Llama 3.3 70B multiply-accumulate operations' },
+    { tier: '—', label: 'Forward Pass Compute',    value: '~140B',   unit: 'FLOPs',               color: '#f87171', magnitude: 140_000_000_000, bytes: null, desc: 'Gemma 4 31B multiply-accumulate operations' },
     { tier: '—', label: 'Observable Activations',   value: '14.7M',  unit: 'fp32 values',         color: '#fb923c', magnitude: 14_728_448, bytes: 14_728_448 * 4, desc: 'Intermediate activation values produced (fp32)' },
     { tier: '—', label: 'GPU Read (Research)',       value: '28.8M',  unit: 'fp32 values',         color: '#fbbf24', magnitude: 28_764_416, bytes: 28_764_416 * 4, desc: 'Values read + computed by extraction (incl. unembedding)' },
     { tier: 'A', label: 'Per-Layer Matrix',          value: '2,000',  unit: 'scalars (25 × 80)',   color: '#4ade80', magnitude: 2_000, bytes: 2_000 * 8, desc: '25 signal fields per layer — stop dropping 4 fields at merge' },
@@ -435,7 +435,7 @@
       <button class="footer-link" on:click={() => currentView.set('signal-cascade')}>Signal Cascade &rarr;</button>
       <button class="footer-link" on:click={() => currentView.set('signal-atlas')}>Signal Atlas &rarr;</button>
       <button class="footer-link" on:click={() => currentView.set('torch-tuner')}>Torch Tuner &rarr;</button>
-      <span class="footer-note">Llama 3.3 70B &mdash; 80 layers, 8192 hidden, GQA 64Q/8KV, 28672 FFN &mdash; ~140B FLOPs/token</span>
+      <span class="footer-note">Gemma 4 31B &mdash; 60 layers, 4608 hidden, GeGLU MLP &mdash; ~140B FLOPs/token</span>
     </footer>
   </div>
 </div>

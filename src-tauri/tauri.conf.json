@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Socratic Tuner",
+  "productName": "Gemma Studio",
   "version": "0.1.0",
-  "identifier": "com.eigen.socratic-tuner",
+  "identifier": "com.eigen.gemma-studio",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:41973",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Socratic Tuner - Neuroscience Lab for LLMs",
+        "title": "Gemma Studio - Layer Tuning for Gemma 4 27B",
         "width": 1400,
         "height": 900,
         "minWidth": 1000,
@@ -28,8 +28,16 @@
     }
   },
   "bundle": {
-    "active": false,
-    "targets": []
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
   },
   "plugins": {
     "shell": {

@@ -5,7 +5,7 @@
   "sections": [
     {
       "heading": "The Architecture",
-      "content": "IMPORTANT: All 80 layers have IDENTICAL code and structure.\n\nThere's nothing in Llama 3's architecture that says:\n- \"Layer 10 is for inhibition\"\n- \"Layer 50 is for amplification\"\n\nThe architecture is uniform - every layer is the same transformer block.\n\nSo why do we talk about \"zones\"?\n\nBecause TRAINING causes different layers to learn different functions.\nThe zones are EMERGENT BEHAVIOR, not architectural design."
+      "content": "IMPORTANT: All 80 layers have IDENTICAL code and structure.\n\nThere's nothing in Gemma 4's architecture that says:\n- \"Layer 10 is for inhibition\"\n- \"Layer 50 is for amplification\"\n\nThe architecture is uniform - every layer is the same transformer block.\n\nSo why do we talk about \"zones\"?\n\nBecause TRAINING causes different layers to learn different functions.\nThe zones are EMERGENT BEHAVIOR, not architectural design."
     },
     {
       "heading": "Observed During Finetuning",

@@ -23,7 +23,7 @@
     {
       id: 'run_001',
       name: 'Discourse 2 - Full Session',
-      model: '3B',
+      model: '31B',
       status: 'completed',
       startedAt: '2024-01-15T10:30:00Z',
       completedAt: '2024-01-15T11:45:00Z',
@@ -36,7 +36,7 @@
     {
       id: 'run_002',
       name: 'Experiment F2 - Trial 1',
-      model: '70B',
+      model: '31B',
       status: 'completed',
       startedAt: '2024-01-14T14:00:00Z',
       completedAt: '2024-01-14T16:30:00Z',
@@ -49,7 +49,7 @@
     {
       id: 'run_003',
       name: 'Learning Test - Metacognition',
-      model: '1B',
+      model: '31B',
       status: 'running',
       startedAt: '2024-01-15T12:00:00Z',
       completedAt: null,
@@ -70,7 +70,7 @@
     const newRun = {
       id: `run_${Date.now()}`,
       name: `Discourse ${$activeDiscourse?.id || 'Unknown'}`,
-      model: '3B',
+      model: '31B',
       status: 'completed',
       startedAt: new Date().toISOString(),
       completedAt: new Date().toISOString(),
@@ -134,9 +134,9 @@
 
   function getModelColor(model) {
     switch (model) {
-      case '1B': return '#4a9';
-      case '3B': return '#a5f';
-      case '70B': return '#f80';
+      case '31B': return '#4a9';
+      case '31B-alt': return '#a5f';
+      case '31B-full': return '#f80';
       default: return '#888';
     }
   }

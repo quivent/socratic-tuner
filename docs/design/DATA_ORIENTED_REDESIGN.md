@@ -1,4 +1,4 @@
-# Data-Oriented Memory Redesign for Socratic Tuner
+# Data-Oriented Memory Redesign for Gemma Studio
 
 **Author**: Martin Thompson (Mechanical Sympathy Analysis)
 **Date**: January 2026
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-The current Socratic Tuner architecture exhibits classic object-oriented pathologies
+The current Gemma Studio architecture exhibits classic object-oriented pathologies
 that are hostile to modern CPU cache hierarchies. I see nested Vec allocations
 creating pointer-chasing nightmares, per-token signal structs fragmenting memory
 across the heap, and `Arc<Mutex<>>` wrappers creating false sharing and lock

@@ -9,6 +9,7 @@
   export let connected = false;
   export let asking = false;
   export let kFactor = 1.5;
+  export let sigConfig = null; // SignalConfig from backend — controls which signals show
 
   const dispatch = createEventDispatcher();
   let question = '';
@@ -36,18 +37,24 @@
   ];
   let stageStatus = {}; // key → 'pending' | 'active' | 'done'
 
-  // Signal extraction manifest — all 9 types we extract from the forward pass
+  // Signal extraction manifest — all 9 types we extract from the forward pass.
+  // `configKey` maps to the SignalConfig boolean that enables each signal.
   const SIGNAL_MANIFEST = [
-    { key: 'layer_stats',       label: 'KV cache stats',            short: 'KV',   color: '#4ade80', field: 'layer_stats' },
-    { key: 'attn_stats',        label: 'Attention entropy + Q-K',   short: 'Attn',  color: '#fb923c', field: 'attn_entropy' },
-    { key: 'residual_stats',    label: 'Residual stream drift',     short: 'Res',   color: '#a78bfa', field: 'residual_drift' },
-    { key: 'gate_stats',        label: 'MLP gate sparsity',         short: 'Gate',  color: '#2dd4bf', field: 'gate_sparsity' },
-    { key: 'rmsnorm_stats',     label: 'RMSNorm scales',            short: 'RMS',   color: '#94a3b8', field: null },
-    { key: 'q_proj_stats',      label: 'Q projection + Q-K cosine', short: 'QProj', color: '#f472b6', field: null },
-    { key: 'logit_lens_stats',  label: 'Logit lens (decision depth)',short: 'LogL',  color: '#fbbf24', field: 'decision_depth' },
-    { key: 'entropy_lens_stats',label: 'Entropy lens (surprise)',    short: 'EntL',  color: '#e879f9', field: 'entropy_profile_slope' },
-    { key: 'spectral_stats',    label: 'Spectral FFT analysis',     short: 'Spec',  color: '#38bdf8', field: 'spectral_complexity' },
+    { key: 'layer_stats',       label: 'KV cache stats',            short: 'KV',   color: '#4ade80', field: 'layer_stats',            configKey: 'kv_cache' },
+    { key: 'attn_stats',        label: 'Attention entropy + Q-K',   short: 'Attn',  color: '#fb923c', field: 'attn_entropy',           configKey: 'attention' },
+    { key: 'residual_stats',    label: 'Residual stream drift',     short: 'Res',   color: '#a78bfa', field: 'residual_drift',          configKey: 'residual' },
+    { key: 'gate_stats',        label: 'MLP gate sparsity',         short: 'Gate',  color: '#2dd4bf', field: 'gate_sparsity',           configKey: 'gate' },
+    { key: 'rmsnorm_stats',     label: 'RMSNorm scales',            short: 'RMS',   color: '#94a3b8', field: null,                      configKey: 'rmsnorm' },
+    { key: 'q_proj_stats',      label: 'Q projection + Q-K cosine', short: 'QProj', color: '#f472b6', field: null,                      configKey: 'q_proj' },
+    { key: 'logit_lens_stats',  label: 'Logit lens (decision depth)',short: 'LogL',  color: '#fbbf24', field: 'decision_depth',          configKey: 'logit_lens' },
+    { key: 'entropy_lens_stats',label: 'Entropy lens (surprise)',    short: 'EntL',  color: '#e879f9', field: 'entropy_profile_slope',   configKey: 'entropy_lens' },
+    { key: 'spectral_stats',    label: 'Spectral FFT analysis',     short: 'Spec',  color: '#38bdf8', field: 'spectral_complexity',     configKey: 'spectral' },
   ];
+
+  // Filter manifest to only show signals enabled in the current config
+  $: activeManifest = sigConfig
+    ? SIGNAL_MANIFEST.filter(m => sigConfig[m.configKey])
+    : SIGNAL_MANIFEST;
 
   // Track which signals populated after response
   let signalResults = null; // null during inference, object after
@@ -55,12 +62,23 @@
   // Track real-time phase events from the server (SSE via Tauri events)
   let phaseHits = new Set(); // phases reported by server so far
 
+  // Streaming token state — response text builds live during generation
+  let streamText = '';
+  let streamTokens = 0;
+  let streamTps = 0;
+
+  // Real-time log lines from the Rust backend
+  let logLines = [];
+
+  // Network request lifecycle — structured events from tt-net
+  let netStatus = null; // { phase, url, method, elapsed, status, error, content_type, first_byte }
+
   function checkSignalResults(turn) {
     if (!turn) return null;
     const results = {};
     const ls = turn.layer_stats || [];
     const sig = turn.signals || {};
-    for (const m of SIGNAL_MANIFEST) {
+    for (const m of activeManifest) {
       if (m.key === 'layer_stats') {
         results[m.key] = { populated: ls.length > 0, count: ls.length };
       } else if (m.key === 'attn_stats') {
@@ -97,6 +115,11 @@
     for (const s of STAGES) stageStatus[s.key] = 'pending';
     signalResults = null;
     phaseHits = new Set();
+    streamText = '';
+    streamTokens = 0;
+    streamTps = 0;
+    logLines = [];
+    netStatus = null;
   }
 
   function setStage(key, status) {
@@ -128,8 +151,9 @@
     if (v == null) return '—';
     if (v === 0) return '0';
     const abs = Math.abs(v);
-    if (abs >= 0.001) return v.toFixed(4);
-    if (abs >= 0.0001) return v.toFixed(5);
+    if (abs >= 0.01) return v.toFixed(5);
+    if (abs >= 0.001) return v.toFixed(5);
+    if (abs >= 0.0001) return v.toFixed(6);
     return v.toExponential(2);
   }
 
@@ -172,8 +196,11 @@
     resetStages();
     startTimer();
 
-    // Listen for real-time phase events from the Rust backend (SSE → Tauri events)
+    // Listen for real-time events from the Rust backend
     let unlisten = null;
+    let unlistenLog = null;
+    let unlistenToken = null;
+    let unlistenNet = null;
     try {
       unlisten = await listen('tt-phase', (event) => {
         const phase = event.payload;
@@ -184,6 +211,18 @@
         if (phase === 'generate') {
           torchTunerPhase.set('server');
         }
+      });
+      unlistenLog = await listen('tt-log', (event) => {
+        logLines = [...logLines, event.payload];
+      });
+      unlistenToken = await listen('tt-token', (event) => {
+        const { text, tokens, tps } = event.payload;
+        streamText += text;
+        streamTokens = tokens;
+        streamTps = tps;
+      });
+      unlistenNet = await listen('tt-net', (event) => {
+        netStatus = event.payload;
       });
     } catch (_) {
       // listen not available outside Tauri — continue without
@@ -203,6 +242,9 @@
       stopTimer();
       torchTunerPhase.set(null);
       if (unlisten) unlisten();
+      if (unlistenLog) unlistenLog();
+      if (unlistenToken) unlistenToken();
+      if (unlistenNet) unlistenNet();
       asking = false;
       pendingQuestion = '';
       dispatch('error', e.toString());
@@ -210,6 +252,9 @@
     }
     setStage('server', 'done');
     if (unlisten) unlisten();
+    if (unlistenLog) unlistenLog();
+    if (unlistenToken) unlistenToken();
+    if (unlistenNet) unlistenNet();
 
     // Stage 3: Response arrived — aggregates already computed by Rust backend
     setStage('parse', 'active');
@@ -264,7 +309,7 @@
           <span class="text">{turn.prompt}</span>
         </div>
         <div class="assistant-msg" style="border-left-color: {DA_COLOR}">
-          <span class="role llama" style="color: {DA_COLOR}">Llama</span>
+          <span class="role gemma" style="color: {DA_COLOR}">Gemma</span>
           {#if verbosity === 'compact'}
             <span class="text truncated">{turn.response.split('\n')[0].slice(0, 120)}{turn.response.length > 120 ? '...' : ''}</span>
           {:else}
@@ -389,11 +434,71 @@
           <span class="role you">You</span>
           <span class="text">{pendingQuestion}</span>
         </div>
+
+        <!-- Streaming response — show text as it generates -->
+        {#if streamText}
+          <div class="assistant-msg streaming" style="border-left-color: {DA_COLOR}">
+            <span class="role gemma" style="color: {DA_COLOR}">Gemma</span>
+            <span class="text">{streamText}<span class="stream-cursor"></span></span>
+          </div>
+        {/if}
+
         <div class="stage-pipeline">
           <div class="stage-header">
             <span class="elapsed">{elapsedSec}s</span>
+            {#if streamTokens > 0}
+              <span class="stream-stats">
+                {streamTokens} tok
+                {#if streamTps > 0}
+                  <span class="stream-tps">{streamTps.toFixed(1)} t/s</span>
+                {/if}
+              </span>
+            {/if}
             <button class="cancel-btn" on:click={handleCancel}>Cancel</button>
           </div>
+
+          <!-- Network activity monitor — prominent HTTP lifecycle -->
+          {#if netStatus}
+            <div class="net-monitor" class:net-error={netStatus.phase === 'error'}>
+              <div class="net-header">
+                <span class="net-badge"
+                  class:net-connecting={netStatus.phase === 'connecting'}
+                  class:net-receiving={netStatus.phase === 'receiving'}
+                  class:net-done={netStatus.phase === 'done'}
+                  class:net-err={netStatus.phase === 'error'}
+                >{netStatus.phase === 'connecting' ? 'CONNECTING'
+                  : netStatus.phase === 'receiving' ? 'RECEIVING'
+                  : netStatus.phase === 'done' ? 'DONE'
+                  : netStatus.phase === 'error' ? 'ERROR'
+                  : netStatus.phase?.toUpperCase()}</span>
+                <span class="net-method">{netStatus.method}</span>
+                <span class="net-url">{netStatus.url}</span>
+              </div>
+              <div class="net-details">
+                {#if netStatus.status}
+                  <span class="net-status" class:net-status-ok={netStatus.status >= 200 && netStatus.status < 300}
+                    class:net-status-err={netStatus.status >= 400}>{netStatus.status}</span>
+                {/if}
+                {#if netStatus.content_type && netStatus.content_type !== 'unknown'}
+                  <span class="net-ct">{netStatus.content_type.split(';')[0]}</span>
+                {/if}
+                {#if netStatus.first_byte}
+                  <span class="net-timing">TTFB {netStatus.first_byte.toFixed(1)}s</span>
+                {/if}
+                <span class="net-elapsed">{netStatus.elapsed?.toFixed(1) ?? '0.0'}s</span>
+                {#if netStatus.error}
+                  <span class="net-error-msg">{netStatus.error}</span>
+                {/if}
+              </div>
+              <!-- Indeterminate progress bar for connecting/receiving phases -->
+              {#if netStatus.phase === 'connecting' || netStatus.phase === 'receiving'}
+                <div class="net-progress">
+                  <div class="net-progress-bar"></div>
+                </div>
+              {/if}
+            </div>
+          {/if}
+
           <!-- Phase 1: Send -->
           <div class="stage-row" class:stage-active={stageStatus['send'] === 'active'} class:stage-done={stageStatus['send'] === 'done'}>
             <span class="stage-icon">
@@ -403,17 +508,25 @@
             {#if stageStatus['send'] === 'active'}<span class="stage-spinner"></span>{/if}
           </div>
 
-          <!-- Phase 2: Server extraction — expanded signal manifest -->
+          <!-- Phase 2: Server — generation + signal extraction -->
           <div class="stage-row" class:stage-active={stageStatus['server'] === 'active'} class:stage-done={stageStatus['server'] === 'done'}>
             <span class="stage-icon">
               {#if stageStatus['server'] === 'done'}&#10003;{:else if stageStatus['server'] === 'active'}&#9679;{:else}&#9675;{/if}
             </span>
-            <span class="stage-label">Prefill + decode + extract signals</span>
+            <span class="stage-label">
+              {#if phaseHits.has('generate') && !phaseHits.has('layer_stats') && stageStatus['server'] === 'active'}
+                Generating
+              {:else if (phaseHits.has('layer_stats') || phaseHits.has('attn_stats')) && stageStatus['server'] === 'active'}
+                Extracting signals
+              {:else}
+                Prefill + decode + extract signals
+              {/if}
+            </span>
             {#if stageStatus['server'] === 'active'}<span class="stage-spinner"></span>{/if}
           </div>
           {#if stageStatus['server'] === 'active' || stageStatus['server'] === 'done'}
             <div class="signal-manifest">
-              {#each SIGNAL_MANIFEST as sig}
+              {#each activeManifest as sig}
                 {@const hit = phaseHits.has(sig.key)}
                 {@const result = signalResults?.[sig.key]}
                 {@const done = result?.populated}
@@ -448,6 +561,15 @@
             <span class="stage-label">Compute DA + zone aggregates</span>
             {#if stageStatus['parse'] === 'active'}<span class="stage-spinner"></span>{/if}
           </div>
+
+          <!-- Live log output from Rust backend — always visible during inference -->
+          {#if logLines.length > 0}
+            <div class="log-output" class:log-active={stageStatus['server'] === 'active'}>
+              {#each logLines as line, i}
+                <div class="log-line" class:log-latest={i === logLines.length - 1}>{line}</div>
+              {/each}
+            </div>
+          {/if}
         </div>
       </div>
     {/if}
@@ -747,6 +869,39 @@
     to { transform: rotate(360deg); }
   }
 
+  /* Streaming response — live text during generation */
+  .assistant-msg.streaming {
+    opacity: 0.85;
+  }
+
+  .stream-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: #f59e0b;
+    margin-left: 1px;
+    vertical-align: text-bottom;
+    animation: blink-cursor 0.8s step-end infinite;
+  }
+
+  @keyframes blink-cursor {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .stream-stats {
+    font-size: 10px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-variant-numeric: tabular-nums;
+    color: #94a3b8;
+  }
+
+  .stream-tps {
+    color: #4ade80;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+
   .elapsed {
     font-size: 11px;
     font-weight: 700;
@@ -848,6 +1003,180 @@
   @keyframes pulse-wait {
     0%, 100% { opacity: 0.3; }
     50% { opacity: 0.8; }
+  }
+
+  /* Live log output — prominently visible during inference */
+  .log-output {
+    margin: 4px 0 0 20px;
+    padding: 6px 8px;
+    background: rgba(10, 10, 18, 0.8);
+    border-radius: 4px;
+    border-left: 2px solid rgba(100, 116, 139, 0.3);
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .log-output.log-active {
+    border-left-color: rgba(245, 158, 11, 0.5);
+  }
+
+  .log-line {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10px;
+    color: #64748b;
+    padding: 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .log-line.log-latest {
+    color: #e2e8f0;
+    font-weight: 600;
+  }
+
+  /* Network activity monitor — prominent HTTP lifecycle */
+  .net-monitor {
+    margin: 2px 0 6px;
+    padding: 6px 8px;
+    background: rgba(15, 23, 42, 0.8);
+    border-radius: 4px;
+    border: 1px solid rgba(96, 165, 250, 0.2);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10px;
+  }
+
+  .net-monitor.net-error {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: rgba(30, 10, 10, 0.8);
+  }
+
+  .net-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .net-badge {
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .net-badge.net-connecting {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fbbf24;
+    animation: pulse-net 1.2s ease-in-out infinite;
+  }
+
+  .net-badge.net-receiving {
+    background: rgba(96, 165, 250, 0.2);
+    color: #60a5fa;
+    animation: pulse-net 0.8s ease-in-out infinite;
+  }
+
+  .net-badge.net-done {
+    background: rgba(74, 222, 128, 0.2);
+    color: #4ade80;
+  }
+
+  .net-badge.net-err {
+    background: rgba(248, 113, 113, 0.2);
+    color: #f87171;
+  }
+
+  @keyframes pulse-net {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+  }
+
+  .net-method {
+    font-weight: 700;
+    color: #c084fc;
+    font-size: 9px;
+  }
+
+  .net-url {
+    color: #94a3b8;
+    font-size: 9px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .net-details {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .net-status {
+    font-weight: 700;
+    font-size: 10px;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+
+  .net-status.net-status-ok {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.1);
+  }
+
+  .net-status.net-status-err {
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.1);
+  }
+
+  .net-ct {
+    color: #64748b;
+    font-size: 9px;
+  }
+
+  .net-timing {
+    color: #fbbf24;
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  .net-elapsed {
+    color: #94a3b8;
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+  }
+
+  .net-error-msg {
+    color: #f87171;
+    font-size: 9px;
+    margin-top: 2px;
+    word-break: break-all;
+  }
+
+  .net-progress {
+    height: 2px;
+    margin-top: 4px;
+    background: rgba(96, 165, 250, 0.1);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .net-progress-bar {
+    height: 100%;
+    width: 30%;
+    background: linear-gradient(90deg, transparent, #60a5fa, transparent);
+    border-radius: 1px;
+    animation: slide-net 1.5s ease-in-out infinite;
+  }
+
+  @keyframes slide-net {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(400%); }
   }
 
   .not-connected {

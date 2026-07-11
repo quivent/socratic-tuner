@@ -34,12 +34,12 @@ import anthropic
 # =============================================================================
 
 LEXAR_PATH = Path("$MODELS_DIR")
-OUTPUT_DIR = LEXAR_PATH / "socratic_tuner" / "comprehensive"
+OUTPUT_DIR = LEXAR_PATH / "gemma_studio" / "comprehensive"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Previous cache to build on
-PREV_CACHE_PATH = LEXAR_PATH / "socratic_tuner" / "kv_caches" / "kv_18turn_20260124_231737.npz"
-PREV_CHECKPOINT_PATH = LEXAR_PATH / "socratic_tuner" / "checkpoints" / "checkpoint_20260124_221125.pkl"
+PREV_CACHE_PATH = LEXAR_PATH / "gemma_studio" / "kv_caches" / "kv_18turn_20260124_231737.npz"
+PREV_CHECKPOINT_PATH = LEXAR_PATH / "gemma_studio" / "checkpoints" / "checkpoint_20260124_221125.pkl"
 
 # Dynamic scale parameters
 BASE_SCALE = 3.5

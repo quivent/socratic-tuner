@@ -7,7 +7,7 @@ Get the Socratic Learning System integration tests running in 5 minutes.
 Run the verification script:
 
 ```bash
-cd ~/socratic-tuner
+cd ~/gemma-studio
 python3 tests/verify_setup.py
 ```
 
@@ -58,7 +58,7 @@ You should see JSON with model information.
 ### Option A: Run Everything (5-10 minutes)
 
 ```bash
-cd ~/socratic-tuner
+cd ~/gemma-studio
 python tests/run_integration_tests.py
 ```
 
@@ -99,7 +99,7 @@ Checking prerequisites...
 ✓ Python version: 3.11.5
 ✓ pytest installed: 7.4.3
 ✓ requests installed: 2.32.5
-✓ Test directory found: ~/socratic-tuner/tests/integration
+✓ Test directory found: ~/gemma-studio/tests/integration
 ✓ Test files: 6
 ✓ MLX server running at http://localhost:8080
 ✓ Model loaded: mlx-community/Llama-3.2-3B-Instruct-4bit
@@ -254,7 +254,7 @@ cd ~/mlx-fork/mlx-lm
 python3 socratic_server.py --model mlx-community/Llama-3.2-3B-Instruct-4bit
 
 # 3. Run tests
-cd ~/socratic-tuner
+cd ~/gemma-studio
 python tests/run_integration_tests.py --skip-slow
 ```
 

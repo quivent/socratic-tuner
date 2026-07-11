@@ -1,26 +1,15 @@
 <script>
   import { discourseTurns, streamingTokens, isGenerating } from '../../lib/stores.js';
-  import { NEUROTRANSMITTERS, getSignalValue } from '../../lib/neurotransmitters.js';
-  import SignalBar from '../inference/SignalBar.svelte';
-  import ZoneSummary from '../inference/ZoneSummary.svelte';
+  import LayerStrip from './LayerStrip.svelte';
 
   export let messagesContainer;
-  export let selectedTurn;
-  export let onSelectTurn;
   export let onToggleBreakthrough;
   export let getTurnMindDisplay;
 </script>
 
 <div class="messages" bind:this={messagesContainer}>
   {#each $discourseTurns as turn (turn.id)}
-    <div
-      class="turn"
-      class:selected={selectedTurn?.id === turn.id}
-      role="button"
-      tabindex="0"
-      on:click={() => onSelectTurn(turn)}
-      on:keydown={(e) => e.key === 'Enter' && onSelectTurn(turn)}
-    >
+    <div class="turn">
       <div class="turn-header">
         <div class="turn-header-left">
           <span class="turn-number">Turn {turn.turn_idx + 1}</span>
@@ -66,30 +55,15 @@
           </div>
         </div>
       {:else if turn.model_response}
-        <div class="message model">
-          <div class="avatar">A</div>
-          <div class="content">{turn.model_response}</div>
-        </div>
-
-        {#if turn.signals}
-          {#if turn.signals.zone_stats}
-            <div class="turn-zones">
-              <ZoneSummary stats={turn.signals.zone_stats} />
-            </div>
-          {:else}
-            <div class="turn-signals">
-              {#each Object.entries(NEUROTRANSMITTERS) as [key, nt]}
-                <div class="signal-item">
-                  <SignalBar
-                    value={getSignalValue(turn.signals, key)}
-                    color={nt.color}
-                    label={nt.shortName}
-                  />
-                </div>
-              {/each}
-            </div>
+        <div class="response-row">
+          <div class="message model">
+            <div class="avatar">A</div>
+            <div class="content">{turn.model_response}</div>
+          </div>
+          {#if turn.layer_distribution?.percentages}
+            <LayerStrip percentages={turn.layer_distribution.percentages} />
           {/if}
-        {/if}
+        </div>
       {/if}
     </div>
   {/each}
@@ -116,15 +90,6 @@
     padding: 12px;
     background: rgba(255, 255, 255, 0.02);
     border-radius: 8px;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-
-  .turn:hover { background: rgba(255, 255, 255, 0.04); }
-
-  .turn.selected {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid #333;
   }
 
   .turn-header {
@@ -184,6 +149,17 @@
   .breakthrough-btn:hover { color: #f90; }
   .breakthrough-btn.marked { color: #f90; }
 
+  .response-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .response-row .message {
+    flex: 1;
+    min-width: 0;
+  }
+
   .message {
     display: flex;
     gap: 12px;
@@ -238,25 +214,6 @@
     50%, 100% { opacity: 0; }
   }
 
-  .turn-signals {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .signal-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .turn-zones {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
 
   .empty-state {
     display: flex;

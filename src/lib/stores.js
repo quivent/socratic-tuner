@@ -24,12 +24,17 @@ export const currentSignals = writable({
   gaba: 0,
   ne: 0,
   ach: 0,
-  serotonin: 0,
   glutamate: 0
 });
 
-// Signal history for visualization
+// Signal history for visualization (capped at 500 entries)
 export const signalHistory = writable([]);
+export function pushSignalHistory(entry) {
+  signalHistory.update(h => {
+    const updated = [...h, entry];
+    return updated.length > 500 ? updated.slice(-500) : updated;
+  });
+}
 
 // Layer distribution
 export const layerDistribution = writable({
@@ -44,7 +49,13 @@ export const generationProgress = writable(0);
 
 // Streaming state
 export const streamingTokens = writable(''); // Accumulating tokens
-export const currentGenerationSignals = writable([]); // Real-time per-token signals
+export const currentGenerationSignals = writable([]); // Real-time per-token signals (capped at 2000)
+export function pushGenerationSignal(signal) {
+  currentGenerationSignals.update(s => {
+    const updated = [...s, signal];
+    return updated.length > 2000 ? updated.slice(-2000) : updated;
+  });
+}
 export const streamingActive = writable(false);
 
 // Python backend status
@@ -94,7 +105,7 @@ export const trainingInProgress = writable(false);
 // Active adapter state (tracks what's loaded on the MLX server)
 export const activeAdapter = writable(null); // { path, name, metadata } or null
 
-// Torch Tuner shared state (consumed by SignalAtlas and other views)
+// Torch Tuner shared state (consumed by SignalAtlas and other views, capped at 1000)
 export const torchTunerTurns = writable([]);
 export const torchTunerConnected = writable(false);
 // Inference pipeline phase: null (idle) | 'send' | 'server' | 'parse'
@@ -109,17 +120,16 @@ export const totalDelta = derived(discourseTurns, $turns =>
 
 export const avgSignals = derived(discourseTurns, $turns => {
   if ($turns.length === 0) {
-    return { dopamine: 0, gaba: 0, ne: 0, ach: 0, serotonin: 0, glutamate: 0 };
+    return { dopamine: 0, gaba: 0, ne: 0, ach: 0, glutamate: 0 };
   }
 
   const sum = $turns.reduce((acc, t) => ({
-    dopamine: acc.dopamine + t.signals.dopamine_peak,
-    gaba: acc.gaba + t.signals.gaba_mean,
-    ne: acc.ne + t.signals.ne_mean,
-    ach: acc.ach + t.signals.ach_peak,
-    serotonin: acc.serotonin + t.signals.serotonin_score,
-    glutamate: acc.glutamate + t.signals.glutamate_mean
-  }), { dopamine: 0, gaba: 0, ne: 0, ach: 0, serotonin: 0, glutamate: 0 });
+    dopamine: acc.dopamine + (t.signals?.dopamine_peak ?? 0),
+    gaba: acc.gaba + (t.signals?.gaba_mean ?? 0),
+    ne: acc.ne + (t.signals?.ne_mean ?? 0),
+    ach: acc.ach + (t.signals?.ach_peak ?? 0),
+    glutamate: acc.glutamate + (t.signals?.glutamate_mean ?? 0)
+  }), { dopamine: 0, gaba: 0, ne: 0, ach: 0, glutamate: 0 });
 
   const n = $turns.length;
   return {
@@ -127,7 +137,6 @@ export const avgSignals = derived(discourseTurns, $turns => {
     gaba: sum.gaba / n,
     ne: sum.ne / n,
     ach: sum.ach / n,
-    serotonin: sum.serotonin / n,
     glutamate: sum.glutamate / n
   };
 });

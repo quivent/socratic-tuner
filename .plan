@@ -1,0 +1,181 @@
+# Replace DA Formula with Raw Zone Signals + Statistical Thresholding
+
+## What's Wrong
+
+The current DA formula `0.5*sigmoid(Q) + 0.25*N + 0.25*sigmoid(C)` with sigmoid(k=20, m=0.05):
+- Saturates for typical raw values (0.001-0.1), producing DA≈0.95 for trivial prompts
+- Blends 3 signals into 1 number, hiding which zone actually fired
+- Hardcodes weights before studying the data
+- Has no concept of session context, baseline, or relative change
+
+## The Replacement
+
+**Raw DA zone mean IS the learning signal.** Training decision uses statistical significance against session baseline.
+
+```
+turn.da       = raw DA zone mean (layers 70-80)
+turn.da_z     = (da - session_mean) / session_stddev
+train?        = da_z > k_factor AND turn_count >= min_turns
+```
+
+Other 4 zones are diagnostic context, not formula ingredients.
+
+## Files Changed
+
+### 1. `src-tauri/src/torch_tuner.rs` — Core types
+
+**Remove:**
+- `DaFormulaConfig` struct (weights, sources, normalization, sigmoid params)
+- `NormalizationMode` enum
+- `SignalSource` enum
+- `normalize_value()` — sigmoid function
+- `resolve_source()` — source resolution
+- `compute_da_configured()` — the formula itself
+- `compute_da()` — hardcoded 0.5/0.25/0.25
+
+**Add:**
+```rust
+pub struct DaConfig {
+    pub k_factor: f64,    // stddevs above mean for training (default: 1.5)
+    pub min_turns: usize, // minimum turns before training eligible (default: 3)
+}
+
+pub struct SessionStats {
+    pub count: usize,
+    pub mean: f64,
+    pub m2: f64,  // Welford's online variance
+}
+
+impl SessionStats {
+    pub fn new() -> Self { ... }
+    pub fn update(&mut self, value: f64) { ... }  // Welford's algorithm
+    pub fn stddev(&self) -> f64 { ... }
+    pub fn z_score(&self, value: f64) -> f64 { ... }
+}
+```
+
+**Modify `build_turn_data_with_formula()`** → rename to `build_turn_data()`:
+- `turn.da` = raw DA zone mean computed from layer_stats (layers 70-80 average)
+- `turn.signals.quality` = raw DA zone mean (same as da, for backward compat)
+- `turn.signals.novelty` = CV(entropy) — unchanged, already good
+- `turn.signals.coherence` = raw ACh zone mean (layers 20-50 average)
+- Remove all sigmoid/normalization calls
+
+**Modify `TorchTunerSession`:**
+- Replace `da_formula: DaFormulaConfig` with `da_config: DaConfig`
+- Add `da_stats: SessionStats` — running mean/stddev of DA zone values
+
+**Add to `TtTurnData`:**
+- `da_z: f64` — z-score for this turn (how many stddevs above session mean)
+
+**Add to `TtTurnSignals`:**
+- Keep `zone_summary` — all 5 raw zone values
+- `quality` = raw DA zone mean (no sigmoid)
+- `coherence` = raw ACh zone mean (no sigmoid)
+- `novelty` = CV(entropy) (unchanged)
+
+### 2. `src-tauri/src/commands/torch_tuner.rs` — Tauri commands
+
+**Modify `tt_ask`:**
+- After building turn data, update `session.da_stats` with the raw DA value
+- Compute `da_z = session.da_stats.z_score(turn.da)`
+- Store `da_z` on the turn
+- Training candidate = `da_z > config.k_factor && turn_idx >= config.min_turns`
+
+**Replace commands:**
+- `tt_get_da_formula` → `tt_get_da_config` (returns DaConfig: k_factor, min_turns)
+- `tt_set_da_formula` → `tt_set_da_config` (sets k_factor, min_turns)
+- `tt_preview_da` → simplify: recompute z-scores with new k_factor
+- `tt_recompute_da` → recompute raw DA from layer_stats + rebuild session stats
+
+**Modify `tt_get_status`:**
+- Add `da_mean`, `da_stddev` to status response (session baseline)
+
+**Modify `tt_train`:**
+- Filter by z-score instead of threshold
+
+### 3. `src/components/torch-tuner/ChatPanel.svelte` — Turn display
+
+**Signal strip changes:**
+- Zone values already fixed (computed from layer_stats) — no change needed
+- DA aggregate display: show raw value with `fmtSig()` instead of `.toFixed(3)`
+- Add z-score indicator: `z=1.8` or significance badge when above k_factor
+- TRAIN badge: based on z-score, not absolute threshold
+
+### 4. `src/components/TorchTuner.svelte` — Parent
+
+- `avgDa` display: now raw scale (0.001-0.1), use `fmtSig()`
+- `highCount`: count turns where da_z > k_factor
+- Status bar: show session mean ± stddev alongside current DA
+
+### 5. `src/components/torch-tuner/ActionBar.svelte` — Training controls
+
+- Threshold slider → k-factor slider (0.5 to 3.0, default 1.5)
+- Add min_turns control
+- Label change: "Threshold: 0.10" → "Sensitivity: 1.5σ"
+
+### 6. `src/components/workbench/research/FormulaEditor.svelte` — Research controls
+
+**Replace entirely:**
+- Remove: weight sliders, source selectors, sigmoid visualization
+- Add: k-factor control, min_turns control, session stats display
+- Add: running chart of DA zone values with mean ± k*stddev bands
+- Much simpler component
+
+### 7. `src/components/workbench/research/DaPreview.svelte` — Statistical preview
+
+- Adapt to compare raw DA distributions instead of synthetic DA
+- Wilcoxon test still relevant (comparing distributions)
+- Show z-score distribution instead of 0-1 normalized DA
+
+### 8. `src/lib/torchTunerApi.js` — API wrappers
+
+- `ttGetDaFormula` → `ttGetDaConfig`
+- `ttSetDaFormula` → `ttSetDaConfig`
+- `ttPreviewDa` stays (but simpler payload)
+- `ttRecomputeDa` stays
+
+### 9. `packages/eigen-core/src/da.rs` — Shared crate (MINIMAL CHANGES)
+
+- Keep `DaSignal` struct — it's used by Camel via eigen-pipeline
+- Change `aggregate()` to just return `quality` (the raw DA zone) instead of weighted sum
+- This is backward compatible: Camel's training_loop still gets a number
+
+### 10. `packages/eigen-pipeline/src/da.rs` — Pipeline crate (MINIMAL CHANGES)
+
+- `extract_da_from_signals()`: quality = dopamine_peak (raw), no *0.5 on ACh
+- Keep the interface, just remove the distortions
+
+## What Does NOT Change
+
+- Zone model (5 zones, 80 layers, colors) — untouched
+- Layer report (bars, sorting, zone summary) — untouched
+- Signal sparkline in ChatPanel — untouched
+- PipelineView visualization — untouched
+- Zone constants (frontend/backend) — untouched
+- MLX server communication — untouched
+- KV cache extraction — untouched
+- Novelty computation (CV of entropy) — untouched
+
+## Display Scale Change
+
+| Value | Old Range | New Range | Format |
+|-------|-----------|-----------|--------|
+| turn.da | 0.0-1.0 (synthetic) | 0.001-0.1 (raw zone mean) | fmtSig() |
+| turn.da_z | N/A | -2.0 to +4.0 (z-score) | .toFixed(1) + "σ" |
+| quality | 0.0-1.0 (post-sigmoid) | 0.001-0.1 (raw DA zone) | fmtSig() |
+| coherence | 0.0-1.0 (post-sigmoid) | 0.001-0.1 (raw ACh zone) | fmtSig() |
+| novelty | 0.0-1.0 (CV entropy) | 0.0-1.0 (unchanged) | .toFixed(3) |
+| threshold | 0.10 (absolute) | 1.5σ (statistical) | .toFixed(1) + "σ" |
+
+## Implementation Order
+
+1. **Rust types first**: DaConfig, SessionStats, modify TtTurnData/TtTurnSignals
+2. **Core computation**: Replace build_turn_data, remove sigmoid/formula code
+3. **Commands**: Update tt_ask, replace formula commands with config commands
+4. **Frontend types**: Update API wrappers
+5. **ChatPanel + TorchTuner**: Display raw values + z-scores
+6. **ActionBar**: k-factor slider
+7. **FormulaEditor**: Replace with statistical controls
+8. **DaPreview**: Adapt to raw distributions
+9. **Test**: cargo check, svelte-check, manual testing

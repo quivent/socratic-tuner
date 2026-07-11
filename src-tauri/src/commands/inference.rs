@@ -179,7 +179,7 @@ pub fn set_speculative_settings(
     mlx.set_speculative_settings(crate::mlx::SpeculativeSettings {
         enabled,
         draft_model: draft_model.unwrap_or_else(|| {
-            "mlx-community/Llama-3.2-1B-Instruct-4bit".to_string()
+            "mlx-community/Gemma-3.2-1B-Instruct-4bit".to_string()
         }),
     });
 

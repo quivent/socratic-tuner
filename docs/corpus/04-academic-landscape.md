@@ -1,6 +1,6 @@
-# Academic Landscape: Cross-Calibrating Socratic Tuner Against the Research Frontier
+# Academic Landscape: Cross-Calibrating Gemma Studio Against the Research Frontier
 
-This document positions the Socratic Tuner's forward pass signal instrumentation system within the broader mechanistic interpretability and adaptive fine-tuning research landscape. We trace the intellectual lineage of each subsystem -- zone-mapped signal extraction from KV caches, attention entropy analysis, residual stream monitoring, LoRA-based adaptive training, and neurotransmitter-analog modeling -- to the foundational and frontier papers that inform our design. The goal is not merely citation but cross-calibration: understanding where our system extends existing work, where it diverges, and where genuinely novel territory begins.
+This document positions the Gemma Studio's forward pass signal instrumentation system within the broader mechanistic interpretability and adaptive fine-tuning research landscape. We trace the intellectual lineage of each subsystem -- zone-mapped signal extraction from KV caches, attention entropy analysis, residual stream monitoring, LoRA-based adaptive training, and neurotransmitter-analog modeling -- to the foundational and frontier papers that inform our design. The goal is not merely citation but cross-calibration: understanding where our system extends existing work, where it diverges, and where genuinely novel territory begins.
 
 ---
 
@@ -153,7 +153,7 @@ Our system produces 32-dimensional steering vectors from mind parameter matrices
 
 ---
 
-## 11. Where Socratic Tuner Fits: The Synthesis
+## 11. Where Gemma Studio Fits: The Synthesis
 
 Surveying the landscape reveals that our system occupies a genuinely novel intersection. No existing published work combines all three of our core capabilities:
 
@@ -169,7 +169,7 @@ The closest individual papers to our overall system are:
 - **Turner et al. (2023)** for inference-time steering via computed vectors
 - **AdaLoRA** for signal-guided adaptation budget allocation
 
-But none of these combine real-time signal extraction, zone-mapped neurotransmitter analogs, and signal-driven training into a unified dialogue system. The Socratic Tuner is best characterized as **applied mechanistic interpretability for continuous learning**: using the theoretical tools developed by the MI community not to understand a model post-hoc but to drive a live training loop.
+But none of these combine real-time signal extraction, zone-mapped neurotransmitter analogs, and signal-driven training into a unified dialogue system. The Gemma Studio is best characterized as **applied mechanistic interpretability for continuous learning**: using the theoretical tools developed by the MI community not to understand a model post-hoc but to drive a live training loop.
 
 ---
 
@@ -214,9 +214,9 @@ But none of these combine real-time signal extraction, zone-mapped neurotransmit
 
 ---
 
-## Summary Table: Socratic Tuner Subsystems Mapped to Academic Literature
+## Summary Table: Gemma Studio Subsystems Mapped to Academic Literature
 
-| Socratic Tuner Subsystem | Function | Most Relevant Papers | arXiv IDs |
+| Gemma Studio Subsystem | Function | Most Relevant Papers | arXiv IDs |
 |--------------------------|----------|---------------------|-----------|
 | **Zone Model** (5 zones, 80 layers) | Layer-range functional partitioning | Geva et al. 2021 (FFN as KV memories); Gerstner & Schutze 2025 (enrichment/depletion by layer); Meng et al. 2022 (localized factual storage) | 2012.14913, 2505.17936, 2202.05262 |
 | **KV Cache Signal Extraction** | Raw signal source from forward pass | H2O (Zhang et al. 2023); SnapKV (Li et al. 2024); Beyond Speedup (2601.20326); StreamingLLM (Xiao et al. 2023) | 2306.14048, 2404.14469, 2601.20326, 2309.17453 |
@@ -235,7 +235,7 @@ But none of these combine real-time signal extraction, zone-mapped neurotransmit
 
 ### Scoring Method
 
-Each paper is scored 0–100% against 10 capability categories of the Socratic Tuner system. The score represents: *what fraction of what our system does in this category does this paper cover or directly inform?* A paper scoring 80% on "Attention" means it addresses ~80% of our attention entropy extraction and analysis approach. A paper scoring 5% provides only tangential relevance.
+Each paper is scored 0–100% against 10 capability categories of the Gemma Studio system. The score represents: *what fraction of what our system does in this category does this paper cover or directly inform?* A paper scoring 80% on "Attention" means it addresses ~80% of our attention entropy extraction and analysis approach. A paper scoring 5% provides only tangential relevance.
 
 **Aggregate** = unweighted mean across all 10 categories. This measures how much of *the complete system* a single paper covers. No paper should score high here — the system's novelty is the combination.
 
@@ -414,7 +414,7 @@ Each paper is scored 0–100% against 10 capability categories of the Socratic T
 
 ### The Coverage Gap
 
-The highest single-paper aggregate is **25%** (CORAL). The mean across all 41 papers is **14.7%**. This quantifies the system's novelty claim from Section 11: no existing paper covers more than a quarter of what the Socratic Tuner does, and the average paper covers less than one-sixth.
+The highest single-paper aggregate is **25%** (CORAL). The mean across all 41 papers is **14.7%**. This quantifies the system's novelty claim from Section 11: no existing paper covers more than a quarter of what the Gemma Studio does, and the average paper covers less than one-sixth.
 
 The two categories with the **lowest best-paper coverage** are:
 
@@ -426,7 +426,7 @@ The two categories with the **highest best-paper coverage** are:
 1. **LoRA Training** (best: 95%) — Our LoRA pipeline is a direct application of Hu et al. (2022). The novelty is not in the LoRA mechanism but in what triggers it and how rank is allocated.
 2. **Logit Lens** (best: 90%) — Our logit lens integration is a direct descendant of nostalgebraist (2020). The novelty is using it as a real-time signal component in a DA aggregate, not the projection technique itself.
 
-This pattern confirms the architectural thesis: the Socratic Tuner's contribution is not any single technique but the **closed-loop integration** of interpretability signals → zone mapping → learning detection → training decisions, operating in real time during Socratic dialogue.
+This pattern confirms the architectural thesis: the Gemma Studio's contribution is not any single technique but the **closed-loop integration** of interpretability signals → zone mapping → learning detection → training decisions, operating in real time during Socratic dialogue.
 
 ---
 

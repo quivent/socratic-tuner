@@ -59,20 +59,21 @@
 <style>
   .engine-selector {
     display: flex;
-    gap: 0.5rem;
+    gap: 4px;
   }
 
   .engine-btn {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1.25rem;
+    gap: 5px;
+    padding: 5px 10px;
     background: var(--bg-input);
-    border: 2px solid var(--border-secondary);
-    border-radius: 8px;
+    border: 1px solid var(--border-secondary);
+    border-radius: 5px;
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.15s;
+    font-size: 12px;
   }
 
   .engine-btn:hover:not(:disabled) { border-color: #555; color: var(--text-secondary); }
@@ -82,30 +83,30 @@
     background: color-mix(in srgb, var(--engine-color) 10%, var(--bg-input));
   }
   .engine-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .engine-icon { font-size: 1.25rem; }
+  .engine-icon { font-size: 14px; }
   .engine-name { font-weight: 600; }
 
   .backend-toggle {
     display: flex;
-    gap: 0.25rem;
-    margin-top: 0.75rem;
+    gap: 2px;
+    margin-top: 6px;
     background: #151515;
-    padding: 0.25rem;
-    border-radius: 8px;
+    padding: 2px;
+    border-radius: 5px;
   }
 
   .backend-toggle-btn {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.6rem 1.25rem;
+    gap: 4px;
+    padding: 4px 10px;
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 4px;
     color: var(--text-disabled);
     cursor: pointer;
-    transition: all 0.2s;
-    font-size: 0.9rem;
+    transition: all 0.15s;
+    font-size: 11px;
   }
 
   .backend-toggle-btn:hover:not(:disabled) { background: var(--bg-elevated); color: #aaa; }
@@ -113,31 +114,31 @@
   .backend-toggle-btn.selected.eigen {
     background: linear-gradient(135deg, var(--engine-eigen) 0%, #FF9500 100%);
     color: var(--text-primary);
-    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.3);
+    box-shadow: 0 1px 4px rgba(255, 107, 0, 0.3);
   }
 
   .backend-toggle-btn.selected.socratic {
     background: linear-gradient(135deg, var(--engine-socratic) 0%, #66BB6A 100%);
     color: var(--text-primary);
-    box-shadow: 0 2px 8px rgba(var(--accent-success-rgb), 0.3);
+    box-shadow: 0 1px 4px rgba(var(--accent-success-rgb), 0.3);
   }
 
   .backend-toggle-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .backend-toggle-btn .backend-icon { font-size: 1rem; }
+  .backend-toggle-btn .backend-icon { font-size: 12px; }
   .backend-toggle-btn .backend-name { font-weight: 600; }
 
   .engine-features {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
+    gap: 4px;
+    margin-top: 6px;
     flex-wrap: wrap;
   }
 
   .feature-tag {
-    padding: 0.25rem 0.6rem;
+    padding: 2px 6px;
     background: var(--bg-elevated);
-    border-radius: 4px;
-    font-size: 0.7rem;
+    border-radius: 3px;
+    font-size: 10px;
     color: var(--text-muted);
   }
 </style>

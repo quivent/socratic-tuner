@@ -2,10 +2,10 @@
 
 **Date**: 2026-01-24
 **Files Analyzed**:
-- `~/socratic-tuner/experiment_runner.py`
-- `~/socratic-tuner/run_experiment.py`
-- `~/socratic-tuner/src-tauri/src/mlx.rs`
-- `~/socratic-tuner/docs/experiments/RUN_EXPERIMENTS.md`
+- `~/gemma-studio/experiment_runner.py`
+- `~/gemma-studio/run_experiment.py`
+- `~/gemma-studio/src-tauri/src/mlx.rs`
+- `~/gemma-studio/docs/experiments/RUN_EXPERIMENTS.md`
 
 ## Executive Summary
 
@@ -15,7 +15,7 @@ The Python experiment runners **intentionally bypass Tauri** and connect directl
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                     socratic-tuner                              │
+│                     gemma-studio                              │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  GUI Path (Tauri):                                              │
@@ -65,14 +65,14 @@ Both Python experiment runners connect to the MLX server via **direct HTTP reque
 **experiment_runner.py** (lines 27-28):
 ```python
 MLX_URL = "http://localhost:8080"
-DB_PATH = Path.home() / ".socratic-tuner" / "experiments.db"
+DB_PATH = Path.home() / ".gemma-studio" / "experiments.db"
 ```
 
 **run_experiment.py** (lines 31-33):
 ```python
 MLX_SERVER_PORT = 8080
 MLX_SERVER_HOST = "127.0.0.1"
-DB_PATH = os.path.expanduser("~/.socratic-tuner/socratic_tuner.db")
+DB_PATH = os.path.expanduser("~/.gemma-studio/gemma_studio.db")
 ```
 
 ### Key HTTP Endpoints Used
@@ -115,9 +115,9 @@ And later:
 
 ### 1. Database Divergence (Potential Issue)
 
-**experiment_runner.py** uses: `~/.socratic-tuner/experiments.db`
-**run_experiment.py** uses: `~/.socratic-tuner/socratic_tuner.db`
-**Tauri app** uses: `~/.socratic-tuner/socratic_tuner.db`
+**experiment_runner.py** uses: `~/.gemma-studio/experiments.db`
+**run_experiment.py** uses: `~/.gemma-studio/gemma_studio.db`
+**Tauri app** uses: `~/.gemma-studio/gemma_studio.db`
 
 This means:
 - Data from `experiment_runner.py` is stored in a **separate database** and won't appear in the Tauri GUI
@@ -168,7 +168,7 @@ The Python runners exist because:
 - CLI tools serve a valid purpose separate from GUI
 
 ### Consider Fixing
-1. **Database consistency**: `experiment_runner.py` should use `socratic_tuner.db` instead of `experiments.db` so all data is visible in Tauri GUI
+1. **Database consistency**: `experiment_runner.py` should use `gemma_studio.db` instead of `experiments.db` so all data is visible in Tauri GUI
 2. **Server lock file**: Add a lock mechanism to prevent Tauri and Python from conflicting on server control
 3. **Shared config**: Both could read MLX_SERVER_PORT from a shared config file
 

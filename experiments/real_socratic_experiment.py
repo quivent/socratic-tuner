@@ -432,7 +432,7 @@ def run_experiment(
     # Use Lexar external drive for large KV cache storage
     lexar_path = Path("$MODELS_DIR")
     if lexar_path.exists():
-        cache_dir = lexar_path / "socratic_tuner" / "kv_caches"
+        cache_dir = lexar_path / "gemma_studio" / "kv_caches"
         cache_dir.mkdir(parents=True, exist_ok=True)
         cache_path = cache_dir / f"socratic_kv_{timestamp_str}.npz"
 

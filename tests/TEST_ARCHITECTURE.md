@@ -5,7 +5,7 @@ Visual overview of the comprehensive integration test suite for the Socratic Lea
 ## Directory Structure
 
 ```
-socratic-tuner/
+gemma-studio/
 ├── pytest.ini                          # Pytest configuration
 ├── INTEGRATION_TEST_SUITE.md           # Implementation summary
 │

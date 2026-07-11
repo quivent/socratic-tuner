@@ -1,0 +1,841 @@
+{
+  "auto_saved": true,
+  "created": "2026-02-23T21:22:16.551506-05:00",
+  "model": "~/models/mlx-community/Llama-3.3-70B-Instruct-4bit/current",
+  "session_id": "socratic-6c145d1b-97e",
+  "summary": {
+    "avg_da": 0.791876220703125,
+    "high_quality_turns": 1,
+    "total_turns": 1,
+    "trained": false
+  },
+  "threshold": 0.1,
+  "turns": [
+    {
+      "da": 0.791876220703125,
+      "da_z": 0.0,
+      "elapsed": 56.1,
+      "layer_stats": {
+        "0": {
+          "head_count": 1,
+          "max": 0.60791015625,
+          "mean": 0.045104026794433594,
+          "mean_abs_k": 0.08935546875,
+          "mean_abs_v": 0.0008525848388671875,
+          "sparsity": 0.0,
+          "std_dev": 0.0014448165893554688,
+          "zone": "GLU"
+        },
+        "1": {
+          "head_count": 1,
+          "max": 10.2109375,
+          "mean": 0.779022216796875,
+          "mean_abs_k": 1.54296875,
+          "mean_abs_v": 0.01507568359375,
+          "sparsity": 0.0,
+          "std_dev": 0.021881103515625,
+          "zone": "GLU"
+        },
+        "10": {
+          "head_count": 1,
+          "max": 9.046875,
+          "mean": 0.63311767578125,
+          "mean_abs_k": 1.1474609375,
+          "mean_abs_v": 0.1187744140625,
+          "sparsity": 0.0,
+          "std_dev": 0.15234375,
+          "zone": "GABA"
+        },
+        "11": {
+          "head_count": 1,
+          "max": 10.96875,
+          "mean": 0.689666748046875,
+          "mean_abs_k": 1.27734375,
+          "mean_abs_v": 0.10198974609375,
+          "sparsity": 0.0,
+          "std_dev": 0.1319580078125,
+          "zone": "GABA"
+        },
+        "12": {
+          "head_count": 1,
+          "max": 14.296875,
+          "mean": 0.59228515625,
+          "mean_abs_k": 1.05078125,
+          "mean_abs_v": 0.1337890625,
+          "sparsity": 0.0,
+          "std_dev": 0.17138671875,
+          "zone": "GABA"
+        },
+        "13": {
+          "head_count": 1,
+          "max": 13.6953125,
+          "mean": 0.5970458984375,
+          "mean_abs_k": 1.083984375,
+          "mean_abs_v": 0.110107421875,
+          "sparsity": 0.0,
+          "std_dev": 0.1407470703125,
+          "zone": "GABA"
+        },
+        "14": {
+          "head_count": 1,
+          "max": 11.765625,
+          "mean": 0.60137939453125,
+          "mean_abs_k": 1.0654296875,
+          "mean_abs_v": 0.1373291015625,
+          "sparsity": 0.0,
+          "std_dev": 0.1812744140625,
+          "zone": "GABA"
+        },
+        "15": {
+          "head_count": 1,
+          "max": 9.0,
+          "mean": 0.5853271484375,
+          "mean_abs_k": 1.0458984375,
+          "mean_abs_v": 0.124755859375,
+          "sparsity": 0.0,
+          "std_dev": 0.160888671875,
+          "zone": "GABA"
+        },
+        "16": {
+          "head_count": 1,
+          "max": 12.9609375,
+          "mean": 0.59613037109375,
+          "mean_abs_k": 1.05859375,
+          "mean_abs_v": 0.1336669921875,
+          "sparsity": 0.0,
+          "std_dev": 0.172119140625,
+          "zone": "GABA"
+        },
+        "17": {
+          "head_count": 1,
+          "max": 9.7890625,
+          "mean": 0.63665771484375,
+          "mean_abs_k": 1.158203125,
+          "mean_abs_v": 0.1151123046875,
+          "sparsity": 0.0,
+          "std_dev": 0.151123046875,
+          "zone": "GABA"
+        },
+        "18": {
+          "head_count": 1,
+          "max": 11.25,
+          "mean": 0.674560546875,
+          "mean_abs_k": 1.201171875,
+          "mean_abs_v": 0.14794921875,
+          "sparsity": 0.0,
+          "std_dev": 0.195068359375,
+          "zone": "GABA"
+        },
+        "19": {
+          "head_count": 1,
+          "max": 10.921875,
+          "mean": 0.6641845703125,
+          "mean_abs_k": 1.1953125,
+          "mean_abs_v": 0.133056640625,
+          "sparsity": 0.0,
+          "std_dev": 0.171875,
+          "zone": "GABA"
+        },
+        "2": {
+          "head_count": 1,
+          "max": 13.640625,
+          "mean": 1.0758132934570312,
+          "mean_abs_k": 2.12890625,
+          "mean_abs_v": 0.0227203369140625,
+          "sparsity": 0.0,
+          "std_dev": 0.03240966796875,
+          "zone": "GLU"
+        },
+        "20": {
+          "head_count": 1,
+          "max": 11.953125,
+          "mean": 0.689208984375,
+          "mean_abs_k": 1.236328125,
+          "mean_abs_v": 0.14208984375,
+          "sparsity": 0.0,
+          "std_dev": 0.1812744140625,
+          "zone": "ACh"
+        },
+        "21": {
+          "head_count": 1,
+          "max": 10.8515625,
+          "mean": 0.6724853515625,
+          "mean_abs_k": 1.21484375,
+          "mean_abs_v": 0.130126953125,
+          "sparsity": 0.0,
+          "std_dev": 0.1741943359375,
+          "zone": "ACh"
+        },
+        "22": {
+          "head_count": 1,
+          "max": 9.0,
+          "mean": 0.683837890625,
+          "mean_abs_k": 1.2109375,
+          "mean_abs_v": 0.15673828125,
+          "sparsity": 0.0,
+          "std_dev": 0.2037353515625,
+          "zone": "ACh"
+        },
+        "23": {
+          "head_count": 1,
+          "max": 11.8828125,
+          "mean": 0.70050048828125,
+          "mean_abs_k": 1.251953125,
+          "mean_abs_v": 0.1490478515625,
+          "sparsity": 0.0,
+          "std_dev": 0.194091796875,
+          "zone": "ACh"
+        },
+        "24": {
+          "head_count": 1,
+          "max": 10.5234375,
+          "mean": 0.77630615234375,
+          "mean_abs_k": 1.4453125,
+          "mean_abs_v": 0.1072998046875,
+          "sparsity": 0.0,
+          "std_dev": 0.154296875,
+          "zone": "ACh"
+        },
+        "25": {
+          "head_count": 1,
+          "max": 10.7734375,
+          "mean": 0.717010498046875,
+          "mean_abs_k": 1.310546875,
+          "mean_abs_v": 0.12347412109375,
+          "sparsity": 0.0,
+          "std_dev": 0.1580810546875,
+          "zone": "ACh"
+        },
+        "26": {
+          "head_count": 1,
+          "max": 11.484375,
+          "mean": 0.7357177734375,
+          "mean_abs_k": 1.31640625,
+          "mean_abs_v": 0.155029296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1966552734375,
+          "zone": "ACh"
+        },
+        "27": {
+          "head_count": 1,
+          "max": 13.34375,
+          "mean": 0.7607421875,
+          "mean_abs_k": 1.384765625,
+          "mean_abs_v": 0.13671875,
+          "sparsity": 0.0,
+          "std_dev": 0.180908203125,
+          "zone": "ACh"
+        },
+        "28": {
+          "head_count": 1,
+          "max": 13.4296875,
+          "mean": 0.710693359375,
+          "mean_abs_k": 1.2705078125,
+          "mean_abs_v": 0.15087890625,
+          "sparsity": 0.0,
+          "std_dev": 0.19482421875,
+          "zone": "ACh"
+        },
+        "29": {
+          "head_count": 1,
+          "max": 11.6875,
+          "mean": 0.677001953125,
+          "mean_abs_k": 1.19921875,
+          "mean_abs_v": 0.15478515625,
+          "sparsity": 0.0,
+          "std_dev": 0.20263671875,
+          "zone": "ACh"
+        },
+        "3": {
+          "head_count": 1,
+          "max": 15.234375,
+          "mean": 0.897918701171875,
+          "mean_abs_k": 1.763671875,
+          "mean_abs_v": 0.03216552734375,
+          "sparsity": 0.0,
+          "std_dev": 0.042266845703125,
+          "zone": "GLU"
+        },
+        "30": {
+          "head_count": 1,
+          "max": 12.9296875,
+          "mean": 0.755126953125,
+          "mean_abs_k": 1.37890625,
+          "mean_abs_v": 0.13134765625,
+          "sparsity": 0.0,
+          "std_dev": 0.16650390625,
+          "zone": "ACh"
+        },
+        "31": {
+          "head_count": 1,
+          "max": 14.921875,
+          "mean": 0.72955322265625,
+          "mean_abs_k": 1.30859375,
+          "mean_abs_v": 0.1505126953125,
+          "sparsity": 0.0,
+          "std_dev": 0.1973876953125,
+          "zone": "ACh"
+        },
+        "32": {
+          "head_count": 1,
+          "max": 12.8984375,
+          "mean": 0.73968505859375,
+          "mean_abs_k": 1.361328125,
+          "mean_abs_v": 0.1180419921875,
+          "sparsity": 0.0,
+          "std_dev": 0.14599609375,
+          "zone": "ACh"
+        },
+        "33": {
+          "head_count": 1,
+          "max": 13.7734375,
+          "mean": 0.671875,
+          "mean_abs_k": 1.193359375,
+          "mean_abs_v": 0.150390625,
+          "sparsity": 0.0,
+          "std_dev": 0.1922607421875,
+          "zone": "ACh"
+        },
+        "34": {
+          "head_count": 1,
+          "max": 12.875,
+          "mean": 0.70611572265625,
+          "mean_abs_k": 1.2890625,
+          "mean_abs_v": 0.1231689453125,
+          "sparsity": 0.0,
+          "std_dev": 0.15576171875,
+          "zone": "ACh"
+        },
+        "35": {
+          "head_count": 1,
+          "max": 12.3125,
+          "mean": 0.719970703125,
+          "mean_abs_k": 1.3173828125,
+          "mean_abs_v": 0.12255859375,
+          "sparsity": 0.0,
+          "std_dev": 0.1553955078125,
+          "zone": "ACh"
+        },
+        "36": {
+          "head_count": 1,
+          "max": 11.140625,
+          "mean": 0.72210693359375,
+          "mean_abs_k": 1.3310546875,
+          "mean_abs_v": 0.1131591796875,
+          "sparsity": 0.0,
+          "std_dev": 0.1494140625,
+          "zone": "ACh"
+        },
+        "37": {
+          "head_count": 1,
+          "max": 12.6171875,
+          "mean": 0.699432373046875,
+          "mean_abs_k": 1.30078125,
+          "mean_abs_v": 0.09808349609375,
+          "sparsity": 0.0,
+          "std_dev": 0.125244140625,
+          "zone": "ACh"
+        },
+        "38": {
+          "head_count": 1,
+          "max": 12.9921875,
+          "mean": 0.772003173828125,
+          "mean_abs_k": 1.4306640625,
+          "mean_abs_v": 0.11334228515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1448974609375,
+          "zone": "ACh"
+        },
+        "39": {
+          "head_count": 1,
+          "max": 11.1875,
+          "mean": 0.82049560546875,
+          "mean_abs_k": 1.490234375,
+          "mean_abs_v": 0.1507568359375,
+          "sparsity": 0.0,
+          "std_dev": 0.199462890625,
+          "zone": "ACh"
+        },
+        "4": {
+          "head_count": 1,
+          "max": 19.0,
+          "mean": 0.752349853515625,
+          "mean_abs_k": 1.447265625,
+          "mean_abs_v": 0.05743408203125,
+          "sparsity": 0.0,
+          "std_dev": 0.0791015625,
+          "zone": "GLU"
+        },
+        "40": {
+          "head_count": 1,
+          "max": 10.09375,
+          "mean": 0.810302734375,
+          "mean_abs_k": 1.486328125,
+          "mean_abs_v": 0.13427734375,
+          "sparsity": 0.0,
+          "std_dev": 0.178466796875,
+          "zone": "ACh"
+        },
+        "41": {
+          "head_count": 1,
+          "max": 10.9921875,
+          "mean": 0.8187255859375,
+          "mean_abs_k": 1.5361328125,
+          "mean_abs_v": 0.101318359375,
+          "sparsity": 0.0,
+          "std_dev": 0.1300048828125,
+          "zone": "ACh"
+        },
+        "42": {
+          "head_count": 1,
+          "max": 9.828125,
+          "mean": 0.89630126953125,
+          "mean_abs_k": 1.6953125,
+          "mean_abs_v": 0.0972900390625,
+          "sparsity": 0.0,
+          "std_dev": 0.1290283203125,
+          "zone": "ACh"
+        },
+        "43": {
+          "head_count": 1,
+          "max": 14.9765625,
+          "mean": 0.9169921875,
+          "mean_abs_k": 1.7099609375,
+          "mean_abs_v": 0.1240234375,
+          "sparsity": 0.0,
+          "std_dev": 0.1630859375,
+          "zone": "ACh"
+        },
+        "44": {
+          "head_count": 1,
+          "max": 10.0390625,
+          "mean": 0.7779541015625,
+          "mean_abs_k": 1.3955078125,
+          "mean_abs_v": 0.160400390625,
+          "sparsity": 0.0,
+          "std_dev": 0.20947265625,
+          "zone": "ACh"
+        },
+        "45": {
+          "head_count": 1,
+          "max": 11.4921875,
+          "mean": 0.844635009765625,
+          "mean_abs_k": 1.5849609375,
+          "mean_abs_v": 0.10430908203125,
+          "sparsity": 0.0,
+          "std_dev": 0.1322021484375,
+          "zone": "ACh"
+        },
+        "46": {
+          "head_count": 1,
+          "max": 12.609375,
+          "mean": 1.228179931640625,
+          "mean_abs_k": 2.392578125,
+          "mean_abs_v": 0.06378173828125,
+          "sparsity": 0.0,
+          "std_dev": 0.08160400390625,
+          "zone": "ACh"
+        },
+        "47": {
+          "head_count": 1,
+          "max": 8.6328125,
+          "mean": 0.8558349609375,
+          "mean_abs_k": 1.572265625,
+          "mean_abs_v": 0.139404296875,
+          "sparsity": 0.0,
+          "std_dev": 0.18603515625,
+          "zone": "ACh"
+        },
+        "48": {
+          "head_count": 1,
+          "max": 9.5703125,
+          "mean": 0.88873291015625,
+          "mean_abs_k": 1.6455078125,
+          "mean_abs_v": 0.1319580078125,
+          "sparsity": 0.0,
+          "std_dev": 0.171630859375,
+          "zone": "ACh"
+        },
+        "49": {
+          "head_count": 1,
+          "max": 8.2265625,
+          "mean": 0.861328125,
+          "mean_abs_k": 1.591796875,
+          "mean_abs_v": 0.130859375,
+          "sparsity": 0.0,
+          "std_dev": 0.173828125,
+          "zone": "ACh"
+        },
+        "5": {
+          "head_count": 1,
+          "max": 14.921875,
+          "mean": 0.70367431640625,
+          "mean_abs_k": 1.33203125,
+          "mean_abs_v": 0.0753173828125,
+          "sparsity": 0.0,
+          "std_dev": 0.11053466796875,
+          "zone": "GLU"
+        },
+        "50": {
+          "head_count": 1,
+          "max": 7.76171875,
+          "mean": 0.9112548828125,
+          "mean_abs_k": 1.72265625,
+          "mean_abs_v": 0.099853515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1307373046875,
+          "zone": "NE"
+        },
+        "51": {
+          "head_count": 1,
+          "max": 8.4609375,
+          "mean": 0.86431884765625,
+          "mean_abs_k": 1.5966796875,
+          "mean_abs_v": 0.1319580078125,
+          "sparsity": 0.0,
+          "std_dev": 0.16943359375,
+          "zone": "NE"
+        },
+        "52": {
+          "head_count": 1,
+          "max": 12.2890625,
+          "mean": 0.7967529296875,
+          "mean_abs_k": 1.376953125,
+          "mean_abs_v": 0.216552734375,
+          "sparsity": 0.0,
+          "std_dev": 0.2822265625,
+          "zone": "NE"
+        },
+        "53": {
+          "head_count": 1,
+          "max": 7.6171875,
+          "mean": 0.857818603515625,
+          "mean_abs_k": 1.591796875,
+          "mean_abs_v": 0.12384033203125,
+          "sparsity": 0.0,
+          "std_dev": 0.164794921875,
+          "zone": "NE"
+        },
+        "54": {
+          "head_count": 1,
+          "max": 9.875,
+          "mean": 0.93939208984375,
+          "mean_abs_k": 1.783203125,
+          "mean_abs_v": 0.0955810546875,
+          "sparsity": 0.0,
+          "std_dev": 0.13525390625,
+          "zone": "NE"
+        },
+        "55": {
+          "head_count": 1,
+          "max": 9.2265625,
+          "mean": 0.895660400390625,
+          "mean_abs_k": 1.681640625,
+          "mean_abs_v": 0.10968017578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1414794921875,
+          "zone": "NE"
+        },
+        "56": {
+          "head_count": 1,
+          "max": 9.2265625,
+          "mean": 0.740966796875,
+          "mean_abs_k": 1.326171875,
+          "mean_abs_v": 0.15576171875,
+          "sparsity": 0.0,
+          "std_dev": 0.2066650390625,
+          "zone": "NE"
+        },
+        "57": {
+          "head_count": 1,
+          "max": 9.4765625,
+          "mean": 0.84423828125,
+          "mean_abs_k": 1.57421875,
+          "mean_abs_v": 0.1142578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1468505859375,
+          "zone": "NE"
+        },
+        "58": {
+          "head_count": 1,
+          "max": 8.7734375,
+          "mean": 0.909149169921875,
+          "mean_abs_k": 1.712890625,
+          "mean_abs_v": 0.10540771484375,
+          "sparsity": 0.0,
+          "std_dev": 0.137939453125,
+          "zone": "NE"
+        },
+        "59": {
+          "head_count": 1,
+          "max": 7.95703125,
+          "mean": 0.92022705078125,
+          "mean_abs_k": 1.734375,
+          "mean_abs_v": 0.1060791015625,
+          "sparsity": 0.0,
+          "std_dev": 0.1505126953125,
+          "zone": "NE"
+        },
+        "6": {
+          "head_count": 1,
+          "max": 12.046875,
+          "mean": 0.674072265625,
+          "mean_abs_k": 1.2509765625,
+          "mean_abs_v": 0.09716796875,
+          "sparsity": 0.0,
+          "std_dev": 0.12744140625,
+          "zone": "GLU"
+        },
+        "60": {
+          "head_count": 1,
+          "max": 9.8984375,
+          "mean": 0.71820068359375,
+          "mean_abs_k": 1.283203125,
+          "mean_abs_v": 0.1531982421875,
+          "sparsity": 0.0,
+          "std_dev": 0.207763671875,
+          "zone": "NE"
+        },
+        "61": {
+          "head_count": 1,
+          "max": 8.96875,
+          "mean": 0.891693115234375,
+          "mean_abs_k": 1.6884765625,
+          "mean_abs_v": 0.09490966796875,
+          "sparsity": 0.0,
+          "std_dev": 0.1241455078125,
+          "zone": "NE"
+        },
+        "62": {
+          "head_count": 1,
+          "max": 10.390625,
+          "mean": 1.18927001953125,
+          "mean_abs_k": 2.3125,
+          "mean_abs_v": 0.0660400390625,
+          "sparsity": 0.0,
+          "std_dev": 0.08380126953125,
+          "zone": "NE"
+        },
+        "63": {
+          "head_count": 1,
+          "max": 8.765625,
+          "mean": 0.9501953125,
+          "mean_abs_k": 1.78515625,
+          "mean_abs_v": 0.115234375,
+          "sparsity": 0.0,
+          "std_dev": 0.1583251953125,
+          "zone": "NE"
+        },
+        "64": {
+          "head_count": 1,
+          "max": 10.8515625,
+          "mean": 0.810546875,
+          "mean_abs_k": 1.478515625,
+          "mean_abs_v": 0.142578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1890869140625,
+          "zone": "NE"
+        },
+        "65": {
+          "head_count": 1,
+          "max": 9.09375,
+          "mean": 1.00738525390625,
+          "mean_abs_k": 1.93359375,
+          "mean_abs_v": 0.0811767578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1038818359375,
+          "zone": "NE"
+        },
+        "66": {
+          "head_count": 1,
+          "max": 9.0390625,
+          "mean": 0.9576416015625,
+          "mean_abs_k": 1.8095703125,
+          "mean_abs_v": 0.105712890625,
+          "sparsity": 0.0,
+          "std_dev": 0.1368408203125,
+          "zone": "NE"
+        },
+        "67": {
+          "head_count": 1,
+          "max": 9.53125,
+          "mean": 0.8443603515625,
+          "mean_abs_k": 1.537109375,
+          "mean_abs_v": 0.151611328125,
+          "sparsity": 0.0,
+          "std_dev": 0.1978759765625,
+          "zone": "NE"
+        },
+        "68": {
+          "head_count": 1,
+          "max": 11.578125,
+          "mean": 0.7760009765625,
+          "mean_abs_k": 1.37109375,
+          "mean_abs_v": 0.180908203125,
+          "sparsity": 0.0,
+          "std_dev": 0.233642578125,
+          "zone": "NE"
+        },
+        "69": {
+          "head_count": 1,
+          "max": 11.1796875,
+          "mean": 0.819580078125,
+          "mean_abs_k": 1.478515625,
+          "mean_abs_v": 0.16064453125,
+          "sparsity": 0.0,
+          "std_dev": 0.213623046875,
+          "zone": "NE"
+        },
+        "7": {
+          "head_count": 1,
+          "max": 9.8046875,
+          "mean": 0.63653564453125,
+          "mean_abs_k": 1.166015625,
+          "mean_abs_v": 0.1070556640625,
+          "sparsity": 0.0,
+          "std_dev": 0.1405029296875,
+          "zone": "GLU"
+        },
+        "70": {
+          "head_count": 1,
+          "max": 12.921875,
+          "mean": 0.7943115234375,
+          "mean_abs_k": 1.4130859375,
+          "mean_abs_v": 0.175537109375,
+          "sparsity": 0.0,
+          "std_dev": 0.2471923828125,
+          "zone": "DA"
+        },
+        "71": {
+          "head_count": 1,
+          "max": 12.03125,
+          "mean": 0.71484375,
+          "mean_abs_k": 1.267578125,
+          "mean_abs_v": 0.162109375,
+          "sparsity": 0.0,
+          "std_dev": 0.210693359375,
+          "zone": "DA"
+        },
+        "72": {
+          "head_count": 1,
+          "max": 16.171875,
+          "mean": 0.7532958984375,
+          "mean_abs_k": 1.2724609375,
+          "mean_abs_v": 0.234130859375,
+          "sparsity": 0.0,
+          "std_dev": 0.306640625,
+          "zone": "DA"
+        },
+        "73": {
+          "head_count": 1,
+          "max": 11.5546875,
+          "mean": 0.7672119140625,
+          "mean_abs_k": 1.30078125,
+          "mean_abs_v": 0.233642578125,
+          "sparsity": 0.0,
+          "std_dev": 0.29443359375,
+          "zone": "DA"
+        },
+        "74": {
+          "head_count": 1,
+          "max": 14.4453125,
+          "mean": 0.80755615234375,
+          "mean_abs_k": 1.365234375,
+          "mean_abs_v": 0.2498779296875,
+          "sparsity": 0.0,
+          "std_dev": 0.32080078125,
+          "zone": "DA"
+        },
+        "75": {
+          "head_count": 1,
+          "max": 11.8203125,
+          "mean": 0.77734375,
+          "mean_abs_k": 1.3359375,
+          "mean_abs_v": 0.21875,
+          "sparsity": 0.0,
+          "std_dev": 0.28125,
+          "zone": "DA"
+        },
+        "76": {
+          "head_count": 1,
+          "max": 10.25,
+          "mean": 0.7506103515625,
+          "mean_abs_k": 1.224609375,
+          "mean_abs_v": 0.276611328125,
+          "sparsity": 0.0,
+          "std_dev": 0.35498046875,
+          "zone": "DA"
+        },
+        "77": {
+          "head_count": 1,
+          "max": 10.6640625,
+          "mean": 0.780517578125,
+          "mean_abs_k": 1.30078125,
+          "mean_abs_v": 0.26025390625,
+          "sparsity": 0.0,
+          "std_dev": 0.344482421875,
+          "zone": "DA"
+        },
+        "78": {
+          "head_count": 1,
+          "max": 10.6953125,
+          "mean": 0.8043212890625,
+          "mean_abs_k": 1.390625,
+          "mean_abs_v": 0.218017578125,
+          "sparsity": 0.0,
+          "std_dev": 0.2822265625,
+          "zone": "DA"
+        },
+        "79": {
+          "head_count": 1,
+          "max": 7.8203125,
+          "mean": 0.96875,
+          "mean_abs_k": 1.744140625,
+          "mean_abs_v": 0.193359375,
+          "sparsity": 0.0,
+          "std_dev": 0.251708984375,
+          "zone": "DA"
+        },
+        "8": {
+          "head_count": 1,
+          "max": 16.84375,
+          "mean": 0.65960693359375,
+          "mean_abs_k": 1.224609375,
+          "mean_abs_v": 0.0946044921875,
+          "sparsity": 0.0,
+          "std_dev": 0.126220703125,
+          "zone": "GLU"
+        },
+        "9": {
+          "head_count": 1,
+          "max": 17.09375,
+          "mean": 0.691009521484375,
+          "mean_abs_k": 1.2978515625,
+          "mean_abs_v": 0.08416748046875,
+          "sparsity": 0.0,
+          "std_dev": 0.1102294921875,
+          "zone": "GLU"
+        }
+      },
+      "prompt": "What is the Socratic method and why is it effective for learning?",
+      "response": "The Socratic method is a pedagogical approach that involves a dialogue between a teacher and student, where the teacher asks a series of questions to encourage critical thinking, stimulate discussion, and draw out ideas and underlying presuppositions. This method is named after the ancient Greek philosopher Socrates, who used it to engage his students in discussions and debates.\n\nThe Socratic method is effective for learning for several reasons:\n\n1. **Encourages critical thinking**: By asking questions, the teacher encourages the student to think critically about the subject matter, analyze information, and evaluate arguments.\n2. **Develops problem-solving skills**: The Socratic method helps students learn to approach problems in a logical and systematic way, breaking them down into smaller parts, and identifying key issues and relationships.\n3. **Fosters active learning**: The method engages students actively in the learning process, rather than passively receiving information. This helps students to retain information better and develop a deeper understanding of the subject matter.\n4. **Promotes metacognition**: The Socratic method encourages students to reflect on their own thought processes, identify biases and assumptions, and develop a greater awareness of their own knowledge and limitations.\n5. **Enhances communication skills**: The method helps students develop their ability to articulate their thoughts, express themselves clearly, and engage in respectful and constructive dialogue with others.\n6. **Builds confidence and self-esteem**: By encouraging students to think for themselves and express their own ideas, the Socratic method can help build confidence and self-esteem, as students develop a sense of ownership and agency over their learning.\n7. **Facilitates deeper understanding**: The method allows students to explore complex ideas and concepts in depth, and to develop a more nuanced and sophisticated understanding of the subject matter.\n\nThe Socratic method typically involves the following steps:\n\n1. **Initial question**: The teacher asks an open-ended question to stimulate discussion and encourage critical thinking.\n2. **Response**: The student responds to the question, and the teacher listens attentively to their answer.\n3. **Follow-up questions**: The teacher asks follow-up questions to probe the student's thinking, challenge their assumptions, and encourage them to think more deeply about the subject matter.\n4. **Reflection and analysis**: The teacher and student reflect on the discussion, analyzing the ideas and arguments that have been presented.\n5. **Synthesis and conclusion**: The teacher and student synthesize the key points and draw conclusions, summarizing the main ideas and takeaways from the discussion.\n\nOverall, the Socratic method is an effective approach to learning because it encourages active engagement, critical thinking, and deep understanding, while also promoting communication, problem-solving, and metacognitive skills.<|eot_id|>",
+      "signals": {
+        "coherence": 0.7786285400390625,
+        "confidence": 0.9069290916893363,
+        "entropy": 0.24890503113693757,
+        "novelty": 1.0,
+        "quality": 0.791876220703125,
+        "zone_summary": {
+          "ach": 0.128839111328125,
+          "da": 0.22222900390625,
+          "gaba": 0.125653076171875,
+          "glu": 0.05865612030029297,
+          "ne": 0.12554931640625
+        }
+      },
+      "timestamp": "2026-02-23T21:21:51.348978-05:00",
+      "tokens_per_second": 9.7,
+      "turn_idx": 0
+    }
+  ]
+}

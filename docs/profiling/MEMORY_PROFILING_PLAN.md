@@ -1,4 +1,4 @@
-# Memory Profiling Plan: Socratic Tuner
+# Memory Profiling Plan: Gemma Studio
 
 **Author:** Brendan Gregg (Systems Performance Analysis)
 **Target:** Tauri/Rust backend (src-tauri/)
@@ -18,7 +18,7 @@ This application manages LLM inference state across 64 "minds" with a tiered KV 
 
 ### 1.1 Critical: KVCache Attention Tensor
 
-**File:** `~/socratic-tuner/src-tauri/src/signals.rs`
+**File:** `~/gemma-studio/src-tauri/src/signals.rs`
 **Lines:** 150-164
 
 ```rust
@@ -57,7 +57,7 @@ This is allocation pathology. Each inner Vec has its own capacity, length, and p
 
 ### 1.2 High: Per-Token Signal Generation
 
-**File:** `~/socratic-tuner/src-tauri/src/generation.rs`
+**File:** `~/gemma-studio/src-tauri/src/generation.rs`
 **Lines:** 232-260
 
 ```rust
@@ -83,7 +83,7 @@ For a 2048 token response: 160 KB. Not huge, but the pattern of pushing to a Vec
 
 ### 1.3 High: MindPool KV Cache Buffers
 
-**File:** `~/socratic-tuner/src-tauri/src/kv_cache/pool.rs`
+**File:** `~/gemma-studio/src-tauri/src/kv_cache/pool.rs`
 **Lines:** 17-46
 
 ```rust
@@ -104,7 +104,7 @@ Budget states 25 minds at ~2.4 GB each = 60 GB total. This is the intentional ho
 
 ### 1.4 Medium: State Managers with Arc<Mutex<>>
 
-**File:** `~/socratic-tuner/src-tauri/src/lib.rs`
+**File:** `~/gemma-studio/src-tauri/src/lib.rs`
 **Lines:** 69-74
 
 ```rust
@@ -116,7 +116,7 @@ let state = AppState {
 };
 ```
 
-**File:** `~/socratic-tuner/src-tauri/src/mlx.rs`
+**File:** `~/gemma-studio/src-tauri/src/mlx.rs`
 **Lines:** 114-123
 
 ```rust
@@ -148,7 +148,7 @@ The real cost is lock contention, not memory.
 
 ### 1.5 Medium: HashMap Allocations in SignalTracker
 
-**File:** `~/socratic-tuner/src-tauri/src/signal_tracker.rs`
+**File:** `~/gemma-studio/src-tauri/src/signal_tracker.rs`
 **Lines:** 10-12
 
 ```rust
@@ -168,7 +168,7 @@ For 100 active discourses: ~12 KB. Manageable.
 
 ### 1.6 Low: Episodic Memory Embedding Storage
 
-**File:** `~/socratic-tuner/src-tauri/src/memory/episodic.rs`
+**File:** `~/gemma-studio/src-tauri/src/memory/episodic.rs`
 **Lines:** 89-136
 
 Embeddings are stored in SQLite, not in-memory. The brute-force similarity search loads all embeddings into memory during retrieval, but this is bounded by the query.
@@ -249,10 +249,10 @@ Profiling commands:
 export MALLOC_CONF="prof:true,prof_prefix:jeprof.out"
 
 # Run application
-./target/release/socratic-tuner
+./target/release/gemma-studio
 
 # Generate heap profile
-jeprof --svg ./target/release/socratic-tuner jeprof.out.*.heap > heap.svg
+jeprof --svg ./target/release/gemma-studio jeprof.out.*.heap > heap.svg
 ```
 
 **When to use:** Production-quality memory profiling. Best for finding allocation hotspots.
@@ -272,8 +272,8 @@ cmake .. && make && sudo make install
 
 Usage:
 ```bash
-heaptrack ./target/release/socratic-tuner
-heaptrack_gui heaptrack.socratic-tuner.*.gz
+heaptrack ./target/release/gemma-studio
+heaptrack_gui heaptrack.gemma-studio.*.gz
 ```
 
 **Output shows:**
@@ -290,7 +290,7 @@ Since this is a Darwin platform:
 
 ```bash
 # Memory Allocations template
-xcrun xctrace record --template 'Allocations' --launch ./target/release/socratic-tuner
+xcrun xctrace record --template 'Allocations' --launch ./target/release/gemma-studio
 
 # Open in Instruments
 open *.trace
@@ -305,7 +305,7 @@ open *.trace
 
 If testing on Linux:
 ```bash
-valgrind --tool=massif ./target/release/socratic-tuner
+valgrind --tool=massif ./target/release/gemma-studio
 ms_print massif.out.* | less
 ```
 
@@ -317,7 +317,7 @@ Add memory tracking at these specific locations:
 
 ### 3.1 KVCache Creation/Clone
 
-**File:** `~/socratic-tuner/src-tauri/src/signals.rs`
+**File:** `~/gemma-studio/src-tauri/src/signals.rs`
 
 ```rust
 // Line 522-552: extract_kv_cache_from_mlx()
@@ -340,7 +340,7 @@ eprintln!("[KVCache] keys={} MB, values={} MB, attention={} MB",
 
 ### 3.2 MindPool Load/Evict
 
-**File:** `~/socratic-tuner/src-tauri/src/kv_cache/manager.rs`
+**File:** `~/gemma-studio/src-tauri/src/kv_cache/manager.rs`
 
 ```rust
 // Line 164: load_mind()
@@ -360,7 +360,7 @@ log_memory(&format!("After evict_mind({})", id));
 
 ### 3.3 Per-Token Signal Allocation
 
-**File:** `~/socratic-tuner/src-tauri/src/generation.rs`
+**File:** `~/gemma-studio/src-tauri/src/generation.rs`
 
 ```rust
 // Line 232: generate_stream()
@@ -373,7 +373,7 @@ log_memory("Token signals Vec allocated");
 
 ### 3.4 AppState Initialization
 
-**File:** `~/socratic-tuner/src-tauri/src/lib.rs`
+**File:** `~/gemma-studio/src-tauri/src/lib.rs`
 
 ```rust
 // Line 54: After signal_tracker creation
@@ -453,13 +453,13 @@ This matches the documented 60 GB budget.
 # 1. Build release with debug symbols
 cargo build --release
 # Verify size
-ls -lh target/release/socratic-tuner
+ls -lh target/release/gemma-studio
 
 # 2. Run with memory logging (add RUST_LOG)
-RUST_LOG=debug ./target/release/socratic-tuner &
+RUST_LOG=debug ./target/release/gemma-studio &
 
 # 3. Observe baseline memory
-ps aux | grep socratic-tuner
+ps aux | grep gemma-studio
 # Note RSS (Resident Set Size)
 
 # 4. Use Activity Monitor or htop to watch memory over 5 minutes idle
@@ -580,7 +580,7 @@ export MALLOC_CONF="prof:true,prof_prefix:jeprof.out,lg_prof_interval:30"
 # 2. Run application for 30 minutes with typical workload
 
 # 3. Generate flame graph
-jeprof --svg ./target/release/socratic-tuner jeprof.out.*.heap > heap.svg
+jeprof --svg ./target/release/gemma-studio jeprof.out.*.heap > heap.svg
 
 # 4. Look for:
 #    - Large allocations (wide bars)
@@ -662,13 +662,13 @@ ps -o pid,rss,vsz -p $(pgrep socratic)
 
 # Rust memory stats at runtime
 # (requires memory-stats crate)
-RUST_LOG=memory=trace ./target/release/socratic-tuner
+RUST_LOG=memory=trace ./target/release/gemma-studio
 
 # jemalloc heap dump
 kill -USR1 $(pgrep socratic)  # Trigger dump
 
 # Activity Monitor CLI equivalent
-sample socratic-tuner 10 -file sample.txt
+sample gemma-studio 10 -file sample.txt
 ```
 
 ---

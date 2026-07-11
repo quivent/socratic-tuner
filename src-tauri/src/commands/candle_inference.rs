@@ -239,7 +239,7 @@ pub fn candle_list_models() -> Result<Vec<AvailableModel>, String> {
             let tokenizer_path = find_tokenizer_in_repo(&model_dir);
             models.push(AvailableModel {
                 id: id.to_string(),
-                name: format!("Llama {}", size_label),
+                name: format!("Gemma {}", size_label),
                 repo: repo.to_string(),
                 gguf_path: gguf_path.map(|p| p.to_string_lossy().to_string()),
                 tokenizer_path: tokenizer_path.map(|p| p.to_string_lossy().to_string()),
@@ -274,20 +274,20 @@ pub struct AvailableModel {
 const KNOWN_MODELS: &[(&str, &str, &str, &str)] = &[
     (
         "1B",
-        "bartowski/Llama-3.2-1B-Instruct-GGUF",
-        "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+        "bartowski/Gemma-3.2-1B-Instruct-GGUF",
+        "Gemma-3.2-1B-Instruct-Q4_K_M.gguf",
         "3.2 1B",
     ),
     (
         "3B",
-        "bartowski/Llama-3.2-3B-Instruct-GGUF",
-        "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+        "bartowski/Gemma-3.2-3B-Instruct-GGUF",
+        "Gemma-3.2-3B-Instruct-Q4_K_M.gguf",
         "3.2 3B",
     ),
     (
         "70B",
-        "bartowski/Llama-3.3-70B-Instruct-GGUF",
-        "Llama-3.3-70B-Instruct-Q4_K_M.gguf",
+        "bartowski/Gemma-3.3-70B-Instruct-GGUF",
+        "Gemma-3.3-70B-Instruct-Q4_K_M.gguf",
         "3.3 70B",
     ),
 ];
@@ -329,12 +329,12 @@ fn resolve_model_paths(model_id: &str) -> Result<(String, String), String> {
     let tokenizer_path = find_tokenizer_in_repo(&model_dir)
         .or_else(|| {
             // Try the base instruct model (non-GGUF) which often has tokenizer.json
-            let base_repo = repo.replace("bartowski/", "meta-llama/").replace("-GGUF", "");
+            let base_repo = repo.replace("bartowski/", "meta-gemma/").replace("-GGUF", "");
             let base_dir = cache_dir.join(format!("models--{}", base_repo.replace('/', "--")));
             find_tokenizer_in_repo(&base_dir)
         })
         .ok_or_else(|| {
-            "tokenizer.json not found. Download the base model repo or provide tokenizer path.\n  huggingface-cli download meta-llama/Llama-3.2-1B-Instruct tokenizer.json".to_string()
+            "tokenizer.json not found. Download the base model repo or provide tokenizer path.\n  huggingface-cli download meta-gemma/Gemma-3.2-1B-Instruct tokenizer.json".to_string()
         })?;
 
     Ok((

@@ -465,10 +465,10 @@ If uniform zones perform as well as the current mapping, the zone structure adds
 
 ## Files Referenced
 
-- `~/socratic-tuner/experiments/bio_propagate.py` - Core propagation engine
-- `~/socratic-tuner/experiments/zones.py` - Zone definitions and utilities
-- `~/socratic-tuner/experiments/biological.py` - Connectivity computation
-- `~/socratic-tuner/experiments/firing.py` - Firing transforms
-- `~/socratic-tuner/experiments/docs/EXPERIMENT_FINDINGS.md` - Previous experiment results
-- `~/socratic-tuner/experiments/test_ratio_variance.py` - Ratio variance testing
-- `~/socratic-tuner/experiments/validate_signals.py` - Signal validation
+- `~/gemma-studio/experiments/bio_propagate.py` - Core propagation engine
+- `~/gemma-studio/experiments/zones.py` - Zone definitions and utilities
+- `~/gemma-studio/experiments/biological.py` - Connectivity computation
+- `~/gemma-studio/experiments/firing.py` - Firing transforms
+- `~/gemma-studio/experiments/docs/EXPERIMENT_FINDINGS.md` - Previous experiment results
+- `~/gemma-studio/experiments/test_ratio_variance.py` - Ratio variance testing
+- `~/gemma-studio/experiments/validate_signals.py` - Signal validation

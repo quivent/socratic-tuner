@@ -48,12 +48,13 @@ impl GenerationClient {
     ///
     /// If `session_id` is provided, the server preserves the KV cache across turns
     /// for that session, enabling multi-turn conversation without recomputation.
+    /// Result of generate_stream including optional per-layer measurements.
     pub async fn generate_stream(
         &self,
         messages: Vec<ChatMessage>,
         turn_idx: i32,
         session_id: Option<String>,
-    ) -> Result<(String, Vec<NeurotransmitterSignals>, bool), String> {
+    ) -> Result<(String, Vec<NeurotransmitterSignals>, bool, Option<Vec<f64>>), String> {
         use futures::StreamExt;
 
         let req = mlx_server::CompletionRequest {
@@ -84,18 +85,35 @@ impl GenerationClient {
         }
 
         // Fetch real signals from server (server stores last generation's internals)
-        let (signals, signals_real) = match self.fetch_generation_internals().await {
+        let (signals, signals_real, per_layer_means) = match self.fetch_generation_internals().await {
             Ok(internals) => {
                 log::info!("[Signals] Fetched real signals: {} tokens", internals.internals.per_token_signals.len());
-                (map_internals_to_signals(&internals, turn_idx), true)
+                let sigs = map_internals_to_signals(&internals, turn_idx);
+
+                // Extract real per-layer means from keys/values arrays
+                let layer_means = if !internals.internals.keys.is_empty() {
+                    // Use last token's per-layer data (most representative of final state)
+                    let keys = internals.internals.keys.last().unwrap();
+                    let values = internals.internals.values.last().unwrap_or(keys);
+                    let means: Vec<f64> = keys.iter().zip(values.iter())
+                        .map(|(k, v)| (k.abs() + v.abs()) / 2.0)
+                        .collect();
+                    log::info!("[Signals] Real per-layer data: {} layers", means.len());
+                    Some(means)
+                } else {
+                    log::warn!("[Signals] No per-layer keys/values in generation_internals");
+                    None
+                };
+
+                (sigs, true, layer_means)
             }
             Err(e) => {
                 log::warn!("[Signals] Failed to fetch real signals, using placeholders: {}", e);
-                ((0..token_idx).map(|i| placeholder_signals(turn_idx, i, &text)).collect(), false)
+                ((0..token_idx).map(|i| placeholder_signals(turn_idx, i, &text)).collect(), false, None)
             }
         };
 
-        Ok((text, signals, signals_real))
+        Ok((text, signals, signals_real, per_layer_means))
     }
 
     pub async fn get_kv_cache(&self, request_id: &str) -> Result<KVCache, String> {

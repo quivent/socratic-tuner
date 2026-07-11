@@ -1,7 +1,7 @@
 <script>
   export let selectedEngine = 'mlx';
   export let engines = {};
-  export let serverConfig = { host: '127.0.0.1', port: 8080 };
+  export let serverConfig = { host: '127.0.0.1', port: 8000 };
   export let genParams = { temperature: 0.7, topP: 0.9, topK: 40, maxTokens: 2048 };
   export let mlxConfig = { quantization: '4bit', kvCacheQuantization: false, useMetalCompiler: true, extractInternals: true };
   export let ollamaConfig = { numGpu: -1, keepAlive: '5m', numCtx: 4096, numBatch: 512 };
@@ -133,42 +133,42 @@
 </section>
 
 <style>
-  .config-section { background: #1e1e1e; border-radius: 10px; padding: 1.25rem; }
-  h2 { margin: 0 0 1rem; font-size: 0.8rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.05em; }
+  .config-section { background: #1e1e1e; border-radius: 8px; padding: 10px; }
+  h2 { margin: 0 0 8px; font-size: 10px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.05em; }
 
-  .config-group { margin-bottom: 1.25rem; }
-  .config-group > .group-label { display: block; font-size: 0.75rem; color: #666; margin-bottom: 0.5rem; text-transform: uppercase; }
+  .config-group { margin-bottom: 8px; }
+  .config-group > .group-label { display: block; font-size: 10px; color: #666; margin-bottom: 4px; text-transform: uppercase; }
 
-  .input-row { display: flex; align-items: center; gap: 0.25rem; }
-  .host-input { flex: 1; padding: 0.6rem; background: #252525; border: 1px solid #444; border-radius: 6px; color: #e0e0e0; font-size: 0.85rem; }
-  .port-sep { color: #555; }
-  .port-input { width: 80px; padding: 0.6rem; background: #252525; border: 1px solid #444; border-radius: 6px; color: #e0e0e0; font-size: 0.85rem; text-align: center; }
+  .input-row { display: flex; align-items: center; gap: 3px; }
+  .host-input { flex: 1; padding: 5px 8px; background: #252525; border: 1px solid #444; border-radius: 4px; color: #e0e0e0; font-size: 11px; }
+  .port-sep { color: #555; font-size: 11px; }
+  .port-input { width: 64px; padding: 5px 6px; background: #252525; border: 1px solid #444; border-radius: 4px; color: #e0e0e0; font-size: 11px; text-align: center; }
 
-  .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-  .param { display: flex; flex-direction: column; gap: 0.25rem; }
-  .param-label { font-size: 0.7rem; color: #888; }
-  .param input[type="range"] { width: 100%; height: 4px; -webkit-appearance: none; appearance: none; background: #333; border-radius: 2px; }
-  .param input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: #4CAF50; border-radius: 50%; cursor: pointer; }
-  .param-value { font-size: 0.7rem; color: #4CAF50; font-weight: 600; text-align: right; }
+  .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .param { display: flex; flex-direction: column; gap: 2px; }
+  .param-label { font-size: 10px; color: #888; }
+  .param input[type="range"] { width: 100%; height: 3px; -webkit-appearance: none; appearance: none; background: #333; border-radius: 2px; }
+  .param input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; background: #4CAF50; border-radius: 50%; cursor: pointer; }
+  .param-value { font-size: 10px; color: #4CAF50; font-weight: 600; text-align: right; }
 
-  .advanced-toggle { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem; background: #252525; border: none; border-radius: 6px; color: #888; font-size: 0.8rem; cursor: pointer; }
+  .advanced-toggle { width: 100%; display: flex; align-items: center; gap: 5px; padding: 6px 8px; background: #252525; border: none; border-radius: 4px; color: #888; font-size: 11px; cursor: pointer; }
   .advanced-toggle:hover { background: #2a2a2a; }
-  .toggle-arrow { font-size: 0.65rem; color: #555; }
+  .toggle-arrow { font-size: 9px; color: #555; }
 
-  .advanced-panel { margin-top: 0.75rem; padding: 0.75rem; background: #1a1a1a; border-radius: 6px; }
-  .setting-row { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid #252525; }
+  .advanced-panel { margin-top: 6px; padding: 6px 8px; background: #1a1a1a; border-radius: 4px; }
+  .setting-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #252525; }
   .setting-row:last-child { border-bottom: none; }
-  .setting-row > span:first-child { flex: 1; font-size: 0.8rem; color: #888; }
-  .setting-row select { padding: 0.4rem 0.6rem; background: #252525; border: 1px solid #444; border-radius: 4px; color: #e0e0e0; font-size: 0.8rem; }
-  .setting-row .small-input { width: 80px; padding: 0.4rem; background: #252525; border: 1px solid #444; border-radius: 4px; color: #e0e0e0; font-size: 0.8rem; text-align: center; }
-  .hint-inline { font-size: 0.65rem; color: #555; }
+  .setting-row > span:first-child { flex: 1; font-size: 11px; color: #888; }
+  .setting-row select { padding: 3px 6px; background: #252525; border: 1px solid #444; border-radius: 3px; color: #e0e0e0; font-size: 11px; }
+  .setting-row .small-input { width: 64px; padding: 3px 4px; background: #252525; border: 1px solid #444; border-radius: 3px; color: #e0e0e0; font-size: 11px; text-align: center; }
+  .hint-inline { font-size: 9px; color: #555; }
 
   .toggle-small { display: flex; align-items: center; cursor: pointer; }
   .toggle-small input { display: none; }
-  .toggle-track-small { width: 28px; height: 16px; background: #333; border-radius: 8px; position: relative; transition: background 0.2s; }
-  .toggle-track-small::after { content: ''; position: absolute; width: 12px; height: 12px; background: #888; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.2s; }
+  .toggle-track-small { width: 24px; height: 14px; background: #333; border-radius: 7px; position: relative; transition: background 0.2s; }
+  .toggle-track-small::after { content: ''; position: absolute; width: 10px; height: 10px; background: #888; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.2s; }
   .toggle-small input:checked + .toggle-track-small { background: #4CAF50; }
-  .toggle-small input:checked + .toggle-track-small::after { transform: translateX(12px); background: white; }
+  .toggle-small input:checked + .toggle-track-small::after { transform: translateX(10px); background: white; }
 
   @media (max-width: 800px) {
     .param-grid { grid-template-columns: 1fr; }

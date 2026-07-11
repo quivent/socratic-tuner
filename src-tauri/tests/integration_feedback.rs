@@ -1,16 +1,16 @@
 //! Integration tests 4-6: Feedback path
 //!
-//! Tests the feedback loop in the Socratic Tuner system:
+//! Tests the feedback loop in the Gemma Studio system:
 //!   4. Signals -> Minds (NeurotransmitterModel produces steering from DA)
 //!   5. Minds -> Inference (steering vector becomes LoRA training request)
 //!   6. Memory -> Discourse (episodic memory stores and retrieves turns)
 
 use emergent_mind::{NeurotransmitterModel, STEERING_DIM};
-use socratic_tuner_lib::training_loop::{
+use gemma_studio_lib::training_loop::{
     DaSignalRecord, TrainingCandidate, TrainingLoop,
 };
-use socratic_tuner_lib::db::{Database, TurnData, TurnSignals};
-use socratic_tuner_lib::memory::episodic::EpisodicMemory;
+use gemma_studio_lib::db::{Database, TurnData, TurnSignals};
+use gemma_studio_lib::memory::episodic::EpisodicMemory;
 use std::sync::Arc;
 
 // ---------------------------------------------------------------------------

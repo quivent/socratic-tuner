@@ -143,7 +143,7 @@ impl RouterCache {
         }
 
         // Estimate bytes per token (rough approximation for int8 KV)
-        // For Llama 3.3 70B: ~160 bytes per token per layer, 80 layers
+        // For Gemma 3.3 70B: ~160 bytes per token per layer, 80 layers
         // But int8 quantized reduces this
         let bytes_per_token = if self.token_count > 0 && !self.kv_cache.is_empty() {
             self.kv_cache.len() / self.token_count

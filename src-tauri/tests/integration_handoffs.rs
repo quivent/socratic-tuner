@@ -1,4 +1,4 @@
-//! Integration tests for handoff points between Socratic Tuner subprojects.
+//! Integration tests for handoff points between Gemma Studio subprojects.
 //!
 //! These tests verify that data flows correctly across module boundaries:
 //!   1. Discourse -> Minds (router selects relevant experts)
@@ -11,7 +11,7 @@
 
 #[test]
 fn discourse_routes_to_correct_minds() {
-    use socratic_tuner_lib::minds::router::{create_router, route_question};
+    use gemma_studio_lib::minds::router::{create_router, route_question};
 
     let router = create_router();
 
@@ -83,7 +83,7 @@ fn discourse_routes_to_correct_minds() {
 
 #[test]
 fn inference_produces_extractable_kv_cache() {
-    use socratic_tuner_lib::signals::{
+    use gemma_studio_lib::signals::{
         KVCacheFlat, compute_layer_signals_flat, LayerMapping, LayerSignalsSoA,
     };
 
@@ -182,8 +182,8 @@ fn inference_produces_extractable_kv_cache() {
 
 #[test]
 fn signals_produce_training_candidate() {
-    use socratic_tuner_lib::training_loop::{TrainingLoop, DaSignal, extract_da_from_signals};
-    use socratic_tuner_lib::python::AggregatedSignals;
+    use gemma_studio_lib::training_loop::{TrainingLoop, DaSignal, extract_da_from_signals};
+    use gemma_studio_lib::python::AggregatedSignals;
     use emergent_mind::NeurotransmitterModel;
 
     // --- Verify DaSignal aggregate formula ---

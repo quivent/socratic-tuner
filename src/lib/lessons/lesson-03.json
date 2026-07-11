@@ -5,7 +5,7 @@
   "sections": [
     {
       "heading": "Stack of Identical Blocks",
-      "content": "Llama 3.3 70B has 80 transformer blocks, each with IDENTICAL architecture:\n\n**Each layer contains:**\n1. Multi-head attention (split into 64 query heads, 8 KV heads)\n2. Feed-forward network (MLP with gate, up, down projections)\n3. Layer normalization (before each sub-block)\n4. Residual connections (skip connections)\n\nThe CODE for Layer 0 is the same as Layer 79.\nBut the WEIGHTS are different (learned during training)."
+      "content": "Gemma 4 31B has 80 transformer blocks, each with IDENTICAL architecture:\n\n**Each layer contains:**\n1. Multi-head attention (split into 64 query heads, 8 KV heads)\n2. Feed-forward network (MLP with gate, up, down projections)\n3. Layer normalization (before each sub-block)\n4. Residual connections (skip connections)\n\nThe CODE for Layer 0 is the same as Layer 79.\nBut the WEIGHTS are different (learned during training)."
     },
     {
       "heading": "Input/Output Shape",

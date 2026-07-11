@@ -12,11 +12,17 @@
 
   import TransformerTower from './signal-atlas/TransformerTower.svelte';
   import ZoneCards from './signal-atlas/ZoneCards.svelte';
+  import TopographicMinimap from './signal-atlas/TopographicMinimap.svelte';
+  import ConnectivityArcs from './signal-atlas/ConnectivityArcs.svelte';
+  import AnomalyLog from './signal-atlas/AnomalyLog.svelte';
+  import SessionVitals from './signal-atlas/SessionVitals.svelte';
   import AggregatesPanel from './signal-atlas/AggregatesPanel.svelte';
   import LearningIndicator from './signal-atlas/LearningIndicator.svelte';
   import LayerInspector from './signal-atlas/LayerInspector.svelte';
   import CorrelationHeatmap from './signal-atlas/CorrelationHeatmap.svelte';
   import SignalProfiles from './signal-atlas/SignalProfiles.svelte';
+  import OscilloscopeTrace from './signal-atlas/OscilloscopeTrace.svelte';
+  import SpectrogramView from './signal-atlas/SpectrogramView.svelte';
 
   // ── State ──────────────────────────────────────────────────────────────
   let selectedLayer = null;
@@ -133,6 +139,9 @@
     activeTurnIdx = turns.length - 1;
   }
 
+  // Oscilloscope accent — zone color of selected layer, else app teal accent
+  $: scopeAccent = selectedLayer != null ? (ZONE_COLORS[zoneForLayer(selectedLayer)] || '#4a9') : '#4a9';
+
   function prevTurnNav() { if (activeTurnIdx > 0) turnIdx = activeTurnIdx - 1; }
   function nextTurnNav() { if (activeTurnIdx < turns.length - 1) turnIdx = activeTurnIdx + 1; }
   function goLive() { turnIdx = null; }
@@ -175,6 +184,11 @@
     </div>
   </div>
 
+  <!-- Session vitals dashboard strip -->
+  {#if turns.length > 0}
+    <SessionVitals {turns} {zoneSummaries} {turn} {selectedSignal} />
+  {/if}
+
   <!-- Main layout -->
   <div class="atlas-body">
     <!-- Left panel: tabbed (Zones / Aggregates) + pinned learning indicator + controls -->
@@ -193,6 +207,7 @@
           />
         </div>
         <div style:display={leftTab === 'aggregates' ? 'contents' : 'none'}>
+          <AnomalyLog {turns} {selectedSignal} on:jumpToTurn={(e) => turnIdx = e.detail} />
           <AggregatesPanel
             {turn}
             {prevTurn}
@@ -226,6 +241,16 @@
           <p>No signal data yet.</p>
           <p class="hint">Navigate to <button class="inline-link" on:click={() => currentView.set('torch-tuner')}>Torch Tuner</button> and send a prompt to begin.</p>
         </div>
+      {:else}
+        <div class="scope-dock">
+          <OscilloscopeTrace
+            {turns}
+            {activeTurnIdx}
+            {selectedSignal}
+            {selectedLayer}
+            accentColor={scopeAccent}
+          />
+        </div>
       {/if}
     </div>
 
@@ -235,6 +260,8 @@
         <button class="panel-tab" class:active={rightTab === 'inspector'} on:click={() => rightTab = 'inspector'}>Insp</button>
         <button class="panel-tab" class:active={rightTab === 'correlation'} on:click={() => rightTab = 'correlation'}>Corr</button>
         <button class="panel-tab" class:active={rightTab === 'profiles'} on:click={() => rightTab = 'profiles'}>Prof</button>
+        <button class="panel-tab" class:active={rightTab === 'spectrogram'} on:click={() => rightTab = 'spectrogram'}>Spec</button>
+        <button class="panel-tab" class:active={rightTab === 'map'} on:click={() => rightTab = 'map'}>Map</button>
       </div>
 
       <div class="tab-content">
@@ -257,6 +284,13 @@
         <div style:display={rightTab === 'profiles' ? 'contents' : 'none'}>
           <SignalProfiles {layerData} />
         </div>
+        <div style:display={rightTab === 'spectrogram' ? 'contents' : 'none'}>
+          <SpectrogramView {turns} {activeTurnIdx} />
+        </div>
+        <div style:display={rightTab === 'map' ? 'contents' : 'none'}>
+          <TopographicMinimap zones={zoneSummaries} {selectedLayer} />
+          <ConnectivityArcs {turns} {selectedSignal} />
+        </div>
       </div>
     </div>
   </div>
@@ -266,9 +300,15 @@
     {#if turn}
       <span class="footer-da" style="color: #f87171">DA: {fmtSig(turn.da)}</span>
       <span class="footer-sep">|</span>
-      {#each zoneSummaries as z}
-        <span class="footer-zone" style="color: {z.color}">{z.name}: {fmtSig(z.avg)}</span>
-      {/each}
+      <div class="footer-channels">
+        {#each zoneSummaries as z}
+          <span class="footer-channel">
+            <span class="channel-dot" style="background: {z.color}; box-shadow: 0 0 4px {z.color}"></span>
+            <span class="channel-label" style="color: {z.color}">{z.name}</span>
+            <span class="channel-value">{fmtSig(z.avg)}</span>
+          </span>
+        {/each}
+      </div>
       <span class="footer-sep">|</span>
       <span class="footer-status">
         {#if phaseLabel}
@@ -300,6 +340,7 @@
     padding: 8px 16px;
     border-bottom: 1px solid var(--border-primary);
     background: var(--bg-secondary);
+    box-shadow: 0 1px 0 rgba(68, 170, 153, 0.08) inset;
     flex-shrink: 0;
   }
 
@@ -356,6 +397,23 @@
     font-weight: bold;
     font-family: monospace;
     font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(248, 113, 113, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+  }
+
+  .da-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f87171;
+    box-shadow: 0 0 5px #f87171;
+    flex-shrink: 0;
   }
 
   .conn-dot {
@@ -494,6 +552,22 @@
     pointer-events: auto;
   }
 
+  .scope-dock {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    pointer-events: none;
+    max-width: 480px;
+  }
+
+  .scope-dock :global(.scope-panel) {
+    pointer-events: auto;
+    background: rgba(13, 13, 18, 0.88);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  }
+
   .inline-link {
     background: none;
     border: none;
@@ -530,18 +604,49 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 16px;
+    padding: 7px 16px;
     border-top: 1px solid var(--border-primary);
     background: var(--bg-secondary);
+    box-shadow: 0 -1px 0 rgba(68, 170, 153, 0.08) inset;
     font-size: 11px;
     font-family: monospace;
     flex-shrink: 0;
   }
 
-  .footer-da { font-weight: bold; }
+  .footer-da { font-weight: bold; letter-spacing: 0.3px; }
   .footer-sep { color: var(--text-disabled); }
   .footer-status { color: var(--text-muted); margin-left: auto; }
   .footer-phase { color: #fb923c; }
+
+  /* Monitor-style channel strip — polygraph/chart-recorder inspired:
+     each zone reads like a labeled channel with its own indicator light. */
+  .footer-channels {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .footer-channel {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .channel-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .channel-label {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  .channel-value {
+    color: var(--text-secondary, #ccc);
+  }
 
   /* Phase indicator */
   .phase-indicator {

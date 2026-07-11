@@ -1,6 +1,6 @@
 <script>
   /**
-   * Socratic Tuner - Main Application
+   * Gemma Studio - Main Application
    *
    * A desktop application for Socratic finetuning of LLMs
    * with real-time neurotransmitter signal visualization.
@@ -10,19 +10,17 @@
   import {
     currentView, activeDiscourse, activeExperiment,
     pythonStatus, notifications, totalTurns, totalDelta,
-    activeAdapter, addNotification
+    activeAdapter, addNotification, layerDistribution
   } from './lib/stores.js';
   import { getPythonStatus, startPythonBackend, stopPythonBackend, getInferenceStatus } from './lib/api.js';
-  import { NEUROTRANSMITTERS } from './lib/neurotransmitters.js';
   import { MODELS, DEFAULT_MODEL } from './lib/models.js';
   import { getStatusColor } from './lib/statusColors.js';
-
-  import SignalMonitor from './components/SignalMonitor.svelte';
+  import { MINDS } from './lib/minds/index.js';
   import DiscourseRunner from './components/DiscourseRunner.svelte';
   import ExperimentPanel from './components/ExperimentPanel.svelte';
   import DocumentViewer from './components/DocumentViewer.svelte';
   import AdapterManager from './components/AdapterManager.svelte';
-  import ActivationVisualizer from './components/ActivationVisualizer.svelte';
+  import LayerStrip from './components/discourse-runner/LayerStrip.svelte';
   import ModelSelector from './components/ModelSelector.svelte';
   import Encyclopedia from './components/Encyclopedia.svelte';
   import TopicsExplorer from './components/TopicsExplorer.svelte';
@@ -32,7 +30,7 @@
   import InferenceMonitor from './components/InferenceMonitor.svelte';
   import TransformerVisuals from './components/TransformerVisuals.svelte';
   import LearningDiscourses from './components/LearningDiscourses.svelte';
-  import ServerControl from './components/ServerControl.svelte';
+  import Servers from './components/Servers.svelte';
   import Memory from './components/Memory.svelte';
   import EmergentMind from './components/EmergentMind.svelte';
   import MetacognitionPanel from './components/MetacognitionPanel.svelte';
@@ -43,6 +41,17 @@
   import SignalAtlas from './components/SignalAtlas.svelte';
   import SignalLevelsDashboard from './components/SignalLevelsDashboard.svelte';
   import SignalCascade from './components/SignalCascade.svelte';
+  import PacketExplorer from './components/PacketExplorer.svelte';
+  import Resources from './components/Resources.svelte';
+  import SystemHealth from './components/SystemHealth.svelte';
+  import Topology from './components/Topology.svelte';
+  import GpuControl from './components/GpuControl.svelte';
+  import SimpleChat from './components/SimpleChat.svelte';
+  import GemmaStudio from './components/GemmaStudio.svelte';
+  import GemmaChat from './components/GemmaChat.svelte';
+  import GemmaSurgery from './components/GemmaSurgery.svelte';
+  import VmMapExplorer from './components/VmMapExplorer.svelte';
+  import ModelSurgery from './components/ModelSurgery.svelte';
 
   let sidebarCollapsed = false;
   let selectedMindForDiscourse = null;
@@ -52,31 +61,43 @@
   let inferenceStatus = null;
   let inferencePoll = null;
 
-  // Expanded navigation with all tabs
+  // Navigation organized for local-first workflow
+  // Fleet/infrastructure moved to bottom - local development priority
   const views = [
     { id: 'emergent-mind', name: 'Emergent Mind', icon: '🌱', section: 'Start' },
-    { id: 'server', name: 'Server', icon: '🖥️', section: 'Setup' },
-    { id: 'memory', name: 'Memory', icon: '🧠', section: 'Setup' },
-    { id: 'kv-cache', name: 'KV Cache', icon: '🗄️', section: 'Setup' },
-    { id: 'control', name: 'Control', icon: '🎛️', section: 'Setup' },
-    { id: 'models', name: 'Models', icon: '🤖', section: 'Setup' },
-    { id: 'topics', name: 'Topics', icon: '💡', section: 'Setup' },
-    { id: 'prompts', name: 'Prompts', icon: '📝', section: 'Setup' },
+    { id: 'discourse', name: 'Discourse', icon: '🧠', section: 'Start' },
+    { id: 'system-health', name: 'Health', icon: '🩺', section: 'Start' },
     { id: 'workbench', name: 'Workbench', icon: '🔧', section: 'Run' },
     { id: 'torch-tuner', name: 'Torch Tuner', icon: '🔥', section: 'Run' },
+    { id: 'gemma-studio', name: 'Gemma Studio', icon: '✦', section: 'Run' },
+    { id: 'gemma-chat', name: 'Gemma', icon: '💠', section: 'Run' },
+    { id: 'gemma-surgery', name: 'Surgery (old)', icon: '🔬', section: 'Run' },
+    { id: 'vmmap', name: 'Memory Scan', icon: '🧬', section: 'Run' },
+    { id: 'model-surgery', name: 'Model Surgery', icon: '🩻', section: 'Run' },
     { id: 'signal-atlas', name: 'Signal Atlas', icon: '🌐', section: 'Run' },
-    { id: 'discourse', name: 'Discourse', icon: '💬', section: 'Run' },
-    { id: 'experiments', name: 'Experiments', icon: '🧪', section: 'Run' },
+    { id: 'packets', name: 'Packets', icon: '📦', section: 'Run' },
+    { id: 'models', name: 'Gemma', icon: '💎', section: 'Resources' },
+    { id: 'kv-cache', name: 'KV Cache', icon: '🗄️', section: 'Resources' },
+    { id: 'control', name: 'Control', icon: '🎛️', section: 'Resources' },
+    { id: 'gpu', name: 'GPU', icon: '⚡', section: 'Resources' },
+    { id: 'memory', name: 'Memory', icon: '🧠', section: 'Resources' },
+    { id: 'topics', name: 'Topics', icon: '💡', section: 'Resources' },
+    { id: 'prompts', name: 'Prompts', icon: '📝', section: 'Resources' },
+    { id: 'simpleton', name: 'Folks', icon: '👨\u200d🌾', section: 'Resources' },
     { id: 'learning', name: 'Learning', icon: '🎓', section: 'Reference' },
     { id: 'signal-levels', name: 'Signal Levels', icon: '📡', section: 'Reference' },
+    { id: 'experiments', name: 'Experiments', icon: '🧪', section: 'Run' },
     { id: 'signal-cascade', name: 'Signal Cascade', icon: '🌊', section: 'Reference' },
     { id: 'documents', name: 'Documents', icon: '📄', section: 'Reference' },
     { id: 'encyclopedia', name: 'Encyclopedia', icon: '📚', section: 'Reference' },
+    { id: 'topology', name: 'Topology', icon: '🏗️', section: 'Reference' },
     { id: 'visuals', name: 'Visuals', icon: '🔮', section: 'Reference' },
     { id: 'metacognition', name: 'Metacognition', icon: '🪞', section: 'Analysis' },
     { id: 'benchmarks', name: 'Benchmarks', icon: '📈', section: 'Analysis' },
     { id: 'adapters', name: 'Adapters', icon: '💾', section: 'Output' },
-    { id: 'reports', name: 'Reports', icon: '📊', section: 'Output' }
+    { id: 'reports', name: 'Reports', icon: '📊', section: 'Output' },
+    { id: 'servers', name: 'Servers', icon: '🖥️', section: 'Infrastructure' },
+    { id: 'resources', name: 'Resources', icon: '📊', section: 'Infrastructure' }
   ];
 
   // Group views by section
@@ -85,6 +106,11 @@
     acc[view.section].push(view);
     return acc;
   }, {});
+
+  // Minds summary data — surfaced in the Discourse sidebar
+  const mindsTotalCount = MINDS.length;
+  const mindsDomainCount = new Set(MINDS.map(m => m.domain)).size;
+  const mindsPreview = MINDS.slice(0, 6);
 
   async function refreshInferenceStatus() {
     try {
@@ -102,7 +128,7 @@
       console.warn('Could not get Python status:', e);
     }
     refreshInferenceStatus();
-    inferencePoll = setInterval(refreshInferenceStatus, 5000);
+    // polling disabled
   });
 
   onDestroy(() => {
@@ -111,6 +137,7 @@
 
   $: serverRunning = inferenceStatus?.server_status === 'running';
   $: serverModel = inferenceStatus?.loaded_model || null;
+  $: serverModelShort = serverModel ? 'Local - Gemma 4 31B' : null;
 
   async function togglePython() {
     if ($pythonStatus === 'ready' || $pythonStatus === 'starting') {
@@ -178,7 +205,7 @@
     <div class="logo">
       <span class="icon">🧠</span>
       {#if !sidebarCollapsed}
-        <span class="title">Socratic Tuner</span>
+        <span class="title">Gemma Studio</span>
       {/if}
     </div>
 
@@ -188,7 +215,7 @@
         {#if serverRunning && serverModel}
           <div class="model-row">
             <span class="model-status-dot" style="background: #4CAF50"></span>
-            <span class="model-name">{serverModel}</span>
+            <span class="model-name">{serverModelShort}</span>
           </div>
         {:else if inferenceStatus?.server_status === 'starting'}
           <div class="model-row">
@@ -246,6 +273,21 @@
     </nav>
 
     <div class="sidebar-footer">
+      <!-- Health indicator — always visible -->
+      <button
+        class="health-indicator"
+        class:active={$currentView === 'system-health'}
+        on:click={() => currentView.set('system-health')}
+        title="System Health"
+      >
+        <span class="health-dot" style="background: {serverRunning ? '#4CAF50' : inferenceStatus?.server_status === 'starting' ? '#fa0' : inferenceStatus?.server_status === 'error' ? '#f44' : '#666'}"></span>
+        {#if !sidebarCollapsed}
+          <span class="health-label">
+            {serverRunning ? 'Healthy' : inferenceStatus?.server_status === 'starting' ? 'Starting' : inferenceStatus?.server_status === 'error' ? 'Error' : 'Offline'}
+          </span>
+        {/if}
+      </button>
+
       <!-- Python status -->
       <div class="status-item">
         <span class="status-dot" style="background: {appStatusColor($pythonStatus)}"></span>
@@ -279,27 +321,33 @@
 
   <!-- Main content area -->
   <div class="main">
-    <!-- Top bar with signal monitor (only show on certain views) -->
-    {#if ['discourse', 'experiments'].includes($currentView)}
-      <header class="topbar">
-        <SignalMonitor width={750} height={140} mode="oscilloscope" />
-
-        <div class="quick-stats">
-          {#each Object.entries(NEUROTRANSMITTERS).slice(0, 4) as [key, nt]}
-            <div class="quick-stat" style="border-color: {nt.color}">
-              <span class="icon">{nt.icon}</span>
-              <span class="name">{nt.shortName}</span>
-            </div>
-          {/each}
-        </div>
-      </header>
-    {/if}
+    <!-- Signal monitor available in dedicated views (Signal Atlas, Workbench) -->
 
     <!-- Content area -->
-    <div class="content" class:full-height={!['discourse', 'experiments'].includes($currentView)}>
+    <div class="content full-height">
       <!-- TorchTuner: always mounted (preserves session, connection, turns) -->
       <div class="keep-alive" style="display: {$currentView === 'torch-tuner' ? 'contents' : 'none'}">
         <TorchTuner />
+      </div>
+      <!-- GemmaStudio: always mounted (preserves matrix state) -->
+      <div class="keep-alive" style="display: {$currentView === 'gemma-studio' ? 'contents' : 'none'}">
+        <GemmaStudio />
+      </div>
+      <!-- GemmaChat: always mounted (preserves conversation) -->
+      <div class="keep-alive" style="display: {$currentView === 'gemma-chat' || $currentView === 'chat' ? 'contents' : 'none'}">
+        <GemmaChat />
+      </div>
+      <!-- VMMap: always mounted (preserves scan state + tags) -->
+      <div class="keep-alive" style="display: {$currentView === 'vmmap' ? 'contents' : 'none'}">
+        <VmMapExplorer />
+      </div>
+      <!-- GemmaSurgery: always mounted (preserves surgery state + history) -->
+      <div class="keep-alive" style="display: {$currentView === 'gemma-surgery' ? 'contents' : 'none'}">
+        <GemmaSurgery />
+      </div>
+      <!-- ModelSurgery: consolidated Plan/Attachment/Log suite, always mounted -->
+      <div class="keep-alive" style="display: {$currentView === 'model-surgery' ? 'contents' : 'none'}">
+        <ModelSurgery />
       </div>
       <!-- Workbench: always mounted (preserves experiment state) -->
       <div class="keep-alive" style="display: {$currentView === 'workbench' ? 'contents' : 'none'}">
@@ -318,8 +366,21 @@
           }}
         />
 
-      {:else if $currentView === 'server'}
-        <ServerControl />
+      {:else if $currentView === 'minds'}
+        <EmergentMind
+          initialTab="minds"
+          on:navigate={(e) => currentView.set(e.detail.view)}
+          on:startDiscourse={(e) => {
+            selectedMindForDiscourse = e.detail.mind;
+            currentView.set('discourse');
+          }}
+        />
+
+      {:else if $currentView === 'servers'}
+        <Servers />
+
+      {:else if $currentView === 'gpu'}
+        <GpuControl />
 
       {:else if $currentView === 'memory'}
         <Memory />
@@ -331,7 +392,7 @@
         <ControlPanel
           on:openAdapters={() => currentView.set('adapters')}
           on:openExperiments={() => currentView.set('experiments')}
-          on:goToServer={() => currentView.set('server')}
+          on:goToServer={() => currentView.set('servers')}
           on:testAdapter={() => currentView.set('discourse')}
         />
 
@@ -347,12 +408,38 @@
       {:else if $currentView === 'discourse'}
         <div class="layout-split">
           <div class="panel-main">
-            <DiscourseRunner height={500} preselectedMind={selectedMindForDiscourse} />
+            <DiscourseRunner preselectedMind={selectedMindForDiscourse} />
           </div>
-          <div class="panel-side">
-            <ActivationVisualizer mode="layer" width={350} />
+          <div class="panel-side layer-sidebar">
+            <div class="minds-summary">
+              <div class="minds-summary-header">
+                <span class="minds-summary-icon">🧠</span>
+                <span class="minds-summary-title">Minds</span>
+                <span class="minds-summary-count">{mindsTotalCount}</span>
+              </div>
+              <div class="minds-summary-sub">{mindsDomainCount} domains available</div>
+              <div class="minds-summary-list">
+                {#each mindsPreview as mind}
+                  <div class="minds-summary-item" title={mind.description}>
+                    <span class="minds-summary-dot" style="background: {mind.color}"></span>
+                    <span class="minds-summary-name">{mind.shortName}</span>
+                  </div>
+                {/each}
+              </div>
+            </div>
+            {#if $layerDistribution?.percentages}
+              <LayerStrip percentages={$layerDistribution.percentages} fill={true} />
+            {:else}
+              <div class="empty-layers">80 layers will appear after first turn</div>
+            {/if}
           </div>
         </div>
+
+      {:else if $currentView === 'simpleton'}
+        <SimpleChat />
+
+      {:else if $currentView === 'chat'}
+        <SimpleChat />
 
       {:else if $currentView === 'experiments'}
         <ExperimentPanel />
@@ -363,6 +450,9 @@
       {:else if $currentView === 'signal-levels'}
         <SignalLevelsDashboard />
 
+      {:else if $currentView === 'packets'}
+        <PacketExplorer />
+
       {:else if $currentView === 'signal-cascade'}
         <SignalCascade />
 
@@ -371,6 +461,9 @@
 
       {:else if $currentView === 'encyclopedia'}
         <Encyclopedia />
+
+      {:else if $currentView === 'topology'}
+        <Topology />
 
       {:else if $currentView === 'visuals'}
         <TransformerVisuals />
@@ -383,6 +476,12 @@
 
       {:else if $currentView === 'adapters'}
         <AdapterManager />
+
+      {:else if $currentView === 'resources'}
+        <Resources />
+
+      {:else if $currentView === 'system-health'}
+        <SystemHealth />
 
       {:else if $currentView === 'reports'}
         <TrainingReports />
@@ -638,6 +737,42 @@
     border-top: 1px solid var(--border-primary);
   }
 
+  .health-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-secondary);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .health-indicator:hover {
+    background: var(--bg-hover);
+    border-color: var(--text-muted);
+  }
+
+  .health-indicator.active {
+    border-color: var(--accent-primary);
+  }
+
+  .health-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px currentColor;
+  }
+
+  .health-label {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
   .status-item {
     display: flex;
     align-items: center;
@@ -711,41 +846,6 @@
     min-width: 0;
   }
 
-  .topbar {
-    display: flex;
-    gap: 16px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-primary);
-    background: var(--bg-primary);
-  }
-
-  .quick-stats {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    justify-content: center;
-  }
-
-  .quick-stat {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 8px;
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 4px;
-    border-left: 3px solid;
-    font-size: 10px;
-  }
-
-  .quick-stat .icon {
-    font-size: 12px;
-  }
-
-  .quick-stat .name {
-    color: var(--text-muted);
-    font-weight: bold;
-  }
-
   .content {
     flex: 1;
     padding: 16px;
@@ -765,11 +865,95 @@
   .panel-main {
     flex: 1;
     min-width: 0;
+    height: 100%;
   }
 
   .panel-side {
     width: 380px;
     flex-shrink: 0;
+  }
+
+  .panel-side.layer-sidebar {
+    width: 140px;
+    padding: 8px;
+    background: #0d0d12;
+    border: 1px solid #1a1a24;
+    border-radius: 8px;
+  }
+
+  .empty-layers {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #444;
+    font-size: 11px;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .minds-summary {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1a1a24;
+  }
+
+  .minds-summary-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .minds-summary-icon {
+    font-size: 12px;
+  }
+
+  .minds-summary-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #ccc;
+    flex: 1;
+  }
+
+  .minds-summary-count {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9370DB;
+  }
+
+  .minds-summary-sub {
+    font-size: 10px;
+    color: #666;
+    margin-top: 2px;
+  }
+
+  .minds-summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 6px;
+  }
+
+  .minds-summary-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: #aaa;
+    overflow: hidden;
+  }
+
+  .minds-summary-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .minds-summary-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Notifications */

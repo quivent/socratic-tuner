@@ -236,7 +236,7 @@
   onMount(async () => {
     await loadAllData();
     startAnimation();
-    pollInterval = setInterval(refreshData, 3000);
+    // polling disabled
   });
 
   onDestroy(() => {

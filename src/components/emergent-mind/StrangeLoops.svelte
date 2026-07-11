@@ -65,7 +65,7 @@
     await loadEmergentState();
 
     // Start polling for live updates
-    pollInterval = setInterval(pollIfActive, 4000);
+    // polling disabled
   });
 
   onDestroy(() => {

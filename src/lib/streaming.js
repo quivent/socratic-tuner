@@ -4,7 +4,7 @@
  * Async generator that streams chat completions from OpenAI-compatible
  * or Ollama APIs. Yields events: token, usage, tool_calls, done.
  *
- * Ported from Camel's streaming.ts for Socratic Tuner workbench.
+ * Ported from Camel's streaming.ts for Gemma Studio workbench.
  */
 
 const DEFAULT_MAX_TOKENS = 4096;
@@ -148,20 +148,20 @@ export async function* streamChat(req) {
 }
 
 /**
- * Parse Llama-native tool call formats from raw model output.
+ * Parse Gemma-native tool call formats from raw model output.
  * Supports:
- *   - Llama 3.1: <function=name>{"key":"value"}</function>
- *   - Llama 3.2/3.3: [tool_name(key="value", key2="value2")]
+ *   - Gemma 3.1: <function=name>{"key":"value"}</function>
+ *   - Gemma 3.2/3.3: [tool_name(key="value", key2="value2")]
  *   - Raw JSON: {"name": "tool_name", "parameters": {...}}
  *
  * @param {string} response - Raw model output text
  * @param {Set<string>} [knownToolNames] - Valid tool names for JSON validation
  * @returns {import('./tools.js').ToolCallInfo[]}
  */
-export function parseLlamaToolCalls(response, knownToolNames) {
+export function parseGemmaToolCalls(response, knownToolNames) {
   const calls = [];
 
-  // Llama 3.1 format: <function=name>{...}</function>
+  // Gemma 3.1 format: <function=name>{...}</function>
   const fnRegex = /<function=(\w+)>([\s\S]*?)<\/function>/g;
   let match;
   while ((match = fnRegex.exec(response)) !== null) {
@@ -176,7 +176,7 @@ export function parseLlamaToolCalls(response, knownToolNames) {
   }
   if (calls.length > 0) return calls;
 
-  // Llama 3.2/3.3 fallback: [tool_name(key="value")]
+  // Gemma 3.2/3.3 fallback: [tool_name(key="value")]
   const bracketRegex = /\[(\w+)\(([^)]*)\)\]/g;
   while ((match = bracketRegex.exec(response)) !== null) {
     const name = match[1];

@@ -1,6 +1,6 @@
 # Future Research Directions: Forward Pass Signal Instrumentation
 
-The Socratic Tuner's signal extraction pipeline currently observes five per-layer signal families (attention entropy, residual stream norms, gate sparsity, RMS scale, Q-projection cosine) across 80 transformer layers, aggregated into five neurotransmitter-analog zones (GLU 0-10, GABA 10-20, ACh 20-50, NE 50-70, DA 70-80). This document describes research directions that become tractable once this instrumentation is in place.
+The Gemma Studio's signal extraction pipeline currently observes five per-layer signal families (attention entropy, residual stream norms, gate sparsity, RMS scale, Q-projection cosine) across 80 transformer layers, aggregated into five neurotransmitter-analog zones (GLU 0-10, GABA 10-20, ACh 20-50, NE 50-70, DA 70-80). This document describes research directions that become tractable once this instrumentation is in place.
 
 The common thread: signals extracted during generation are not just telemetry to be logged. They encode the model's internal reasoning process at each layer and each turn. The directions below move progressively from visualization to closed-loop control.
 

@@ -1,12 +1,12 @@
 //! KV Cache Memory Manager for Multi-Mind Systems
 //!
-//! Provides tiered memory management for KV caches across 69 minds:
+//! Provides tiered memory management for KV caches across 64 minds:
 //! - Hot tier: 25 minds in unified memory (60 GB budget)
 //! - Cold tier: Remaining minds on NVMe disk (~0.5s swap time)
 //!
 //! Architecture:
 //! - 128 GB unified memory Mac
-//! - Llama 3.3 70B (40 GB model weights)
+//! - Gemma 3.3 70B (40 GB model weights)
 //! - int8 quantized KV caches (15K tokens per mind)
 //!
 //! Memory budget: 60 GB for hot mind pools

@@ -13,7 +13,7 @@ mod tests {
 
         // Should be at current version
         let version = db.get_schema_version().unwrap();
-        assert_eq!(version, 10);
+        assert_eq!(version, 11);
     }
 
     #[test]

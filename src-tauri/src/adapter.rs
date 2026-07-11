@@ -15,8 +15,8 @@ pub fn adapters_dir() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             std::env::var("HOME")
-                .map(|h| PathBuf::from(h).join(".socratic-tuner/adapters"))
-                .unwrap_or_else(|_| PathBuf::from(".socratic-tuner/adapters"))
+                .map(|h| PathBuf::from(h).join(".gemma-studio/adapters"))
+                .unwrap_or_else(|_| PathBuf::from(".gemma-studio/adapters"))
         })
 }
 
@@ -45,7 +45,7 @@ impl Default for AdapterMetadata {
             created_at: chrono::Utc::now().to_rfc3339(),
             discourse_id: None,
             notes: None,
-            base_model: "llama-3.2-1B".to_string(),
+            base_model: "gemma-3.2-1B".to_string(),
             rank: 16,
             alpha: 32.0,
         }

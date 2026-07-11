@@ -26,7 +26,7 @@
   const dispatch = createEventDispatcher();
 
   // State
-  let selectedModel = '3B';
+  let selectedModel = '31B';
   let ntWeights = {
     dopamine: 1.0, gaba: 0.8, ne: 0.6,
     ach: 0.5, serotonin: 0.4, glutamate: 0.3

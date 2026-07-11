@@ -40,6 +40,11 @@ impl Database {
         Ok(Self { conn })
     }
 
+    /// Get a reference to the underlying rusqlite connection
+    pub fn conn(&self) -> &Connection {
+        &self.conn
+    }
+
     pub fn get_schema_version(&self) -> Result<i32> {
         self.conn
             .query_row("SELECT MAX(version) FROM schema_version", [], |row| {

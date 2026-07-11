@@ -1,6 +1,6 @@
-//! Socratic Tuner - Desktop application for Socratic finetuning
+//! Gemma Studio - Desktop application for Socratic finetuning
 //!
-//! This crate provides the Tauri backend for the Socratic Tuner application.
+//! This crate provides the Tauri backend for the Gemma Studio application.
 
 pub mod adapter;
 pub mod benchmarking;
@@ -8,13 +8,15 @@ pub mod calibrated_benchmark;
 pub mod metacognition;
 pub mod memory_watchdog;
 pub mod arena;
+#[cfg(feature = "tauri-app")]
 pub mod commands;
 pub mod db;
+pub mod neural;
 // emergent module extracted to external crate: emergent-mind
 pub mod generation;
 pub mod genius_matrix;
 pub mod inference_engine;
-pub mod instrumented_llama;
+pub mod instrumented_gemma;
 pub mod kv_cache;
 pub mod kv_extraction;
 pub mod math;
@@ -30,25 +32,37 @@ pub mod speculative;
 pub mod tokenizer;
 pub mod torch_tuner;
 pub mod training_loop;
+pub mod vmmap;
+pub mod vmmap_surgery;
 
-use commands::AppState;
-use commands::benchmarking::BenchmarkState;
-use commands::calibrated_benchmark::{CalibratedBenchmarkState, MultiClassBenchmarkState};
-use commands::competition::CompetitionState;
-use commands::emergent::EmergentState;
-use commands::kv_cache::KVCacheState;
-use commands::repository_benchmark::RepositoryBenchmarkState;
-use db::Database;
-use inference_engine::InferenceEngineState;
-use mlx::MLXManager;
-use python::PythonManager;
-use signal_tracker::SignalTracker;
-use torch_tuner::TorchTunerState;
-use training_loop::TrainingLoopState;
+#[cfg(feature = "tauri-app")]
+mod _tauri_app {
+    pub use crate::commands::AppState;
+    pub use crate::commands::benchmarking::BenchmarkState;
+    pub use crate::commands::calibrated_benchmark::{CalibratedBenchmarkState, MultiClassBenchmarkState};
+    pub use crate::commands::competition::CompetitionState;
+    pub use emergent_app::EmergentState;
+    pub use crate::commands::kv_cache::KVCacheState;
+    pub use crate::commands::repository_benchmark::RepositoryBenchmarkState;
+    pub use crate::db::Database;
+    pub use eigen_db::MindsDb;
+    pub use crate::inference_engine::InferenceEngineState;
+    pub use crate::mlx::MLXManager;
+    pub use crate::python::PythonManager;
+    pub use crate::signal_tracker::SignalTracker;
+    pub use crate::torch_tuner::TorchTunerState;
+    pub use crate::training_loop::TrainingLoopState;
+}
+
+#[cfg(feature = "tauri-app")]
+use _tauri_app::*;
+#[cfg(feature = "tauri-app")]
 use std::sync::{Arc, Mutex};
+#[cfg(feature = "tauri-app")]
 use tauri::Manager;
 
 /// Create and configure the Tauri application
+#[cfg(feature = "tauri-app")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Initialize logging
@@ -62,16 +76,16 @@ pub fn run() {
     memory_watchdog::start_global_watchdog();
 
     // Determine data directory for app storage
-    // Uses SOCRATIC_DATA_PATH env var, or defaults to ~/.socratic-tuner
-    let data_dir = std::env::var("SOCRATIC_DATA_PATH").unwrap_or_else(|_| {
+    // Uses GEMMA_STUDIO_DATA_PATH env var, or defaults to ~/.gemma-studio
+    let data_dir = std::env::var("GEMMA_STUDIO_DATA_PATH").unwrap_or_else(|_| {
         std::env::var("HOME")
-            .map(|h| format!("{}/.socratic-tuner", h))
-            .unwrap_or_else(|_| ".socratic-tuner".to_string())
+            .map(|h| format!("{}/.gemma-studio", h))
+            .unwrap_or_else(|_| ".gemma-studio".to_string())
     });
 
     // Initialize database
     std::fs::create_dir_all(&data_dir).expect("Failed to create data directory");
-    let db_path = format!("{}/socratic_tuner.db", data_dir);
+    let db_path = format!("{}/gemma_studio.db", data_dir);
     let db = Database::new(&db_path).expect("Failed to initialize database");
 
     // Initialize Python manager
@@ -93,7 +107,13 @@ pub fn run() {
 
     // Initialize emergent identity model state
     // Concepts and dimensions emerge from Socratic discourse
-    let emergent_state = EmergentState::new(&data_dir);
+    // docs_path points to project root so read_genotype_json can find docs/65th-mind/
+    let project_root = {
+        let mut p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        p.pop(); // src-tauri -> project root
+        p.to_string_lossy().to_string()
+    };
+    let emergent_state = EmergentState::with_docs_path(&data_dir, project_root);
 
     // Initialize training loop state with persistence
     // Connects KV cache signals → emergent model → training data
@@ -118,6 +138,10 @@ pub fn run() {
     // Initialize genius matrix state (64 minds × 64 dimensions)
     // Pre-built semantic index of famous minds
     let genius_state = commands::genius::GeniusState::new();
+
+    // Initialize shared minds database (~/.eigen/minds.db)
+    // 64 minds, 7 categories, 35 specialties, 320 scores — shared with emergent-app
+    let minds_db = Mutex::new(MindsDb::open().expect("Failed to initialize shared minds database"));
 
     // Initialize Rust-native inference engine (candle + Metal)
     let inference_engine_state = InferenceEngineState::new()
@@ -152,8 +176,11 @@ pub fn run() {
         .manage(calibrated_benchmark_state)
         .manage(multiclass_benchmark_state)
         .manage(genius_state)
+        .manage(minds_db)
         .manage(inference_engine_state)
         .manage(torch_tuner_state)
+        .manage(commands::vmmap::VmMapState::default())
+        .manage(commands::vmmap_surgery::SurgeryState::default())
         .manage(Arc::new(llm_tools::ToolRegistry::default()))
         .setup(|app| {
             #[cfg(debug_assertions)]
@@ -362,7 +389,7 @@ pub fn run() {
             commands::training_loop_set_variance_factor,
             commands::training_loop_get_variance_factor,
             // Minds commands
-            commands::list_available_minds,
+            commands::misc::list_available_minds,
             // Shell commands (for process introspection)
             commands::run_shell_command,
             // Metacognition commands
@@ -487,6 +514,7 @@ pub fn run() {
             commands::suggest_tool_schemas,
             commands::classify_tool_result,
             // Torch Tuner commands (GUI equivalent of torch-tuner session REPL)
+            commands::tt_probe,
             commands::tt_connect,
             commands::tt_ask,
             commands::tt_get_signals,
@@ -540,6 +568,78 @@ pub fn run() {
             commands::tt_list_packet_sessions,
             // WebView console capture
             commands::webview_log,
+            // Deploy commands (remote GPU server management)
+            commands::deploy_status,
+            commands::deploy_run,
+            commands::deploy_init,
+            commands::deploy_verify,
+            commands::deploy_stop,
+            commands::deploy_restart,
+            commands::deploy_list_servers,
+            commands::deploy_lambda_instances,
+            commands::deploy_add_server,
+            commands::deploy_remove_server,
+            commands::deploy_clear_fleet,
+            commands::deploy_sync_fleet,
+            commands::deploy_get_lambda_key,
+            commands::deploy_set_lambda_key,
+            // GPU control panel commands
+            commands::gpu_read_manifest,
+            commands::gpu_query_hardware,
+            commands::gpu_probe_models,
+            // Resource monitoring commands
+            commands::resource_tt_state_size,
+            commands::resource_snapshot,
+            // Neural learnings engine commands
+            commands::neural_recall,
+            commands::neural_reinforce,
+            commands::neural_consolidate,
+            commands::neural_health,
+            // VMMap explorer commands
+            commands::vmmap_find_pid,
+            commands::vmmap_scan_regions,
+            commands::vmmap_tag_region,
+            commands::vmmap_batch_tag,
+            commands::vmmap_untag_region,
+            commands::vmmap_clear_tags,
+            commands::vmmap_get_tags,
+            commands::vmmap_inject,
+            commands::vmmap_read_value,
+            commands::vmmap_extract_tagged,
+            // VMMap Model Surgery Suite commands
+            commands::vmmap_surgery::surgery_find_pid,
+            commands::vmmap_surgery::surgery_scan,
+            commands::vmmap_surgery::surgery_get_suggestions,
+            commands::vmmap_surgery::surgery_tag_region,
+            commands::vmmap_surgery::surgery_batch_tag,
+            commands::vmmap_surgery::surgery_untag_region,
+            commands::vmmap_surgery::surgery_clear_tags,
+            commands::vmmap_surgery::surgery_get_tags,
+            commands::vmmap_surgery::surgery_inject,
+            commands::vmmap_surgery::surgery_undo,
+            commands::vmmap_surgery::surgery_get_history,
+            commands::vmmap_surgery::surgery_get_summary,
+            commands::vmmap_surgery::surgery_read_values,
+            commands::vmmap_surgery::surgery_get_monitoring,
+            commands::vmmap_surgery::surgery_get_trend,
+            commands::vmmap_surgery::surgery_get_safety,
+            commands::vmmap_surgery::surgery_set_safety,
+            commands::vmmap_surgery::surgery_validate,
+            commands::vmmap_surgery::surgery_list_profiles,
+            commands::vmmap_surgery::surgery_apply_profile,
+            commands::vmmap_surgery::surgery_read_single,
+            commands::vmmap_surgery::surgery_write_single,
+            commands::vmmap_surgery::surgery_accept_suggestions,
+            commands::vmmap_surgery::surgery_save_plan,
+            commands::vmmap_surgery::surgery_load_plan,
+            commands::vmmap_surgery::surgery_list_plans,
+            commands::vmmap_surgery::surgery_delete_plan,
+            commands::vmmap_surgery::surgery_new_plan,
+            commands::vmmap_surgery::surgery_new_plan_from_preset,
+            commands::vmmap_surgery::surgery_export_plan,
+            commands::vmmap_surgery::surgery_apply_plan,
+            commands::vmmap_surgery::surgery_read_log,
+            commands::vmmap_surgery::surgery_check_prior_injections,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

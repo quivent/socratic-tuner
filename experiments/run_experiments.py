@@ -497,7 +497,7 @@ class ExperimentRunner:
     def run_all(self):
         """Run all experiments and save results."""
         print("\n" + "#"*70)
-        print("# SOCRATIC TUNER EXPERIMENT SUITE")
+        print("# GEMMA STUDIO EXPERIMENT SUITE")
         print("# " + datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         print("#"*70)
 

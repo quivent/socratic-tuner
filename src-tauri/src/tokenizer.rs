@@ -16,9 +16,9 @@ static TOKENIZER_CACHE: once_cell::sync::Lazy<RwLock<HashMap<String, Arc<Tokeniz
 fn get_tokenizer_path(model_id: &str) -> Result<PathBuf, String> {
     // Map model IDs to HuggingFace cache paths
     let hf_model = match model_id {
-        "1B" => "mlx-community/Llama-3.2-1B-Instruct-4bit",
-        "3B" => "mlx-community/Llama-3.2-3B-Instruct-4bit",
-        "70B" => "mlx-community/Llama-3.3-70B-Instruct-4bit",
+        "1B" => "mlx-community/Gemma-3.2-1B-Instruct-4bit",
+        "3B" => "mlx-community/Gemma-3.2-3B-Instruct-4bit",
+        "70B" => "mlx-community/Gemma-3.3-70B-Instruct-4bit",
         other => other, // Allow direct model paths
     };
 
@@ -32,7 +32,7 @@ fn get_tokenizer_path(model_id: &str) -> Result<PathBuf, String> {
         });
 
     // Convert model name to cache directory format
-    // e.g., "mlx-community/Llama-3.2-1B-Instruct-4bit" -> "models--mlx-community--Llama-3.2-1B-Instruct-4bit"
+    // e.g., "mlx-community/Gemma-3.2-1B-Instruct-4bit" -> "models--mlx-community--Gemma-3.2-1B-Instruct-4bit"
     let cache_dir_name = format!("models--{}", hf_model.replace('/', "--"));
     let cache_dir = PathBuf::from(&hf_cache).join(&cache_dir_name);
 
@@ -139,7 +139,7 @@ pub fn encode_chat(
 ) -> Result<Vec<u32>, String> {
     let tokenizer = get_tokenizer(model_id)?;
 
-    // Build Llama 3 chat format
+    // Build Gemma 3 chat format
     // <|begin_of_text|><|start_header_id|>system<|end_header_id|>
     // {system_message}<|eot_id|>
     // <|start_header_id|>user<|end_header_id|>

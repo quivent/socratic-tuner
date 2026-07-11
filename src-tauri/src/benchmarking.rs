@@ -1,4 +1,4 @@
-//! Sophisticated Benchmarking System for Socratic Tuner
+//! Sophisticated Benchmarking System for Gemma Studio
 //!
 //! Integrates concepts from:
 //! - portfolio-analysis: Confidence intervals, uncertainty tracking, paradigm potential

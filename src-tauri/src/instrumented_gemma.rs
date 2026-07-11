@@ -1,6 +1,6 @@
-//! Instrumented quantized Llama model with per-layer activation capture.
+//! Instrumented quantized Gemma model with per-layer activation capture.
 //!
-//! This is a reimplementation of `candle_transformers::models::quantized_llama`
+//! This is a reimplementation of `candle_transformers::models::quantized_gemma`
 //! with public fields, enabling access to per-layer residual stream tensors
 //! for neurotransmitter zone signal extraction.
 //!
@@ -365,7 +365,7 @@ fn precomput_freqs_cis(
 impl ModelWeights {
     /// Load model weights from a GGUF file.
     ///
-    /// This is functionally identical to `candle_transformers::models::quantized_llama::ModelWeights::from_gguf`
+    /// This is functionally identical to `candle_transformers::models::quantized_gemma::ModelWeights::from_gguf`
     /// but produces our instrumented struct with public fields.
     pub fn from_gguf<R: std::io::Seek + std::io::Read>(
         ct: gguf_file::Content,
@@ -377,20 +377,20 @@ impl ModelWeights {
             Some(v) => Ok(v),
         };
 
-        let n_expert = md_get("llama.expert_count")
+        let n_expert = md_get("gemma.expert_count")
             .and_then(|v| v.to_u32())
             .unwrap_or(0) as usize;
-        let n_expert_used = md_get("llama.expert_used_count")
+        let n_expert_used = md_get("gemma.expert_used_count")
             .and_then(|v| v.to_u32())
             .unwrap_or(0) as usize;
-        let head_count = md_get("llama.attention.head_count")?.to_u32()? as usize;
-        let head_count_kv = md_get("llama.attention.head_count_kv")?.to_u32()? as usize;
-        let block_count = md_get("llama.block_count")?.to_u32()? as usize;
-        let embedding_length = md_get("llama.embedding_length")?.to_u32()? as usize;
-        let rope_dim = md_get("llama.rope.dimension_count")?.to_u32()? as usize;
-        let rms_norm_eps = md_get("llama.attention.layer_norm_rms_epsilon")?.to_f32()? as f64;
+        let head_count = md_get("gemma.attention.head_count")?.to_u32()? as usize;
+        let head_count_kv = md_get("gemma.attention.head_count_kv")?.to_u32()? as usize;
+        let block_count = md_get("gemma.block_count")?.to_u32()? as usize;
+        let embedding_length = md_get("gemma.embedding_length")?.to_u32()? as usize;
+        let rope_dim = md_get("gemma.rope.dimension_count")?.to_u32()? as usize;
+        let rms_norm_eps = md_get("gemma.attention.layer_norm_rms_epsilon")?.to_f32()? as f64;
 
-        let rope_freq_base = md_get("llama.rope.freq_base")
+        let rope_freq_base = md_get("gemma.rope.freq_base")
             .and_then(|m| m.to_f32())
             .unwrap_or(10000f32);
         let (cos, sin) = precomput_freqs_cis(rope_dim, rope_freq_base, device)?;

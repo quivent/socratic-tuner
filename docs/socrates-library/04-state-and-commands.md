@@ -102,8 +102,8 @@ pub const MLX_SERVER_HOST: &str = "127.0.0.1";
 
 ## Data Directory
 
-Set by `SOCRATIC_DATA_PATH` env var, defaults to `~/.socratic-tuner`. Contains:
-- `socratic_tuner.db` (SQLite database)
+Set by `SOCRATIC_DATA_PATH` env var, defaults to `~/.gemma-studio`. Contains:
+- `gemma_studio.db` (SQLite database)
 - Training loop persistence files
 - Emergent model checkpoints
 - KV cache cold storage

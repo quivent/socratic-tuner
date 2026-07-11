@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Download GGUF models for the Socratic Tuner candle inference engine.
+# Download GGUF models for the Gemma Studio candle inference engine.
 #
 # Models are stored in the HuggingFace cache (~/.cache/huggingface/hub/).
 # The candle engine resolves paths from there automatically.

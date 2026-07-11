@@ -1,4 +1,4 @@
-# Socratic Tuner Memory Bloat Audit
+# Gemma Studio Memory Bloat Audit
 
 **Author:** Linus Torvalds (channeled)
 **Date:** January 2026

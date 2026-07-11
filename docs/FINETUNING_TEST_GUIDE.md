@@ -93,7 +93,7 @@ Once you have enough candidates, trigger LoRA training:
 ```js
 await window.__TAURI__.invoke('training_loop_train_lora', {
   request: {
-    output_path: '~/.socratic-tuner/adapters/test-run-1',
+    output_path: '~/.gemma-studio/adapters/test-run-1',
     base_adapter: null
   }
 })
@@ -125,7 +125,7 @@ This POSTs to `/v1/train/socratic` on the MLX server. Takes 30-120 seconds depen
 ```json
 {
   "success": true,
-  "adapter_path": "~/.socratic-tuner/adapters/test-run-1/adapters.safetensors",
+  "adapter_path": "~/.gemma-studio/adapters/test-run-1/adapters.safetensors",
   "before_perplexity": 3.45,
   "after_perplexity": 2.81,
   "improvement": 0.185,
@@ -155,8 +155,8 @@ Send more prompts. The model is now running with the LoRA adapter applied. New t
 ```js
 await window.__TAURI__.invoke('training_loop_train_lora', {
   request: {
-    output_path: '~/.socratic-tuner/adapters/test-run-2',
-    base_adapter: '~/.socratic-tuner/adapters/test-run-1'
+    output_path: '~/.gemma-studio/adapters/test-run-2',
+    base_adapter: '~/.gemma-studio/adapters/test-run-1'
   }
 })
 ```

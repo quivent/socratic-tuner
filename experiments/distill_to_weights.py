@@ -29,7 +29,7 @@ Usage:
         steps=10
     )
 
-Author: Socratic Tuner Project
+Author: Gemma Studio Project
 """
 
 import os

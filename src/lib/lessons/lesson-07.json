@@ -13,7 +13,7 @@
     },
     {
       "heading": "Cache Structure",
-      "content": "For Llama 3.3 70B:\n\n**Shape per layer**: [num_heads, sequence_length, head_dim]\n                     [8, seq_len, 128]\n\n**Total cache**: 80 layers × 2 (K and V) × 8 heads × seq_len × 128 × 2 bytes (fp16)\n\n**At 2K context**:\n  80 × 2 × 8 × 2048 × 128 × 2 = ~655 MB\n\n**At 8K context**:\n  80 × 2 × 8 × 8192 × 128 × 2 = ~2.6 GB\n\nThe cache grows linearly with sequence length!"
+      "content": "For Gemma 4 31B:\n\n**Shape per layer**: [num_heads, sequence_length, head_dim]\n                     [8, seq_len, 128]\n\n**Total cache**: 80 layers × 2 (K and V) × 8 heads × seq_len × 128 × 2 bytes (fp16)\n\n**At 2K context**:\n  80 × 2 × 8 × 2048 × 128 × 2 = ~655 MB\n\n**At 8K context**:\n  80 × 2 × 8 × 8192 × 128 × 2 = ~2.6 GB\n\nThe cache grows linearly with sequence length!"
     },
     {
       "heading": "Generation Flow",

@@ -146,7 +146,7 @@ pub fn empirical_init_session() -> Result<String, String> {
         decay_updates_applied: 0,
         dialogue_history: vec![],
         empirical_data: vec![],
-        n_layers: 80, // Default for Llama-70B
+        n_layers: 80, // Default for Gemma-70B
     };
 
     let mut guard = EMPIRICAL_SESSION.lock().map_err(|e| e.to_string())?;

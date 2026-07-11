@@ -2,7 +2,7 @@
 
 ## What This System Does
 
-Socratic Tuner is a Tauri desktop app (Rust backend + Svelte frontend) where 64 expert minds — historical figures encoded as 32-dimensional embedding vectors — engage in Socratic dialogue with the user. Each mind brings a distinct intellectual perspective: Shannon reasons through information theory, Feynman through first principles, Turing through computation.
+Gemma Studio is a Tauri desktop app (Rust backend + Svelte frontend) where 64 expert minds — historical figures encoded as 32-dimensional embedding vectors — engage in Socratic dialogue with the user. Each mind brings a distinct intellectual perspective: Shannon reasons through information theory, Feynman through first principles, Turing through computation.
 
 During discourse, the system detects when genuine learning occurs. A measurement layer extracts signals from the transformer's KV cache, maps them through neurotransmitter-analog zones, and aggregates them into a dopamine signal — a scalar that answers the question: "Did this exchange produce real understanding?" When the answer is yes, the system feeds that signal into a 41K-parameter emergent identity model (NeurotransmitterModel), which produces steering vectors used to generate LoRA fine-tuning adapters. The LLM gets better at the kind of discourse that actually teaches.
 

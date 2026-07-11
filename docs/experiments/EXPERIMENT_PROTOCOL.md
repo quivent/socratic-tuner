@@ -22,7 +22,7 @@ The protocol addresses three levels of validation:
 
 ### 1.1 System Architecture
 
-The Socratic Tuner extracts signals from Llama model KV cache during generation using the V8 zone mapping:
+The Gemma Studio extracts signals from Llama model KV cache during generation using the V8 zone mapping:
 
 | Zone | Layers | Signal | Biological Analog | Computation |
 |------|--------|--------|-------------------|-------------|
@@ -848,7 +848,7 @@ If primary hypothesis is not confirmed (p > 0.05):
 ### 7.3 Code Artifacts
 
 All code for this experiment will be versioned at:
-`~/socratic-tuner/experiments/signal_validation_v1/`
+`~/gemma-studio/experiments/signal_validation_v1/`
 
 **Structure:**
 ```

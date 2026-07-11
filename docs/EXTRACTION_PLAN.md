@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Extract the emergent identity model from `socratic-tuner` into a standalone Rust crate. The model is already architecturally clean - no Tauri dependencies, no UI entanglement. This is a file system reorganization, not a refactoring.
+Extract the emergent identity model from `gemma-studio` into a standalone Rust crate. The model is already architecturally clean - no Tauri dependencies, no UI entanglement. This is a file system reorganization, not a refactoring.
 
 **Current state**: ~1,830 lines buried in `src-tauri/src/emergent/`
 **Target state**: Standalone crate at `~/emergent-mind/` or sibling directory
@@ -116,7 +116,7 @@ harness = false
 | `examples/*.rs` | Usage examples |
 | `README.md` | Consolidated specification |
 
-### Files That Stay in socratic-tuner
+### Files That Stay in gemma-studio
 
 | File | Reason |
 |------|--------|
@@ -488,9 +488,9 @@ fn main() {
 
 ---
 
-## 6. Integration with socratic-tuner
+## 6. Integration with gemma-studio
 
-After extraction, update socratic-tuner to use the external crate:
+After extraction, update gemma-studio to use the external crate:
 
 ### 6.1 Update Cargo.toml
 
@@ -555,10 +555,10 @@ touch Cargo.toml README.md LICENSE .gitignore
 
 ```bash
 # Copy core files
-cp ~/socratic-tuner/src-tauri/src/emergent/concept.rs src/
-cp ~/socratic-tuner/src-tauri/src/emergent/dimension.rs src/
-cp ~/socratic-tuner/src-tauri/src/emergent/model.rs src/
-cp ~/socratic-tuner/src-tauri/src/emergent/storage.rs src/
+cp ~/gemma-studio/src-tauri/src/emergent/concept.rs src/
+cp ~/gemma-studio/src-tauri/src/emergent/dimension.rs src/
+cp ~/gemma-studio/src-tauri/src/emergent/model.rs src/
+cp ~/gemma-studio/src-tauri/src/emergent/storage.rs src/
 
 # Fix imports in model.rs (sed or manual)
 sed -i '' 's/crate::emergent::/crate::/g' src/model.rs
@@ -578,10 +578,10 @@ cargo test
 cargo doc --open
 ```
 
-### Phase 5: Update socratic-tuner
+### Phase 5: Update gemma-studio
 
 ```bash
-cd ~/socratic-tuner
+cd ~/gemma-studio
 
 # Update Cargo.toml to use external crate
 # Update imports in commands/emergent.rs
@@ -595,7 +595,7 @@ cargo test
 Once verified working, remove the embedded copy:
 
 ```bash
-cd ~/socratic-tuner
+cd ~/gemma-studio
 rm -rf src-tauri/src/emergent/
 # Keep commands/emergent.rs - it's the Tauri wrapper
 ```
@@ -612,7 +612,7 @@ Move these docs to the new repo's README.md:
 | `docs/IDENTITY_MODEL_EMERGENT.md` | `docs/ARCHITECTURE.md` |
 | `docs/IDENTITY_MODEL_SCALED.md` | `docs/SCALING.md` |
 
-Keep copies in socratic-tuner for reference, but the authoritative docs live with the code.
+Keep copies in gemma-studio for reference, but the authoritative docs live with the code.
 
 ---
 
@@ -622,7 +622,7 @@ Keep copies in socratic-tuner for reference, but the authoritative docs live wit
 - [ ] `cargo test` passes all tests
 - [ ] `cargo doc` generates clean documentation
 - [ ] Examples run successfully
-- [ ] socratic-tuner builds with external dependency
+- [ ] gemma-studio builds with external dependency
 - [ ] All 18 Tauri commands still work
 - [ ] EmergentModel.svelte renders correctly
 - [ ] Storage files are compatible (same schema)

@@ -30,7 +30,7 @@ import requests
 # Configuration
 MLX_SERVER_PORT = 8080
 MLX_SERVER_HOST = "127.0.0.1"
-DB_PATH = os.path.expanduser("~/.socratic-tuner/socratic_tuner.db")
+DB_PATH = os.path.expanduser("~/.gemma-studio/gemma_studio.db")
 
 # Model paths
 MODELS = {
@@ -402,7 +402,7 @@ class ExperimentRunner:
         print(f"\nTraining with {len(training_turns)}/{len(rows)} turns (mode={mode})")
 
         # Send training request (uses session for connection reuse)
-        output_path = os.path.expanduser(f"~/.socratic-tuner/adapters/{mode}_{discourse_id[:8]}")
+        output_path = os.path.expanduser(f"~/.gemma-studio/adapters/{mode}_{discourse_id[:8]}")
 
         response = self.session.post(
             f"{self.base_url}/v1/train/socratic",

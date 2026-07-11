@@ -1,6 +1,6 @@
 # Forward Pass Signal Instrumentation — Corpus
 
-A collection of scientific documents describing the Socratic Tuner's forward pass signal instrumentation system: what we capture, what it means, what we can do with it, and where it fits in the academic landscape.
+A collection of scientific documents describing the Gemma Studio's forward pass signal instrumentation system: what we capture, what it means, what we can do with it, and where it fits in the academic landscape.
 
 ## Reading Order
 

@@ -1,0 +1,841 @@
+{
+  "auto_saved": true,
+  "created": "2026-02-23T21:37:09.553204-05:00",
+  "model": "~/models/mlx-community/Llama-3.3-70B-Instruct-4bit/current",
+  "session_id": "socratic-f64ebce0-011",
+  "summary": {
+    "avg_da": 0.787200927734375,
+    "high_quality_turns": 1,
+    "total_turns": 1,
+    "trained": false
+  },
+  "threshold": 0.1,
+  "turns": [
+    {
+      "da": 0.787200927734375,
+      "da_z": 0.0,
+      "elapsed": 135.87,
+      "layer_stats": {
+        "0": {
+          "head_count": 1,
+          "max": 0.607421875,
+          "mean": 0.045226097106933594,
+          "mean_abs_k": 0.089599609375,
+          "mean_abs_v": 0.0008525848388671875,
+          "sparsity": 0.0,
+          "std_dev": 0.0014448165893554688,
+          "zone": "GLU"
+        },
+        "1": {
+          "head_count": 1,
+          "max": 13.34375,
+          "mean": 0.948455810546875,
+          "mean_abs_k": 1.8798828125,
+          "mean_abs_v": 0.01702880859375,
+          "sparsity": 0.0,
+          "std_dev": 0.0238037109375,
+          "zone": "GLU"
+        },
+        "10": {
+          "head_count": 1,
+          "max": 9.7421875,
+          "mean": 0.66400146484375,
+          "mean_abs_k": 1.2109375,
+          "mean_abs_v": 0.1170654296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1497802734375,
+          "zone": "GABA"
+        },
+        "11": {
+          "head_count": 1,
+          "max": 11.015625,
+          "mean": 0.68853759765625,
+          "mean_abs_k": 1.283203125,
+          "mean_abs_v": 0.0938720703125,
+          "sparsity": 0.0,
+          "std_dev": 0.12335205078125,
+          "zone": "GABA"
+        },
+        "12": {
+          "head_count": 1,
+          "max": 14.6484375,
+          "mean": 0.6031494140625,
+          "mean_abs_k": 1.076171875,
+          "mean_abs_v": 0.130126953125,
+          "sparsity": 0.0,
+          "std_dev": 0.1640625,
+          "zone": "GABA"
+        },
+        "13": {
+          "head_count": 1,
+          "max": 14.1015625,
+          "mean": 0.631439208984375,
+          "mean_abs_k": 1.1533203125,
+          "mean_abs_v": 0.10955810546875,
+          "sparsity": 0.0,
+          "std_dev": 0.14306640625,
+          "zone": "GABA"
+        },
+        "14": {
+          "head_count": 1,
+          "max": 11.5703125,
+          "mean": 0.6202392578125,
+          "mean_abs_k": 1.10546875,
+          "mean_abs_v": 0.135009765625,
+          "sparsity": 0.0,
+          "std_dev": 0.177001953125,
+          "zone": "GABA"
+        },
+        "15": {
+          "head_count": 1,
+          "max": 8.9453125,
+          "mean": 0.6036376953125,
+          "mean_abs_k": 1.0830078125,
+          "mean_abs_v": 0.124267578125,
+          "sparsity": 0.0,
+          "std_dev": 0.157958984375,
+          "zone": "GABA"
+        },
+        "16": {
+          "head_count": 1,
+          "max": 13.0859375,
+          "mean": 0.62188720703125,
+          "mean_abs_k": 1.1103515625,
+          "mean_abs_v": 0.1334228515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1705322265625,
+          "zone": "GABA"
+        },
+        "17": {
+          "head_count": 1,
+          "max": 9.96875,
+          "mean": 0.6484375,
+          "mean_abs_k": 1.189453125,
+          "mean_abs_v": 0.107421875,
+          "sparsity": 0.0,
+          "std_dev": 0.142822265625,
+          "zone": "GABA"
+        },
+        "18": {
+          "head_count": 1,
+          "max": 11.1796875,
+          "mean": 0.6690673828125,
+          "mean_abs_k": 1.201171875,
+          "mean_abs_v": 0.136962890625,
+          "sparsity": 0.0,
+          "std_dev": 0.1766357421875,
+          "zone": "GABA"
+        },
+        "19": {
+          "head_count": 1,
+          "max": 11.0546875,
+          "mean": 0.66546630859375,
+          "mean_abs_k": 1.19921875,
+          "mean_abs_v": 0.1317138671875,
+          "sparsity": 0.0,
+          "std_dev": 0.1678466796875,
+          "zone": "GABA"
+        },
+        "2": {
+          "head_count": 1,
+          "max": 13.7734375,
+          "mean": 1.0732574462890625,
+          "mean_abs_k": 2.125,
+          "mean_abs_v": 0.021514892578125,
+          "sparsity": 0.0,
+          "std_dev": 0.0286102294921875,
+          "zone": "GLU"
+        },
+        "20": {
+          "head_count": 1,
+          "max": 12.03125,
+          "mean": 0.7088623046875,
+          "mean_abs_k": 1.271484375,
+          "mean_abs_v": 0.146240234375,
+          "sparsity": 0.0,
+          "std_dev": 0.1849365234375,
+          "zone": "ACh"
+        },
+        "21": {
+          "head_count": 1,
+          "max": 10.6171875,
+          "mean": 0.6900634765625,
+          "mean_abs_k": 1.24609375,
+          "mean_abs_v": 0.134033203125,
+          "sparsity": 0.0,
+          "std_dev": 0.1756591796875,
+          "zone": "ACh"
+        },
+        "22": {
+          "head_count": 1,
+          "max": 8.984375,
+          "mean": 0.67974853515625,
+          "mean_abs_k": 1.212890625,
+          "mean_abs_v": 0.1466064453125,
+          "sparsity": 0.0,
+          "std_dev": 0.1871337890625,
+          "zone": "ACh"
+        },
+        "23": {
+          "head_count": 1,
+          "max": 11.6328125,
+          "mean": 0.70751953125,
+          "mean_abs_k": 1.267578125,
+          "mean_abs_v": 0.1474609375,
+          "sparsity": 0.0,
+          "std_dev": 0.1900634765625,
+          "zone": "ACh"
+        },
+        "24": {
+          "head_count": 1,
+          "max": 10.5546875,
+          "mean": 0.77484130859375,
+          "mean_abs_k": 1.4375,
+          "mean_abs_v": 0.1121826171875,
+          "sparsity": 0.0,
+          "std_dev": 0.1597900390625,
+          "zone": "ACh"
+        },
+        "25": {
+          "head_count": 1,
+          "max": 10.2421875,
+          "mean": 0.7164306640625,
+          "mean_abs_k": 1.306640625,
+          "mean_abs_v": 0.126220703125,
+          "sparsity": 0.0,
+          "std_dev": 0.15966796875,
+          "zone": "ACh"
+        },
+        "26": {
+          "head_count": 1,
+          "max": 11.015625,
+          "mean": 0.732177734375,
+          "mean_abs_k": 1.30859375,
+          "mean_abs_v": 0.15576171875,
+          "sparsity": 0.0,
+          "std_dev": 0.19580078125,
+          "zone": "ACh"
+        },
+        "27": {
+          "head_count": 1,
+          "max": 12.3125,
+          "mean": 0.760498046875,
+          "mean_abs_k": 1.3837890625,
+          "mean_abs_v": 0.13720703125,
+          "sparsity": 0.0,
+          "std_dev": 0.1795654296875,
+          "zone": "ACh"
+        },
+        "28": {
+          "head_count": 1,
+          "max": 12.3359375,
+          "mean": 0.708740234375,
+          "mean_abs_k": 1.26953125,
+          "mean_abs_v": 0.14794921875,
+          "sparsity": 0.0,
+          "std_dev": 0.1922607421875,
+          "zone": "ACh"
+        },
+        "29": {
+          "head_count": 1,
+          "max": 10.7578125,
+          "mean": 0.68084716796875,
+          "mean_abs_k": 1.21484375,
+          "mean_abs_v": 0.1468505859375,
+          "sparsity": 0.0,
+          "std_dev": 0.192626953125,
+          "zone": "ACh"
+        },
+        "3": {
+          "head_count": 1,
+          "max": 15.0859375,
+          "mean": 0.8826446533203125,
+          "mean_abs_k": 1.732421875,
+          "mean_abs_v": 0.032867431640625,
+          "sparsity": 0.0,
+          "std_dev": 0.042755126953125,
+          "zone": "GLU"
+        },
+        "30": {
+          "head_count": 1,
+          "max": 12.1015625,
+          "mean": 0.7523193359375,
+          "mean_abs_k": 1.369140625,
+          "mean_abs_v": 0.135498046875,
+          "sparsity": 0.0,
+          "std_dev": 0.1700439453125,
+          "zone": "ACh"
+        },
+        "31": {
+          "head_count": 1,
+          "max": 13.875,
+          "mean": 0.71356201171875,
+          "mean_abs_k": 1.28515625,
+          "mean_abs_v": 0.1419677734375,
+          "sparsity": 0.0,
+          "std_dev": 0.184326171875,
+          "zone": "ACh"
+        },
+        "32": {
+          "head_count": 1,
+          "max": 11.5625,
+          "mean": 0.7027587890625,
+          "mean_abs_k": 1.2880859375,
+          "mean_abs_v": 0.117431640625,
+          "sparsity": 0.0,
+          "std_dev": 0.1480712890625,
+          "zone": "ACh"
+        },
+        "33": {
+          "head_count": 1,
+          "max": 13.1875,
+          "mean": 0.6475830078125,
+          "mean_abs_k": 1.1533203125,
+          "mean_abs_v": 0.141845703125,
+          "sparsity": 0.0,
+          "std_dev": 0.182373046875,
+          "zone": "ACh"
+        },
+        "34": {
+          "head_count": 1,
+          "max": 12.15625,
+          "mean": 0.6883544921875,
+          "mean_abs_k": 1.248046875,
+          "mean_abs_v": 0.128662109375,
+          "sparsity": 0.0,
+          "std_dev": 0.167236328125,
+          "zone": "ACh"
+        },
+        "35": {
+          "head_count": 1,
+          "max": 11.2890625,
+          "mean": 0.727294921875,
+          "mean_abs_k": 1.32421875,
+          "mean_abs_v": 0.13037109375,
+          "sparsity": 0.0,
+          "std_dev": 0.168701171875,
+          "zone": "ACh"
+        },
+        "36": {
+          "head_count": 1,
+          "max": 10.7734375,
+          "mean": 0.721160888671875,
+          "mean_abs_k": 1.3212890625,
+          "mean_abs_v": 0.12103271484375,
+          "sparsity": 0.0,
+          "std_dev": 0.157958984375,
+          "zone": "ACh"
+        },
+        "37": {
+          "head_count": 1,
+          "max": 12.359375,
+          "mean": 0.714599609375,
+          "mean_abs_k": 1.32421875,
+          "mean_abs_v": 0.10498046875,
+          "sparsity": 0.0,
+          "std_dev": 0.13330078125,
+          "zone": "ACh"
+        },
+        "38": {
+          "head_count": 1,
+          "max": 12.28125,
+          "mean": 0.7763671875,
+          "mean_abs_k": 1.4326171875,
+          "mean_abs_v": 0.1201171875,
+          "sparsity": 0.0,
+          "std_dev": 0.1544189453125,
+          "zone": "ACh"
+        },
+        "39": {
+          "head_count": 1,
+          "max": 10.3203125,
+          "mean": 0.81671142578125,
+          "mean_abs_k": 1.4765625,
+          "mean_abs_v": 0.1568603515625,
+          "sparsity": 0.0,
+          "std_dev": 0.2056884765625,
+          "zone": "ACh"
+        },
+        "4": {
+          "head_count": 1,
+          "max": 19.28125,
+          "mean": 0.75714111328125,
+          "mean_abs_k": 1.4580078125,
+          "mean_abs_v": 0.0562744140625,
+          "sparsity": 0.0,
+          "std_dev": 0.07666015625,
+          "zone": "GLU"
+        },
+        "40": {
+          "head_count": 1,
+          "max": 9.359375,
+          "mean": 0.78948974609375,
+          "mean_abs_k": 1.4423828125,
+          "mean_abs_v": 0.1365966796875,
+          "sparsity": 0.0,
+          "std_dev": 0.181396484375,
+          "zone": "ACh"
+        },
+        "41": {
+          "head_count": 1,
+          "max": 10.2265625,
+          "mean": 0.8126220703125,
+          "mean_abs_k": 1.509765625,
+          "mean_abs_v": 0.115478515625,
+          "sparsity": 0.0,
+          "std_dev": 0.145263671875,
+          "zone": "ACh"
+        },
+        "42": {
+          "head_count": 1,
+          "max": 9.3046875,
+          "mean": 0.87896728515625,
+          "mean_abs_k": 1.6513671875,
+          "mean_abs_v": 0.1065673828125,
+          "sparsity": 0.0,
+          "std_dev": 0.138671875,
+          "zone": "ACh"
+        },
+        "43": {
+          "head_count": 1,
+          "max": 14.1328125,
+          "mean": 0.9027099609375,
+          "mean_abs_k": 1.671875,
+          "mean_abs_v": 0.133544921875,
+          "sparsity": 0.0,
+          "std_dev": 0.1717529296875,
+          "zone": "ACh"
+        },
+        "44": {
+          "head_count": 1,
+          "max": 9.359375,
+          "mean": 0.775146484375,
+          "mean_abs_k": 1.3837890625,
+          "mean_abs_v": 0.16650390625,
+          "sparsity": 0.0,
+          "std_dev": 0.2139892578125,
+          "zone": "ACh"
+        },
+        "45": {
+          "head_count": 1,
+          "max": 10.6171875,
+          "mean": 0.812347412109375,
+          "mean_abs_k": 1.517578125,
+          "mean_abs_v": 0.10711669921875,
+          "sparsity": 0.0,
+          "std_dev": 0.135498046875,
+          "zone": "ACh"
+        },
+        "46": {
+          "head_count": 1,
+          "max": 12.1875,
+          "mean": 1.17767333984375,
+          "mean_abs_k": 2.287109375,
+          "mean_abs_v": 0.0682373046875,
+          "sparsity": 0.0,
+          "std_dev": 0.0869140625,
+          "zone": "ACh"
+        },
+        "47": {
+          "head_count": 1,
+          "max": 9.421875,
+          "mean": 0.83465576171875,
+          "mean_abs_k": 1.525390625,
+          "mean_abs_v": 0.1439208984375,
+          "sparsity": 0.0,
+          "std_dev": 0.193603515625,
+          "zone": "ACh"
+        },
+        "48": {
+          "head_count": 1,
+          "max": 8.9765625,
+          "mean": 0.88232421875,
+          "mean_abs_k": 1.6240234375,
+          "mean_abs_v": 0.140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1798095703125,
+          "zone": "ACh"
+        },
+        "49": {
+          "head_count": 1,
+          "max": 7.6015625,
+          "mean": 0.83673095703125,
+          "mean_abs_k": 1.541015625,
+          "mean_abs_v": 0.1324462890625,
+          "sparsity": 0.0,
+          "std_dev": 0.1763916015625,
+          "zone": "ACh"
+        },
+        "5": {
+          "head_count": 1,
+          "max": 15.5078125,
+          "mean": 0.73358154296875,
+          "mean_abs_k": 1.392578125,
+          "mean_abs_v": 0.0745849609375,
+          "sparsity": 0.0,
+          "std_dev": 0.10845947265625,
+          "zone": "GLU"
+        },
+        "50": {
+          "head_count": 1,
+          "max": 7.1953125,
+          "mean": 0.87750244140625,
+          "mean_abs_k": 1.65234375,
+          "mean_abs_v": 0.1026611328125,
+          "sparsity": 0.0,
+          "std_dev": 0.1322021484375,
+          "zone": "NE"
+        },
+        "51": {
+          "head_count": 1,
+          "max": 7.6015625,
+          "mean": 0.84490966796875,
+          "mean_abs_k": 1.556640625,
+          "mean_abs_v": 0.1331787109375,
+          "sparsity": 0.0,
+          "std_dev": 0.169677734375,
+          "zone": "NE"
+        },
+        "52": {
+          "head_count": 1,
+          "max": 11.734375,
+          "mean": 0.7882080078125,
+          "mean_abs_k": 1.359375,
+          "mean_abs_v": 0.217041015625,
+          "sparsity": 0.0,
+          "std_dev": 0.281982421875,
+          "zone": "NE"
+        },
+        "53": {
+          "head_count": 1,
+          "max": 7.5,
+          "mean": 0.83251953125,
+          "mean_abs_k": 1.5419921875,
+          "mean_abs_v": 0.123046875,
+          "sparsity": 0.0,
+          "std_dev": 0.1644287109375,
+          "zone": "NE"
+        },
+        "54": {
+          "head_count": 1,
+          "max": 9.859375,
+          "mean": 0.90875244140625,
+          "mean_abs_k": 1.720703125,
+          "mean_abs_v": 0.0968017578125,
+          "sparsity": 0.0,
+          "std_dev": 0.135498046875,
+          "zone": "NE"
+        },
+        "55": {
+          "head_count": 1,
+          "max": 8.8984375,
+          "mean": 0.8765869140625,
+          "mean_abs_k": 1.642578125,
+          "mean_abs_v": 0.110595703125,
+          "sparsity": 0.0,
+          "std_dev": 0.1416015625,
+          "zone": "NE"
+        },
+        "56": {
+          "head_count": 1,
+          "max": 8.75,
+          "mean": 0.734130859375,
+          "mean_abs_k": 1.310546875,
+          "mean_abs_v": 0.15771484375,
+          "sparsity": 0.0,
+          "std_dev": 0.2069091796875,
+          "zone": "NE"
+        },
+        "57": {
+          "head_count": 1,
+          "max": 9.1484375,
+          "mean": 0.8206787109375,
+          "mean_abs_k": 1.52734375,
+          "mean_abs_v": 0.114013671875,
+          "sparsity": 0.0,
+          "std_dev": 0.1458740234375,
+          "zone": "NE"
+        },
+        "58": {
+          "head_count": 1,
+          "max": 8.53125,
+          "mean": 0.88336181640625,
+          "mean_abs_k": 1.662109375,
+          "mean_abs_v": 0.1046142578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1373291015625,
+          "zone": "NE"
+        },
+        "59": {
+          "head_count": 1,
+          "max": 7.625,
+          "mean": 0.89288330078125,
+          "mean_abs_k": 1.6796875,
+          "mean_abs_v": 0.1060791015625,
+          "sparsity": 0.0,
+          "std_dev": 0.14892578125,
+          "zone": "NE"
+        },
+        "6": {
+          "head_count": 1,
+          "max": 13.125,
+          "mean": 0.725189208984375,
+          "mean_abs_k": 1.35546875,
+          "mean_abs_v": 0.09490966796875,
+          "sparsity": 0.0,
+          "std_dev": 0.12353515625,
+          "zone": "GLU"
+        },
+        "60": {
+          "head_count": 1,
+          "max": 9.53125,
+          "mean": 0.70458984375,
+          "mean_abs_k": 1.2587890625,
+          "mean_abs_v": 0.150390625,
+          "sparsity": 0.0,
+          "std_dev": 0.2042236328125,
+          "zone": "NE"
+        },
+        "61": {
+          "head_count": 1,
+          "max": 8.734375,
+          "mean": 0.86883544921875,
+          "mean_abs_k": 1.642578125,
+          "mean_abs_v": 0.0950927734375,
+          "sparsity": 0.0,
+          "std_dev": 0.1240234375,
+          "zone": "NE"
+        },
+        "62": {
+          "head_count": 1,
+          "max": 10.734375,
+          "mean": 1.16168212890625,
+          "mean_abs_k": 2.2578125,
+          "mean_abs_v": 0.0655517578125,
+          "sparsity": 0.0,
+          "std_dev": 0.0833740234375,
+          "zone": "NE"
+        },
+        "63": {
+          "head_count": 1,
+          "max": 8.390625,
+          "mean": 0.93353271484375,
+          "mean_abs_k": 1.751953125,
+          "mean_abs_v": 0.1151123046875,
+          "sparsity": 0.0,
+          "std_dev": 0.15771484375,
+          "zone": "NE"
+        },
+        "64": {
+          "head_count": 1,
+          "max": 10.5703125,
+          "mean": 0.796875,
+          "mean_abs_k": 1.4482421875,
+          "mean_abs_v": 0.1455078125,
+          "sparsity": 0.0,
+          "std_dev": 0.191162109375,
+          "zone": "NE"
+        },
+        "65": {
+          "head_count": 1,
+          "max": 8.5859375,
+          "mean": 0.989349365234375,
+          "mean_abs_k": 1.8984375,
+          "mean_abs_v": 0.08026123046875,
+          "sparsity": 0.0,
+          "std_dev": 0.10296630859375,
+          "zone": "NE"
+        },
+        "66": {
+          "head_count": 1,
+          "max": 9.171875,
+          "mean": 0.931915283203125,
+          "mean_abs_k": 1.759765625,
+          "mean_abs_v": 0.10406494140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1361083984375,
+          "zone": "NE"
+        },
+        "67": {
+          "head_count": 1,
+          "max": 9.125,
+          "mean": 0.83251953125,
+          "mean_abs_k": 1.5126953125,
+          "mean_abs_v": 0.15234375,
+          "sparsity": 0.0,
+          "std_dev": 0.2000732421875,
+          "zone": "NE"
+        },
+        "68": {
+          "head_count": 1,
+          "max": 10.8671875,
+          "mean": 0.76202392578125,
+          "mean_abs_k": 1.341796875,
+          "mean_abs_v": 0.1822509765625,
+          "sparsity": 0.0,
+          "std_dev": 0.234619140625,
+          "zone": "NE"
+        },
+        "69": {
+          "head_count": 1,
+          "max": 11.390625,
+          "mean": 0.8157958984375,
+          "mean_abs_k": 1.46875,
+          "mean_abs_v": 0.162841796875,
+          "sparsity": 0.0,
+          "std_dev": 0.2127685546875,
+          "zone": "NE"
+        },
+        "7": {
+          "head_count": 1,
+          "max": 10.890625,
+          "mean": 0.680450439453125,
+          "mean_abs_k": 1.2568359375,
+          "mean_abs_v": 0.10406494140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1358642578125,
+          "zone": "GLU"
+        },
+        "70": {
+          "head_count": 1,
+          "max": 12.5625,
+          "mean": 0.7791748046875,
+          "mean_abs_k": 1.3837890625,
+          "mean_abs_v": 0.174560546875,
+          "sparsity": 0.0,
+          "std_dev": 0.2451171875,
+          "zone": "DA"
+        },
+        "71": {
+          "head_count": 1,
+          "max": 11.6015625,
+          "mean": 0.708251953125,
+          "mean_abs_k": 1.251953125,
+          "mean_abs_v": 0.16455078125,
+          "sparsity": 0.0,
+          "std_dev": 0.2159423828125,
+          "zone": "DA"
+        },
+        "72": {
+          "head_count": 1,
+          "max": 15.53125,
+          "mean": 0.745361328125,
+          "mean_abs_k": 1.2568359375,
+          "mean_abs_v": 0.23388671875,
+          "sparsity": 0.0,
+          "std_dev": 0.306396484375,
+          "zone": "DA"
+        },
+        "73": {
+          "head_count": 1,
+          "max": 11.0078125,
+          "mean": 0.76104736328125,
+          "mean_abs_k": 1.2890625,
+          "mean_abs_v": 0.2330322265625,
+          "sparsity": 0.0,
+          "std_dev": 0.295166015625,
+          "zone": "DA"
+        },
+        "74": {
+          "head_count": 1,
+          "max": 13.8125,
+          "mean": 0.80242919921875,
+          "mean_abs_k": 1.361328125,
+          "mean_abs_v": 0.2435302734375,
+          "sparsity": 0.0,
+          "std_dev": 0.31591796875,
+          "zone": "DA"
+        },
+        "75": {
+          "head_count": 1,
+          "max": 11.5546875,
+          "mean": 0.77349853515625,
+          "mean_abs_k": 1.32421875,
+          "mean_abs_v": 0.2227783203125,
+          "sparsity": 0.0,
+          "std_dev": 0.28662109375,
+          "zone": "DA"
+        },
+        "76": {
+          "head_count": 1,
+          "max": 9.796875,
+          "mean": 0.74462890625,
+          "mean_abs_k": 1.2177734375,
+          "mean_abs_v": 0.271484375,
+          "sparsity": 0.0,
+          "std_dev": 0.350341796875,
+          "zone": "DA"
+        },
+        "77": {
+          "head_count": 1,
+          "max": 10.125,
+          "mean": 0.778076171875,
+          "mean_abs_k": 1.30078125,
+          "mean_abs_v": 0.25537109375,
+          "sparsity": 0.0,
+          "std_dev": 0.338134765625,
+          "zone": "DA"
+        },
+        "78": {
+          "head_count": 1,
+          "max": 10.4765625,
+          "mean": 0.8082275390625,
+          "mean_abs_k": 1.3984375,
+          "mean_abs_v": 0.218017578125,
+          "sparsity": 0.0,
+          "std_dev": 0.281494140625,
+          "zone": "DA"
+        },
+        "79": {
+          "head_count": 1,
+          "max": 7.66796875,
+          "mean": 0.9713134765625,
+          "mean_abs_k": 1.75,
+          "mean_abs_v": 0.192626953125,
+          "sparsity": 0.0,
+          "std_dev": 0.2509765625,
+          "zone": "DA"
+        },
+        "8": {
+          "head_count": 1,
+          "max": 17.09375,
+          "mean": 0.654541015625,
+          "mean_abs_k": 1.21875,
+          "mean_abs_v": 0.09033203125,
+          "sparsity": 0.0,
+          "std_dev": 0.11810302734375,
+          "zone": "GLU"
+        },
+        "9": {
+          "head_count": 1,
+          "max": 17.78125,
+          "mean": 0.696380615234375,
+          "mean_abs_k": 1.3193359375,
+          "mean_abs_v": 0.07342529296875,
+          "sparsity": 0.0,
+          "std_dev": 0.09832763671875,
+          "zone": "GLU"
+        }
+      },
+      "prompt": "Teach me backpropagation from first principles.",
+      "response": "Backpropagation! One of the most fundamental concepts in neural networks. I'd be happy to explain it from first principles.\n\n**Introduction**\n\nBackpropagation is an algorithm used to train artificial neural networks. It's a method for minimizing the error between the network's predictions and the actual outputs. The goal is to adjust the model's parameters (weights and biases) to reduce this error.\n\n**Notation**\n\nLet's establish some notation to make the explanation easier to follow:\n\n* **x**: input to the network\n* **y**: true output (label)\n* **ŷ**: predicted output (network's output)\n* **E**: error between predicted and true outputs\n* **w**: weights of the network\n* **b**: biases of the network\n* **σ**: activation function (e.g., sigmoid, ReLU)\n* **L**: loss function (e.g., mean squared error, cross-entropy)\n\n**The Neural Network**\n\nImagine a simple neural network with one input layer, one hidden layer, and one output layer. Each layer has a set of neurons, and each neuron applies an activation function to the weighted sum of its inputs.\n\nHere's a simple example:\n```python\n# Input layer\nx = [1, 2, 3]  # input values\n\n# Hidden layer\nh = σ(w1 * x + b1)  # w1: weights, b1: bias\nh = [σ(w1[0] * x[0] + w1[1] * x[1] + w1[2] * x[2] + b1),\n     σ(w1[3] * x[0] + w1[4] * x[1] + w1[5] * x[2] + b1)]\n\n# Output layer\nŷ = σ(w2 * h + b2)  # w2: weights, b2: bias\nŷ = σ(w2[0] * h[0] + w2[1] * h[1] + b2)\n```\n**The Error**\n\nThe error **E** between the predicted output **ŷ** and the true output **y** is calculated using a loss function **L**. For example, the mean squared error (MSE) is:\n```python\nE = L(y, ŷ) = (y - ŷ)^2\n```\n**Backpropagation**\n\nNow, let's derive the backpropagation algorithm from first principles. We want to minimize the error **E** with respect to the model's parameters **w** and **b**. To do this, we'll use the chain rule of calculus to compute the gradients of **E** with respect to **w** and **b**.\n\nThe chain rule states that if we have a composite function **f(g(x))**, then the derivative of **f** with respect to **x** is:\n```python\n∂f/∂x = ∂f/∂g * ∂g/∂x\n```\nApplying this to our neural network, we can write the error **E** as a function of the predicted output **ŷ**, which in turn depends on the weights **w** and biases **b**:\n```python\nE = L(y, ŷ(w, b))\n```\nUsing the chain rule, we can compute the gradient of **E** with respect to **w**:\n```python\n∂E/∂w = ∂E/∂ŷ * ∂ŷ/∂h * ∂h/∂w\n```\nSimilarly, for the bias **b**:\n```python\n∂E/∂b = ∂E/∂ŷ * ∂ŷ/∂h * ∂h/∂b\n```\n**Computing the Gradients**\n\nLet's compute the gradients **∂E/∂w** and **∂E/∂b** step by step:\n\n1. **∂E/∂ŷ**: This is the derivative of the loss function **L** with respect to the predicted output **ŷ**. For MSE, this is simply **2 * (y - ŷ)**.\n2. **∂ŷ/∂h**: This is the derivative of the output **ŷ** with respect to the hidden layer **h**. Since **ŷ = σ(w2 * h + b2)**, we have **∂ŷ/∂h = w2 * σ'(w2 * h + b2)**, where **σ'** is the derivative of the activation function **σ**.\n3. **∂h/∂w**: This is the derivative of the hidden layer **h** with respect to the weights **w**. Since **h = σ(w1 * x + b1)**, we have **∂h/∂w = x * σ'(w1 * x + b1)**.\n4. **∂h/∂b**: This is the derivative of the hidden layer **h** with respect to the bias **b**. Since **h = σ(w1 * x + b1)**, we have **∂h/∂b = σ'(w1 * x + b1)**.\n\n**Putting it all Together**\n\nNow, we can plug in the expressions for the gradients **∂E/∂w** and **∂E/∂b**:\n```python\n∂E/∂w = 2 * (y - ŷ) * w2 * σ'(w2 * h + b2) * x * σ'(w1 * x + b1)\n∂E/∂b = 2 * (y - ŷ) * w2 * σ'(w2 * h + b2) * σ'(w1 * x + b1)\n```\nThese expressions give us the gradients of the error **E** with respect to the weights **w** and biases **b**. We can use these gradients to update the model's parameters using an optimization algorithm, such as stochastic gradient descent (SGD).\n\n**Conclusion**\n\nBackpropagation is a powerful algorithm for training neural networks. By applying the chain rule of calculus, we can compute the gradients of the error with respect to the model's parameters, which allows us to update the parameters to minimize the error. This explanation should give you a solid understanding of the basics of backpropagation. Do you have any questions or would you like me to elaborate on any of the steps?<|eot_id|>",
+      "signals": {
+        "coherence": 0.770770263671875,
+        "confidence": 0.9625394257848913,
+        "entropy": 0.09183101648655768,
+        "novelty": 1.0,
+        "quality": 0.787200927734375,
+        "zone_summary": {
+          "ach": 0.13167724609375,
+          "da": 0.22098388671875,
+          "gaba": 0.121942138671875,
+          "glu": 0.05658550262451171,
+          "ne": 0.125958251953125
+        }
+      },
+      "timestamp": "2026-02-23T21:34:34.738917-05:00",
+      "tokens_per_second": 10.1,
+      "turn_idx": 0
+    }
+  ]
+}

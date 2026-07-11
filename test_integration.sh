@@ -1,5 +1,5 @@
 #!/bin/bash
-# Integration test for Socratic Tuner
+# Integration test for Gemma Studio
 # Run this before wasting time on the UI
 
 set -e
@@ -9,7 +9,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-echo "=== Socratic Tuner Integration Test ==="
+echo "=== Gemma Studio Integration Test ==="
 echo ""
 
 # 1. Check MLX server process

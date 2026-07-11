@@ -1,15 +1,15 @@
-# Signal Taxonomy of the Socratic Tuner Forward Pass Instrumentation System
+# Signal Taxonomy of the Gemma Studio Forward Pass Instrumentation System
 
 **Version:** 1.0
 **Date:** 2026-02-23
-**System:** Socratic Tuner (Tauri/Rust + Svelte)
+**System:** Gemma Studio (Tauri/Rust + Svelte)
 **Reference Model:** LLaMA 3.3 70B (80 transformer layers, 64 attention heads, d_model=8192)
 
 ---
 
 ## 1. Introduction
 
-The Socratic Tuner is a Socratic dialogue system in which 69 expert minds engage a local large language model in discourse. The system detects when genuine learning occurs during conversation and uses those moments to drive LoRA fine-tuning. Central to this process is a signal instrumentation pipeline that observes the transformer's internal state during inference, extracting quantitative measurements that distinguish learning from recall from noise.
+The Gemma Studio is a Socratic dialogue system in which 64 expert minds engage a local large language model in discourse. The system detects when genuine learning occurs during conversation and uses those moments to drive LoRA fine-tuning. Central to this process is a signal instrumentation pipeline that observes the transformer's internal state during inference, extracting quantitative measurements that distinguish learning from recall from noise.
 
 This document provides a complete taxonomy of the eight signal classes captured by the instrumentation system: two pre-existing sources (KV cache statistics and logprobs) and six forward pass signals (attention weights, residual stream, MLP gates, RMSNorm, Q projections, and logit lens). For each class, we specify the source tensor, the extracted statistics with mathematical definitions, semantic interpretation, expected numerical ranges, and relevance to learning detection.
 

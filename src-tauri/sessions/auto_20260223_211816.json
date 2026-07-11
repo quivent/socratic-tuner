@@ -1,0 +1,841 @@
+{
+  "auto_saved": true,
+  "created": "2026-02-23T21:18:16.453503-05:00",
+  "model": "~/models/mlx-community/Llama-3.3-70B-Instruct-4bit/current",
+  "session_id": "socratic-aa7adeb5-5d7",
+  "summary": {
+    "avg_da": 0.789013671875,
+    "high_quality_turns": 1,
+    "total_turns": 1,
+    "trained": false
+  },
+  "threshold": 0.1,
+  "turns": [
+    {
+      "da": 0.789013671875,
+      "da_z": 0.0,
+      "elapsed": 65.03,
+      "layer_stats": {
+        "0": {
+          "head_count": 1,
+          "max": 0.60791015625,
+          "mean": 0.044951438903808594,
+          "mean_abs_k": 0.08905029296875,
+          "mean_abs_v": 0.0008525848388671875,
+          "sparsity": 0.0,
+          "std_dev": 0.0014448165893554688,
+          "zone": "GLU"
+        },
+        "1": {
+          "head_count": 1,
+          "max": 12.84375,
+          "mean": 0.9110870361328125,
+          "mean_abs_k": 1.8046875,
+          "mean_abs_v": 0.017486572265625,
+          "sparsity": 0.0,
+          "std_dev": 0.0246124267578125,
+          "zone": "GLU"
+        },
+        "10": {
+          "head_count": 1,
+          "max": 9.359375,
+          "mean": 0.653289794921875,
+          "mean_abs_k": 1.1875,
+          "mean_abs_v": 0.11907958984375,
+          "sparsity": 0.0,
+          "std_dev": 0.15185546875,
+          "zone": "GABA"
+        },
+        "11": {
+          "head_count": 1,
+          "max": 11.0546875,
+          "mean": 0.70758056640625,
+          "mean_abs_k": 1.3154296875,
+          "mean_abs_v": 0.0997314453125,
+          "sparsity": 0.0,
+          "std_dev": 0.1304931640625,
+          "zone": "GABA"
+        },
+        "12": {
+          "head_count": 1,
+          "max": 14.6328125,
+          "mean": 0.6075439453125,
+          "mean_abs_k": 1.080078125,
+          "mean_abs_v": 0.135009765625,
+          "sparsity": 0.0,
+          "std_dev": 0.1729736328125,
+          "zone": "GABA"
+        },
+        "13": {
+          "head_count": 1,
+          "max": 13.8125,
+          "mean": 0.596343994140625,
+          "mean_abs_k": 1.0869140625,
+          "mean_abs_v": 0.10577392578125,
+          "sparsity": 0.0,
+          "std_dev": 0.135986328125,
+          "zone": "GABA"
+        },
+        "14": {
+          "head_count": 1,
+          "max": 11.453125,
+          "mean": 0.59796142578125,
+          "mean_abs_k": 1.0634765625,
+          "mean_abs_v": 0.1324462890625,
+          "sparsity": 0.0,
+          "std_dev": 0.1719970703125,
+          "zone": "GABA"
+        },
+        "15": {
+          "head_count": 1,
+          "max": 8.796875,
+          "mean": 0.5819091796875,
+          "mean_abs_k": 1.0380859375,
+          "mean_abs_v": 0.125732421875,
+          "sparsity": 0.0,
+          "std_dev": 0.15966796875,
+          "zone": "GABA"
+        },
+        "16": {
+          "head_count": 1,
+          "max": 13.3515625,
+          "mean": 0.615234375,
+          "mean_abs_k": 1.095703125,
+          "mean_abs_v": 0.134765625,
+          "sparsity": 0.0,
+          "std_dev": 0.173583984375,
+          "zone": "GABA"
+        },
+        "17": {
+          "head_count": 1,
+          "max": 9.9609375,
+          "mean": 0.640899658203125,
+          "mean_abs_k": 1.169921875,
+          "mean_abs_v": 0.11187744140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1474609375,
+          "zone": "GABA"
+        },
+        "18": {
+          "head_count": 1,
+          "max": 11.5390625,
+          "mean": 0.6702880859375,
+          "mean_abs_k": 1.201171875,
+          "mean_abs_v": 0.139404296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1815185546875,
+          "zone": "GABA"
+        },
+        "19": {
+          "head_count": 1,
+          "max": 10.984375,
+          "mean": 0.66650390625,
+          "mean_abs_k": 1.203125,
+          "mean_abs_v": 0.1298828125,
+          "sparsity": 0.0,
+          "std_dev": 0.167236328125,
+          "zone": "GABA"
+        },
+        "2": {
+          "head_count": 1,
+          "max": 11.984375,
+          "mean": 0.9515228271484375,
+          "mean_abs_k": 1.87890625,
+          "mean_abs_v": 0.024139404296875,
+          "sparsity": 0.0,
+          "std_dev": 0.03363037109375,
+          "zone": "GLU"
+        },
+        "20": {
+          "head_count": 1,
+          "max": 11.9375,
+          "mean": 0.69677734375,
+          "mean_abs_k": 1.251953125,
+          "mean_abs_v": 0.1416015625,
+          "sparsity": 0.0,
+          "std_dev": 0.17919921875,
+          "zone": "ACh"
+        },
+        "21": {
+          "head_count": 1,
+          "max": 10.3515625,
+          "mean": 0.68280029296875,
+          "mean_abs_k": 1.234375,
+          "mean_abs_v": 0.1312255859375,
+          "sparsity": 0.0,
+          "std_dev": 0.1727294921875,
+          "zone": "ACh"
+        },
+        "22": {
+          "head_count": 1,
+          "max": 8.9921875,
+          "mean": 0.6785888671875,
+          "mean_abs_k": 1.208984375,
+          "mean_abs_v": 0.148193359375,
+          "sparsity": 0.0,
+          "std_dev": 0.1910400390625,
+          "zone": "ACh"
+        },
+        "23": {
+          "head_count": 1,
+          "max": 11.5,
+          "mean": 0.70281982421875,
+          "mean_abs_k": 1.259765625,
+          "mean_abs_v": 0.1458740234375,
+          "sparsity": 0.0,
+          "std_dev": 0.1881103515625,
+          "zone": "ACh"
+        },
+        "24": {
+          "head_count": 1,
+          "max": 10.640625,
+          "mean": 0.779449462890625,
+          "mean_abs_k": 1.4462890625,
+          "mean_abs_v": 0.11260986328125,
+          "sparsity": 0.0,
+          "std_dev": 0.15771484375,
+          "zone": "ACh"
+        },
+        "25": {
+          "head_count": 1,
+          "max": 10.40625,
+          "mean": 0.716064453125,
+          "mean_abs_k": 1.306640625,
+          "mean_abs_v": 0.12548828125,
+          "sparsity": 0.0,
+          "std_dev": 0.160400390625,
+          "zone": "ACh"
+        },
+        "26": {
+          "head_count": 1,
+          "max": 10.9765625,
+          "mean": 0.7354736328125,
+          "mean_abs_k": 1.3154296875,
+          "mean_abs_v": 0.155517578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1966552734375,
+          "zone": "ACh"
+        },
+        "27": {
+          "head_count": 1,
+          "max": 12.4140625,
+          "mean": 0.75372314453125,
+          "mean_abs_k": 1.3701171875,
+          "mean_abs_v": 0.1373291015625,
+          "sparsity": 0.0,
+          "std_dev": 0.17919921875,
+          "zone": "ACh"
+        },
+        "28": {
+          "head_count": 1,
+          "max": 12.484375,
+          "mean": 0.70654296875,
+          "mean_abs_k": 1.263671875,
+          "mean_abs_v": 0.1494140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1949462890625,
+          "zone": "ACh"
+        },
+        "29": {
+          "head_count": 1,
+          "max": 11.640625,
+          "mean": 0.6859130859375,
+          "mean_abs_k": 1.2177734375,
+          "mean_abs_v": 0.154052734375,
+          "sparsity": 0.0,
+          "std_dev": 0.203125,
+          "zone": "ACh"
+        },
+        "3": {
+          "head_count": 1,
+          "max": 13.9453125,
+          "mean": 0.83160400390625,
+          "mean_abs_k": 1.62890625,
+          "mean_abs_v": 0.0343017578125,
+          "sparsity": 0.0,
+          "std_dev": 0.044677734375,
+          "zone": "GLU"
+        },
+        "30": {
+          "head_count": 1,
+          "max": 12.7109375,
+          "mean": 0.751953125,
+          "mean_abs_k": 1.37109375,
+          "mean_abs_v": 0.1328125,
+          "sparsity": 0.0,
+          "std_dev": 0.16748046875,
+          "zone": "ACh"
+        },
+        "31": {
+          "head_count": 1,
+          "max": 14.2734375,
+          "mean": 0.71295166015625,
+          "mean_abs_k": 1.28515625,
+          "mean_abs_v": 0.1407470703125,
+          "sparsity": 0.0,
+          "std_dev": 0.1854248046875,
+          "zone": "ACh"
+        },
+        "32": {
+          "head_count": 1,
+          "max": 12.2890625,
+          "mean": 0.72528076171875,
+          "mean_abs_k": 1.337890625,
+          "mean_abs_v": 0.1126708984375,
+          "sparsity": 0.0,
+          "std_dev": 0.1431884765625,
+          "zone": "ACh"
+        },
+        "33": {
+          "head_count": 1,
+          "max": 13.625,
+          "mean": 0.65521240234375,
+          "mean_abs_k": 1.169921875,
+          "mean_abs_v": 0.1405029296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1800537109375,
+          "zone": "ACh"
+        },
+        "34": {
+          "head_count": 1,
+          "max": 12.5546875,
+          "mean": 0.69622802734375,
+          "mean_abs_k": 1.265625,
+          "mean_abs_v": 0.1268310546875,
+          "sparsity": 0.0,
+          "std_dev": 0.161865234375,
+          "zone": "ACh"
+        },
+        "35": {
+          "head_count": 1,
+          "max": 12.2421875,
+          "mean": 0.73370361328125,
+          "mean_abs_k": 1.3408203125,
+          "mean_abs_v": 0.1265869140625,
+          "sparsity": 0.0,
+          "std_dev": 0.1650390625,
+          "zone": "ACh"
+        },
+        "36": {
+          "head_count": 1,
+          "max": 11.0078125,
+          "mean": 0.719390869140625,
+          "mean_abs_k": 1.32421875,
+          "mean_abs_v": 0.11456298828125,
+          "sparsity": 0.0,
+          "std_dev": 0.1512451171875,
+          "zone": "ACh"
+        },
+        "37": {
+          "head_count": 1,
+          "max": 12.3203125,
+          "mean": 0.700927734375,
+          "mean_abs_k": 1.3046875,
+          "mean_abs_v": 0.09716796875,
+          "sparsity": 0.0,
+          "std_dev": 0.12298583984375,
+          "zone": "ACh"
+        },
+        "38": {
+          "head_count": 1,
+          "max": 12.703125,
+          "mean": 0.7877197265625,
+          "mean_abs_k": 1.4599609375,
+          "mean_abs_v": 0.115478515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1488037109375,
+          "zone": "ACh"
+        },
+        "39": {
+          "head_count": 1,
+          "max": 10.6640625,
+          "mean": 0.817138671875,
+          "mean_abs_k": 1.48046875,
+          "mean_abs_v": 0.15380859375,
+          "sparsity": 0.0,
+          "std_dev": 0.2041015625,
+          "zone": "ACh"
+        },
+        "4": {
+          "head_count": 1,
+          "max": 18.234375,
+          "mean": 0.7220916748046875,
+          "mean_abs_k": 1.388671875,
+          "mean_abs_v": 0.055511474609375,
+          "sparsity": 0.0,
+          "std_dev": 0.0770263671875,
+          "zone": "GLU"
+        },
+        "40": {
+          "head_count": 1,
+          "max": 9.578125,
+          "mean": 0.794189453125,
+          "mean_abs_k": 1.455078125,
+          "mean_abs_v": 0.13330078125,
+          "sparsity": 0.0,
+          "std_dev": 0.1788330078125,
+          "zone": "ACh"
+        },
+        "41": {
+          "head_count": 1,
+          "max": 10.3203125,
+          "mean": 0.81195068359375,
+          "mean_abs_k": 1.5185546875,
+          "mean_abs_v": 0.1053466796875,
+          "sparsity": 0.0,
+          "std_dev": 0.134765625,
+          "zone": "ACh"
+        },
+        "42": {
+          "head_count": 1,
+          "max": 9.171875,
+          "mean": 0.885406494140625,
+          "mean_abs_k": 1.6669921875,
+          "mean_abs_v": 0.10382080078125,
+          "sparsity": 0.0,
+          "std_dev": 0.1370849609375,
+          "zone": "ACh"
+        },
+        "43": {
+          "head_count": 1,
+          "max": 14.2734375,
+          "mean": 0.90631103515625,
+          "mean_abs_k": 1.685546875,
+          "mean_abs_v": 0.1270751953125,
+          "sparsity": 0.0,
+          "std_dev": 0.1651611328125,
+          "zone": "ACh"
+        },
+        "44": {
+          "head_count": 1,
+          "max": 9.5625,
+          "mean": 0.772705078125,
+          "mean_abs_k": 1.3828125,
+          "mean_abs_v": 0.16259765625,
+          "sparsity": 0.0,
+          "std_dev": 0.2100830078125,
+          "zone": "ACh"
+        },
+        "45": {
+          "head_count": 1,
+          "max": 10.6328125,
+          "mean": 0.814849853515625,
+          "mean_abs_k": 1.52734375,
+          "mean_abs_v": 0.10235595703125,
+          "sparsity": 0.0,
+          "std_dev": 0.1300048828125,
+          "zone": "ACh"
+        },
+        "46": {
+          "head_count": 1,
+          "max": 10.1796875,
+          "mean": 1.165374755859375,
+          "mean_abs_k": 2.265625,
+          "mean_abs_v": 0.06512451171875,
+          "sparsity": 0.0,
+          "std_dev": 0.0830078125,
+          "zone": "ACh"
+        },
+        "47": {
+          "head_count": 1,
+          "max": 9.015625,
+          "mean": 0.83984375,
+          "mean_abs_k": 1.5390625,
+          "mean_abs_v": 0.140625,
+          "sparsity": 0.0,
+          "std_dev": 0.191162109375,
+          "zone": "ACh"
+        },
+        "48": {
+          "head_count": 1,
+          "max": 8.921875,
+          "mean": 0.8704833984375,
+          "mean_abs_k": 1.60546875,
+          "mean_abs_v": 0.135498046875,
+          "sparsity": 0.0,
+          "std_dev": 0.1744384765625,
+          "zone": "ACh"
+        },
+        "49": {
+          "head_count": 1,
+          "max": 7.64453125,
+          "mean": 0.84326171875,
+          "mean_abs_k": 1.556640625,
+          "mean_abs_v": 0.1298828125,
+          "sparsity": 0.0,
+          "std_dev": 0.174560546875,
+          "zone": "ACh"
+        },
+        "5": {
+          "head_count": 1,
+          "max": 14.359375,
+          "mean": 0.686279296875,
+          "mean_abs_k": 1.3017578125,
+          "mean_abs_v": 0.07080078125,
+          "sparsity": 0.0,
+          "std_dev": 0.10052490234375,
+          "zone": "GLU"
+        },
+        "50": {
+          "head_count": 1,
+          "max": 7.140625,
+          "mean": 0.888397216796875,
+          "mean_abs_k": 1.67578125,
+          "mean_abs_v": 0.10101318359375,
+          "sparsity": 0.0,
+          "std_dev": 0.1319580078125,
+          "zone": "NE"
+        },
+        "51": {
+          "head_count": 1,
+          "max": 7.62890625,
+          "mean": 0.84716796875,
+          "mean_abs_k": 1.5625,
+          "mean_abs_v": 0.1318359375,
+          "sparsity": 0.0,
+          "std_dev": 0.16845703125,
+          "zone": "NE"
+        },
+        "52": {
+          "head_count": 1,
+          "max": 11.765625,
+          "mean": 0.7918701171875,
+          "mean_abs_k": 1.365234375,
+          "mean_abs_v": 0.218505859375,
+          "sparsity": 0.0,
+          "std_dev": 0.2822265625,
+          "zone": "NE"
+        },
+        "53": {
+          "head_count": 1,
+          "max": 7.5234375,
+          "mean": 0.843841552734375,
+          "mean_abs_k": 1.564453125,
+          "mean_abs_v": 0.12322998046875,
+          "sparsity": 0.0,
+          "std_dev": 0.164306640625,
+          "zone": "NE"
+        },
+        "54": {
+          "head_count": 1,
+          "max": 10.09375,
+          "mean": 0.92413330078125,
+          "mean_abs_k": 1.751953125,
+          "mean_abs_v": 0.0963134765625,
+          "sparsity": 0.0,
+          "std_dev": 0.13525390625,
+          "zone": "NE"
+        },
+        "55": {
+          "head_count": 1,
+          "max": 8.8984375,
+          "mean": 0.8812255859375,
+          "mean_abs_k": 1.65234375,
+          "mean_abs_v": 0.110107421875,
+          "sparsity": 0.0,
+          "std_dev": 0.142333984375,
+          "zone": "NE"
+        },
+        "56": {
+          "head_count": 1,
+          "max": 8.75,
+          "mean": 0.73321533203125,
+          "mean_abs_k": 1.310546875,
+          "mean_abs_v": 0.1558837890625,
+          "sparsity": 0.0,
+          "std_dev": 0.204345703125,
+          "zone": "NE"
+        },
+        "57": {
+          "head_count": 1,
+          "max": 9.203125,
+          "mean": 0.826202392578125,
+          "mean_abs_k": 1.541015625,
+          "mean_abs_v": 0.11138916015625,
+          "sparsity": 0.0,
+          "std_dev": 0.14306640625,
+          "zone": "NE"
+        },
+        "58": {
+          "head_count": 1,
+          "max": 8.4765625,
+          "mean": 0.886932373046875,
+          "mean_abs_k": 1.669921875,
+          "mean_abs_v": 0.10394287109375,
+          "sparsity": 0.0,
+          "std_dev": 0.13671875,
+          "zone": "NE"
+        },
+        "59": {
+          "head_count": 1,
+          "max": 7.6328125,
+          "mean": 0.90081787109375,
+          "mean_abs_k": 1.6962890625,
+          "mean_abs_v": 0.1053466796875,
+          "sparsity": 0.0,
+          "std_dev": 0.148193359375,
+          "zone": "NE"
+        },
+        "6": {
+          "head_count": 1,
+          "max": 12.3984375,
+          "mean": 0.6966552734375,
+          "mean_abs_k": 1.30078125,
+          "mean_abs_v": 0.092529296875,
+          "sparsity": 0.0,
+          "std_dev": 0.12060546875,
+          "zone": "GLU"
+        },
+        "60": {
+          "head_count": 1,
+          "max": 9.515625,
+          "mean": 0.70989990234375,
+          "mean_abs_k": 1.26953125,
+          "mean_abs_v": 0.1502685546875,
+          "sparsity": 0.0,
+          "std_dev": 0.2037353515625,
+          "zone": "NE"
+        },
+        "61": {
+          "head_count": 1,
+          "max": 8.7578125,
+          "mean": 0.88470458984375,
+          "mean_abs_k": 1.67578125,
+          "mean_abs_v": 0.0936279296875,
+          "sparsity": 0.0,
+          "std_dev": 0.1221923828125,
+          "zone": "NE"
+        },
+        "62": {
+          "head_count": 1,
+          "max": 10.6328125,
+          "mean": 1.172149658203125,
+          "mean_abs_k": 2.279296875,
+          "mean_abs_v": 0.06500244140625,
+          "sparsity": 0.0,
+          "std_dev": 0.08282470703125,
+          "zone": "NE"
+        },
+        "63": {
+          "head_count": 1,
+          "max": 8.7578125,
+          "mean": 0.92877197265625,
+          "mean_abs_k": 1.744140625,
+          "mean_abs_v": 0.1134033203125,
+          "sparsity": 0.0,
+          "std_dev": 0.156494140625,
+          "zone": "NE"
+        },
+        "64": {
+          "head_count": 1,
+          "max": 10.578125,
+          "mean": 0.795654296875,
+          "mean_abs_k": 1.447265625,
+          "mean_abs_v": 0.14404296875,
+          "sparsity": 0.0,
+          "std_dev": 0.188232421875,
+          "zone": "NE"
+        },
+        "65": {
+          "head_count": 1,
+          "max": 9.9140625,
+          "mean": 0.98760986328125,
+          "mean_abs_k": 1.89453125,
+          "mean_abs_v": 0.0806884765625,
+          "sparsity": 0.0,
+          "std_dev": 0.10284423828125,
+          "zone": "NE"
+        },
+        "66": {
+          "head_count": 1,
+          "max": 9.140625,
+          "mean": 0.93701171875,
+          "mean_abs_k": 1.7705078125,
+          "mean_abs_v": 0.103515625,
+          "sparsity": 0.0,
+          "std_dev": 0.1346435546875,
+          "zone": "NE"
+        },
+        "67": {
+          "head_count": 1,
+          "max": 9.15625,
+          "mean": 0.836669921875,
+          "mean_abs_k": 1.5244140625,
+          "mean_abs_v": 0.14892578125,
+          "sparsity": 0.0,
+          "std_dev": 0.1964111328125,
+          "zone": "NE"
+        },
+        "68": {
+          "head_count": 1,
+          "max": 10.96875,
+          "mean": 0.76556396484375,
+          "mean_abs_k": 1.3515625,
+          "mean_abs_v": 0.1795654296875,
+          "sparsity": 0.0,
+          "std_dev": 0.2303466796875,
+          "zone": "NE"
+        },
+        "69": {
+          "head_count": 1,
+          "max": 11.3125,
+          "mean": 0.8145751953125,
+          "mean_abs_k": 1.46875,
+          "mean_abs_v": 0.160400390625,
+          "sparsity": 0.0,
+          "std_dev": 0.21142578125,
+          "zone": "NE"
+        },
+        "7": {
+          "head_count": 1,
+          "max": 10.375,
+          "mean": 0.65753173828125,
+          "mean_abs_k": 1.21484375,
+          "mean_abs_v": 0.1002197265625,
+          "sparsity": 0.0,
+          "std_dev": 0.129150390625,
+          "zone": "GLU"
+        },
+        "70": {
+          "head_count": 1,
+          "max": 12.6171875,
+          "mean": 0.7860107421875,
+          "mean_abs_k": 1.400390625,
+          "mean_abs_v": 0.171630859375,
+          "sparsity": 0.0,
+          "std_dev": 0.2430419921875,
+          "zone": "DA"
+        },
+        "71": {
+          "head_count": 1,
+          "max": 11.7265625,
+          "mean": 0.709716796875,
+          "mean_abs_k": 1.255859375,
+          "mean_abs_v": 0.16357421875,
+          "sparsity": 0.0,
+          "std_dev": 0.21337890625,
+          "zone": "DA"
+        },
+        "72": {
+          "head_count": 1,
+          "max": 15.84375,
+          "mean": 0.74359130859375,
+          "mean_abs_k": 1.2568359375,
+          "mean_abs_v": 0.2303466796875,
+          "sparsity": 0.0,
+          "std_dev": 0.302490234375,
+          "zone": "DA"
+        },
+        "73": {
+          "head_count": 1,
+          "max": 11.21875,
+          "mean": 0.76751708984375,
+          "mean_abs_k": 1.3046875,
+          "mean_abs_v": 0.2303466796875,
+          "sparsity": 0.0,
+          "std_dev": 0.291748046875,
+          "zone": "DA"
+        },
+        "74": {
+          "head_count": 1,
+          "max": 14.0078125,
+          "mean": 0.8035888671875,
+          "mean_abs_k": 1.3642578125,
+          "mean_abs_v": 0.242919921875,
+          "sparsity": 0.0,
+          "std_dev": 0.313720703125,
+          "zone": "DA"
+        },
+        "75": {
+          "head_count": 1,
+          "max": 11.6171875,
+          "mean": 0.77459716796875,
+          "mean_abs_k": 1.3291015625,
+          "mean_abs_v": 0.2200927734375,
+          "sparsity": 0.0,
+          "std_dev": 0.283203125,
+          "zone": "DA"
+        },
+        "76": {
+          "head_count": 1,
+          "max": 10.0625,
+          "mean": 0.7474365234375,
+          "mean_abs_k": 1.2197265625,
+          "mean_abs_v": 0.275146484375,
+          "sparsity": 0.0,
+          "std_dev": 0.354248046875,
+          "zone": "DA"
+        },
+        "77": {
+          "head_count": 1,
+          "max": 10.3203125,
+          "mean": 0.7745361328125,
+          "mean_abs_k": 1.2939453125,
+          "mean_abs_v": 0.255126953125,
+          "sparsity": 0.0,
+          "std_dev": 0.33837890625,
+          "zone": "DA"
+        },
+        "78": {
+          "head_count": 1,
+          "max": 10.6171875,
+          "mean": 0.80438232421875,
+          "mean_abs_k": 1.3916015625,
+          "mean_abs_v": 0.2171630859375,
+          "sparsity": 0.0,
+          "std_dev": 0.2802734375,
+          "zone": "DA"
+        },
+        "79": {
+          "head_count": 1,
+          "max": 7.80859375,
+          "mean": 0.978759765625,
+          "mean_abs_k": 1.763671875,
+          "mean_abs_v": 0.19384765625,
+          "sparsity": 0.0,
+          "std_dev": 0.2529296875,
+          "zone": "DA"
+        },
+        "8": {
+          "head_count": 1,
+          "max": 16.59375,
+          "mean": 0.65264892578125,
+          "mean_abs_k": 1.2197265625,
+          "mean_abs_v": 0.0855712890625,
+          "sparsity": 0.0,
+          "std_dev": 0.111328125,
+          "zone": "GLU"
+        },
+        "9": {
+          "head_count": 1,
+          "max": 17.15625,
+          "mean": 0.69183349609375,
+          "mean_abs_k": 1.30859375,
+          "mean_abs_v": 0.0750732421875,
+          "sparsity": 0.0,
+          "std_dev": 0.09844970703125,
+          "zone": "GLU"
+        }
+      },
+      "prompt": "Walk me through Bayes' theorem with an intuitive example.",
+      "response": "Bayes' theorem! One of the most powerful and intuitive tools in statistics. I'd be happy to walk you through it with an example.\n\n**The Setup**\n\nImagine you're a doctor, and you're trying to diagnose a patient who has come in with a set of symptoms. Let's say the patient has a fever and a cough. You're considering two possible diagnoses: pneumonia (P) or a common cold (C).\n\n**The Question**\n\nYou want to know the probability that the patient has pneumonia (P) given that they have a fever and a cough. In other words, you want to calculate P(P|Fever, Cough), which is read as \"the probability of pneumonia given fever and cough.\"\n\n**The Prior**\n\nBefore you consider the symptoms, you have some prior knowledge about the probability of pneumonia in the general population. Let's say you know that about 1% of people who come into your clinic have pneumonia (P(P) = 0.01). This is your prior probability.\n\n**The Likelihood**\n\nNow, you consider the symptoms. You know that people with pneumonia are more likely to have a fever and a cough than people with a common cold. Let's say that 80% of people with pneumonia have a fever and a cough (P(Fever, Cough|P) = 0.8). On the other hand, only 10% of people with a common cold have a fever and a cough (P(Fever, Cough|C) = 0.1).\n\n**The Normalizing Constant**\n\nThere's one more piece of information you need to consider: the probability of a fever and a cough in the general population, regardless of whether the patient has pneumonia or a common cold. This is often denoted as P(Fever, Cough). For simplicity, let's assume that 20% of people who come into your clinic have a fever and a cough (P(Fever, Cough) = 0.2).\n\n**Bayes' Theorem**\n\nNow, you can plug these values into Bayes' theorem:\n\nP(P|Fever, Cough) = P(Fever, Cough|P) \\* P(P) / P(Fever, Cough)\n\n= 0.8 \\* 0.01 / 0.2\n\n= 0.04\n\n**The Result**\n\nSo, given that the patient has a fever and a cough, the probability that they have pneumonia is 4% (P(P|Fever, Cough) = 0.04). This is higher than your prior probability of 1%, which makes sense, since the symptoms are more consistent with pneumonia than a common cold.\n\n**Intuition**\n\nBayes' theorem is essentially updating your prior probability based on new evidence (the symptoms). In this case, the symptoms are more likely to occur in people with pneumonia, so the probability of pneumonia increases. The normalizing constant (P(Fever, Cough)) ensures that the probabilities add up to 1, so you're not overcounting or undercounting the possibilities.\n\nI hope this example helps illustrate Bayes' theorem in an intuitive way! Do you have any questions or would you like me to elaborate on any of the steps?<|eot_id|>",
+      "signals": {
+        "coherence": 0.7714345296223958,
+        "confidence": 0.9356140129548266,
+        "entropy": 0.16763947009827615,
+        "novelty": 1.0,
+        "quality": 0.789013671875,
+        "zone_summary": {
+          "ach": 0.128936767578125,
+          "da": 0.22001953125,
+          "gaba": 0.123370361328125,
+          "glu": 0.05564861297607422,
+          "ne": 0.1248504638671875
+        }
+      },
+      "timestamp": "2026-02-23T21:18:01.609555-05:00",
+      "tokens_per_second": 10.2,
+      "turn_idx": 0
+    }
+  ]
+}

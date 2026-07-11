@@ -1,152 +1,114 @@
 /**
- * Llama Model Configurations for Socratic Finetuning
+ * Gemma 4 31B Model Configuration
  *
- * Three models available for experimentation:
- * - 1B: Fast iteration, validation, draft model
- * - 3B: Mid-range capability, balanced speed/quality
- * - 70B: Full capability, production finetuning
+ * Single-model config — this app is Gemma-4-31B-focused only.
  *
- * Based on: docs/04-research/1B_DRAFT_MODEL_FINETUNING_ANALYSIS.md
- *           docs/04-research/identity/KV_CACHE_TECHNICAL_ANALYSIS.md
+ * Architecture summary:
+ * - 60 transformer layers total
+ * - Attention pattern: 5/6 layers use linear (sliding-window) attention,
+ *   1/6 layers use full global attention — one full-attention layer every 6 layers.
+ * - Sliding window: 1024 tokens for local/linear attention layers
+ * - Full attention layers have unrestricted context (up to max_kv_size)
+ * - MLP block (GeGLU): gate_proj, up_proj, down_proj on every layer —
+ *   these three matrices hold the overwhelming majority of per-layer weight mass
+ * - Released: April 2026
  */
 
+export const GEMMA_4_31B = {
+  name: 'Gemma 4 31B',
+  fullName: 'Google Gemma 4 31B',
+  id: 'google/gemma-4-31b',
+  parameters: '31B',
+  releaseDate: 'April 2026',
+
+  architecture: {
+    layers: 60,
+    // Attention split: 1/6 full global attention, 5/6 linear (sliding-window) attention.
+    // One full-attention layer every 6 layers (10 total), the other 50 are local/linear.
+    attentionPattern: {
+      ratio: '1:6 full-to-total',
+      fullAttentionLayers: [6, 12, 18, 24, 30, 36, 42, 48, 54, 60],
+      fullAttentionCount: 10,
+      linearAttentionCount: 50,
+      slidingWindow: 1024,
+      description: 'Every 6th layer uses full global attention; the remaining 5 of every 6 layers use linear attention restricted to a 1024-token sliding window.'
+    },
+    kvHeads: 8,
+    queryHeads: 32,
+    headDim: 128,
+    hiddenSize: 4608,
+    intermediateSize: 36864,
+    vocabSize: 262144,
+    activationFn: 'geglu',
+  },
+
+  // The MLP block dominates parameter count: three matrices per layer,
+  // each roughly 324MB in bf16, present on all 60 layers.
+  projections: {
+    gate_proj: { shape: [4608, 36864], sizePerLayer: '~324 MB (bf16)', role: 'GeGLU gate — primary nonlinearity source, largest single matrix per layer' },
+    up_proj:   { shape: [4608, 36864], sizePerLayer: '~324 MB (bf16)', role: 'GeGLU up-projection — expands to intermediate dim' },
+    down_proj: { shape: [36864, 4608], sizePerLayer: '~324 MB (bf16)', role: 'GeGLU down-projection — contracts back to hidden dim' },
+    q_proj:    { shape: [4608, 4608],  sizePerLayer: '~40 MB (bf16)' },
+    k_proj:    { shape: [4608, 4608],  sizePerLayer: '~40 MB (bf16)' },
+    v_proj:    { shape: [4608, 4608],  sizePerLayer: '~40 MB (bf16)' },
+    o_proj:    { shape: [4608, 4608],  sizePerLayer: '~40 MB (bf16)' },
+  },
+
+  // gate/up/down together account for the bulk of weights — roughly 972MB per
+  // layer vs ~160MB for all four attention projections combined.
+  weightMassNote: 'gate_proj + up_proj + down_proj ≈ 972 MB/layer vs q/k/v/o ≈ 160 MB/layer combined — the MLP block holds ~86% of per-layer weight mass.',
+
+  kvCache: {
+    // Full-attention layers dominate KV cache growth since sliding-window
+    // layers cap their cache at the 1024-token window regardless of context length.
+    sizeAt2K: '~460 MB',
+    sizeAt4K: '~920 MB',
+    sizeAt8K: '~1.8 GB',
+    note: 'Only the 10 full-attention layers scale with total context; the 50 sliding-window layers stay capped near the 1024-token window size.'
+  },
+
+  // Layer zones (neurotransmitter-inspired grouping for 60 layers)
+  layerZones: {
+    glutamate: { start: 1, end: 8, description: 'Early embedding / raw activation' },
+    gaba: { start: 9, end: 15, description: 'Signal sharpening / inhibition' },
+    ach: { start: 16, end: 38, description: 'Core processing / learning zone' },
+    ne: { start: 39, end: 52, description: 'Amplification / refinement' },
+    dopamine: { start: 53, end: 60, description: 'Output / behavioral steering' }
+  },
+
+  qualities: {
+    speed: 'Medium (local Metal inference)',
+    memory: '~18 GB quantized (4-bit), ~62 GB bf16',
+    reasoning: 'Strong',
+    metacognition: 'Advanced',
+    useCase: 'Layer multiplier tuning, direct memory manipulation, gate/up/down projection surgery'
+  },
+
+  trainingNotes: [
+    'Sliding-window (linear attention) layers cap KV cache growth — most memory pressure comes from the 10 full-attention layers.',
+    'gate_proj, up_proj, and down_proj are present on every layer and dominate weight mass — target these first for surgery/injection experiments.',
+    'Full-attention layers occur every 6th layer (6, 12, 18, ... 60) — these are the layers most likely to carry long-range / cross-context signal.',
+    'The 1024-token sliding window on linear layers means local context effects saturate quickly; look to full-attention layers for long-range behavior changes.',
+  ],
+
+  color: '#89b4fa'
+};
+
+// Kept as a map for backward compatibility with code that iterates MODELS —
+// this app only ever configures Gemma 4 31B.
 export const MODELS = {
-  '1B': {
-    name: 'Llama 3.2 1B',
-    fullName: 'Meta Llama 3.2 1B Instruct',
-    id: 'mlx-community/Llama-3.2-1B-Instruct-4bit',
-    parameters: '1.2B',
-    releaseDate: 'September 2024',
-    architecture: {
-      layers: 16,
-      kvHeads: 8,
-      headDim: 64,
-      hiddenSize: 2048,
-      vocabSize: 128256
-    },
-    kvCache: {
-      sizeAt2K: '65 MB',
-      sizeAt4K: '130 MB',
-      sizeAt8K: '260 MB'
-    },
-    layerZones: {
-      glutamate: { start: 0, end: 2, description: 'Raw activation' },
-      gaba: { start: 2, end: 4, description: 'Signal sharpening (compressed)' },
-      ach: { start: 4, end: 10, description: 'Processing/learning' },
-      ne: { start: 10, end: 13, description: 'Amplification' },
-      dopamine: { start: 13, end: 16, description: 'Output' }
-    },
-    qualities: {
-      speed: 'Fastest',
-      memory: 'Lowest',
-      reasoning: 'Basic',
-      metacognition: 'Limited',
-      useCase: 'Fast iteration, validation, speculative decoding draft'
-    },
-    trainingNotes: [
-      'Layer zones are highly compressed (2 layers for GABA)',
-      'May not show clear neurotransmitter patterns',
-      'Use for rapid hypothesis testing before scaling',
-      'Draft model in speculative decoding - trained to predict 70B outputs',
-      'Effect size may be below threshold'
-    ],
-    color: '#4CAF50'  // Green - fast/light
-  },
-
-  '3B': {
-    name: 'Llama 3.2 3B',
-    fullName: 'Meta Llama 3.2 3B Instruct',
-    id: 'mlx-community/Llama-3.2-3B-Instruct-4bit',
-    parameters: '3.2B',
-    releaseDate: 'September 2024',
-    architecture: {
-      layers: 28,
-      kvHeads: 8,
-      headDim: 128,
-      hiddenSize: 3072,
-      vocabSize: 128256
-    },
-    kvCache: {
-      sizeAt2K: '115 MB',
-      sizeAt4K: '230 MB',
-      sizeAt8K: '460 MB'
-    },
-    layerZones: {
-      glutamate: { start: 0, end: 3, description: 'Raw activation' },
-      gaba: { start: 3, end: 7, description: 'Signal sharpening' },
-      ach: { start: 7, end: 17, description: 'Processing/learning' },
-      ne: { start: 17, end: 24, description: 'Amplification' },
-      dopamine: { start: 24, end: 28, description: 'Output' }
-    },
-    qualities: {
-      speed: 'Fast',
-      memory: 'Low',
-      reasoning: 'Moderate',
-      metacognition: 'Emerging',
-      useCase: 'Balanced iteration, prototype experiments'
-    },
-    trainingNotes: [
-      'Better layer zone resolution than 1B',
-      'May show clearer neurotransmitter patterns',
-      'Good balance of speed and capability',
-      'Can validate before committing to 70B',
-      'Reasonable for Socratic dialogue'
-    ],
-    color: '#2196F3'  // Blue - balanced
-  },
-
-  '70B': {
-    name: 'Llama 3.3 70B',
-    fullName: 'Meta Llama 3.3 70B Instruct',
-    id: 'mlx-community/Llama-3.3-70B-Instruct-4bit',
-    parameters: '70B',
-    releaseDate: 'December 2024',
-    architecture: {
-      layers: 80,
-      kvHeads: 8,
-      headDim: 128,
-      hiddenSize: 8192,
-      vocabSize: 128256
-    },
-    kvCache: {
-      sizeAt2K: '655 MB',
-      sizeAt4K: '1.3 GB',
-      sizeAt8K: '2.6 GB'
-    },
-    layerZones: {
-      glutamate: { start: 0, end: 10, description: 'Raw activation' },
-      gaba: { start: 10, end: 20, description: 'Signal sharpening (INHIBITION ZONE)' },
-      ach: { start: 20, end: 50, description: 'Processing/learning' },
-      ne: { start: 50, end: 70, description: 'Amplification' },
-      dopamine: { start: 70, end: 80, description: 'Output (36.2% of total effect)' }
-    },
-    qualities: {
-      speed: 'Slow',
-      memory: 'High',
-      reasoning: 'Advanced',
-      metacognition: 'Strong',
-      useCase: 'Full Socratic finetuning, production adapters'
-    },
-    trainingNotes: [
-      'Clear layer zone differentiation observed',
-      'Layers 71-80 concentrate 36.2% of behavioral change',
-      'Layers 11-20 show NEGATIVE delta (inhibition zone)',
-      'L74-78 dominated in Discourse 2 experiments',
-      'Full neurotransmitter signal detection validated'
-    ],
-    color: '#9C27B0'  // Purple - full capability
-  }
+  '31B': GEMMA_4_31B
 };
 
 /**
  * Layer zone ratios (normalized to any model size)
  */
 export const LAYER_ZONE_RATIOS = {
-  glutamate: { start: 0.0, end: 0.125 },
-  gaba: { start: 0.125, end: 0.25 },
-  ach: { start: 0.25, end: 0.625 },
-  ne: { start: 0.625, end: 0.875 },
-  dopamine: { start: 0.875, end: 1.0 }
+  glutamate: { start: 0.0, end: 0.13 },
+  gaba: { start: 0.13, end: 0.25 },
+  ach: { start: 0.25, end: 0.63 },
+  ne: { start: 0.63, end: 0.87 },
+  dopamine: { start: 0.87, end: 1.0 }
 };
 
 /**
@@ -168,28 +130,34 @@ export function getLayerZones(totalLayers) {
  */
 export function getZoneForLayer(layer, totalLayers) {
   const normalizedPosition = layer / totalLayers;
-
   for (const [zone, ratio] of Object.entries(LAYER_ZONE_RATIOS)) {
     if (normalizedPosition >= ratio.start && normalizedPosition < ratio.end) {
       return zone;
     }
   }
-  return 'dopamine';  // Last zone
+  return 'dopamine';
+}
+
+/**
+ * Is this layer a full-attention layer (vs linear/sliding-window)?
+ * Gemma 4 31B: every 6th layer is full attention.
+ */
+export function isFullAttentionLayer(layer, totalLayers = 60) {
+  return layer % 6 === 0;
 }
 
 /**
  * Calculate consolidation weight for a layer
- * Based on LAYER_PROPAGATION_NEUROTRANSMITTER_MAPPING.md
  */
 export function getLayerConsolidationWeight(layer, totalLayers, signals) {
   const zone = getZoneForLayer(layer, totalLayers);
 
   const baseWeights = {
-    glutamate: 0.1,   // Minimal - preserve base
-    gaba: 0.2,        // GABA gates inhibition zone
-    ach: 0.5,         // ACh gates learning zone
-    ne: 1.0,          // NE gates amplification
-    dopamine: 1.5     // DA gates output
+    glutamate: 0.1,
+    gaba: 0.2,
+    ach: 0.5,
+    ne: 1.0,
+    dopamine: 1.5
   };
 
   const signalMultipliers = {
@@ -204,87 +172,15 @@ export function getLayerConsolidationWeight(layer, totalLayers, signals) {
 }
 
 /**
- * Model comparison for experiment selection
+ * Default model — always Gemma 4 31B, the only supported model.
  */
-export const MODEL_COMPARISON = [
-  {
-    feature: 'Parameters',
-    '1B': '1.2B',
-    '3B': '3.2B',
-    '70B': '70B'
-  },
-  {
-    feature: 'Layers',
-    '1B': '16',
-    '3B': '28',
-    '70B': '80'
-  },
-  {
-    feature: 'Training Speed',
-    '1B': '~seconds/iteration',
-    '3B': '~10s/iteration',
-    '70B': '~minutes/iteration'
-  },
-  {
-    feature: 'GABA Zone Layers',
-    '1B': '2 layers (compressed)',
-    '3B': '4 layers',
-    '70B': '10 layers'
-  },
-  {
-    feature: 'Metacognition',
-    '1B': 'Limited',
-    '3B': 'Emerging',
-    '70B': 'Strong'
-  },
-  {
-    feature: 'Speculative Role',
-    '1B': 'Draft (System 1)',
-    '3B': 'N/A',
-    '70B': 'Verifier (System 2)'
-  },
-  {
-    feature: 'Recommended For',
-    '1B': 'Hypothesis testing',
-    '3B': 'Prototype validation',
-    '70B': 'Production finetuning'
-  }
-];
+export const DEFAULT_MODEL = '31B';
 
 /**
- * Experimental recommendations by model
- */
-export const EXPERIMENT_RECOMMENDATIONS = {
-  '1B': {
-    recommended: ['F4', 'F2'],  // Layer zones, consolidation vs none
-    suitable: ['F1'],           // Random vs DA
-    notRecommended: ['F6', 'F5'], // Human correlation, cross-scale
-    reason: 'Fast iteration for basic hypothesis validation'
-  },
-  '3B': {
-    recommended: ['F1', 'F2', 'F4'],
-    suitable: ['F7', 'F3'],
-    notRecommended: ['F6'],
-    reason: 'Balanced capability for prototype experiments'
-  },
-  '70B': {
-    recommended: ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'],
-    suitable: [],
-    notRecommended: [],
-    reason: 'Full capability for all experiments'
-  }
-};
-
-/**
- * Default model for new sessions
- */
-export const DEFAULT_MODEL = '3B';
-
-/**
- * Get model by ID
+ * Get model by ID (always returns Gemma 4 31B — single-model app)
  */
 export function getModel(modelId) {
-  return MODELS[modelId] || MODELS[DEFAULT_MODEL];
+  return GEMMA_4_31B;
 }
 
 /**
@@ -293,3 +189,35 @@ export function getModel(modelId) {
 export function getModelIds() {
   return Object.keys(MODELS);
 }
+
+/**
+ * Architecture spec table for display — single-column, Gemma 4 31B only.
+ */
+export const MODEL_SPEC_TABLE = [
+  { feature: 'Parameters', value: '31B' },
+  { feature: 'Released', value: 'April 2026' },
+  { feature: 'Total Layers', value: '60' },
+  { feature: 'Attention Split', value: '1/6 full global · 5/6 linear (sliding-window)' },
+  { feature: 'Sliding Window', value: '1024 tokens' },
+  { feature: 'Full-Attention Layers', value: '10 (every 6th layer)' },
+  { feature: 'Hidden Size', value: '4608' },
+  { feature: 'Intermediate Size', value: '36864 (GeGLU)' },
+  { feature: 'KV Heads', value: '8' },
+  { feature: 'Query Heads', value: '32' },
+  { feature: 'Head Dim', value: '128' },
+  { feature: 'Vocabulary', value: '262,144' },
+  { feature: 'Memory (4-bit)', value: '~18 GB' },
+  { feature: 'Memory (bf16)', value: '~62 GB' },
+];
+
+/**
+ * Experiment recommendations
+ */
+export const EXPERIMENT_RECOMMENDATIONS = {
+  '31B': {
+    recommended: ['Gate/Up/Down projection scaling', 'Layer multiplier tuning'],
+    suitable: ['Gaussian curves', 'Linear gradients', 'Full-attention-layer-only targeting'],
+    notRecommended: [],
+    reason: 'gate_proj/up_proj/down_proj hold ~86% of per-layer weight mass — target these first via direct memory manipulation (VMMap surgery) for the highest-impact experiments.'
+  }
+};

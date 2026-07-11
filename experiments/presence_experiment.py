@@ -42,7 +42,7 @@ import anthropic
 # =============================================================================
 
 LEXAR_PATH = Path("$MODELS_DIR")
-OUTPUT_DIR = LEXAR_PATH / "socratic_tuner" / "presence_experiment"
+OUTPUT_DIR = LEXAR_PATH / "gemma_studio" / "presence_experiment"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Scale from previous experiment

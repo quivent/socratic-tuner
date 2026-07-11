@@ -74,7 +74,7 @@ Not all elevated DA signals indicate the same kind of learning. The most critica
                     └──────────────────┘     └──────────────────┘
 ```
 
-**Signal source mapping.** In the Socratic Tuner's 5-zone model (GLU 0-10, GABA 10-20, ACh 20-50, NE 50-70, DA 70-80), recall-based processing concentrates residual drift in the GLU and GABA zones — the foundational and inhibitory layers — while reasoning distributes drift across ACh (attention/coherence, layers 20-50) and NE (arousal/novelty, layers 50-70) as well.
+**Signal source mapping.** In the Gemma Studio's 5-zone model (GLU 0-10, GABA 10-20, ACh 20-50, NE 50-70, DA 70-80), recall-based processing concentrates residual drift in the GLU and GABA zones — the foundational and inhibitory layers — while reasoning distributes drift across ACh (attention/coherence, layers 20-50) and NE (arousal/novelty, layers 50-70) as well.
 
 The distinction matters because **reasoning-based learning is substantially more valuable for fine-tuning than recall-based surprise**. When the model recalls a surprising fact, the training signal captures a retrieval pathway that is model-specific and may not generalize. When the model reasons through a novel connection during Socratic dialogue — synthesizing across expert mind perspectives — the training signal captures a *reasoning pattern* that strengthens the model's general capability.
 
@@ -142,7 +142,7 @@ The `rms_scale` field (average of `rms_pre_attn` and `rms_pre_ffn` from the inst
 
 When attention entropy drops to near-zero across all heads and layers simultaneously, the model has degenerated: all attention heads are converging on the same tokens, destroying the multi-headed diversity that makes transformer attention powerful. Zhai et al. (2023, arXiv:2303.06296) documented this phenomenon as a failure mode of attention mechanisms under certain training regimes.
 
-In the Socratic Tuner context, this can occur if overly aggressive fine-tuning narrows the model's attention distribution. The signature is unmistakable: `attn_entropy` drops below 0.5 nats across the majority of layers (typical healthy range is 1.5-4.0 nats). Unlike the learning signature where entropy *increases*, entropy collapse is a *uniform decrease* — not the focused-but-variable pattern of recall processing.
+In the Gemma Studio context, this can occur if overly aggressive fine-tuning narrows the model's attention distribution. The signature is unmistakable: `attn_entropy` drops below 0.5 nats across the majority of layers (typical healthy range is 1.5-4.0 nats). Unlike the learning signature where entropy *increases*, entropy collapse is a *uniform decrease* — not the focused-but-variable pattern of recall processing.
 
 **Action:** immediately flag the adapter, reduce learning rate, and consider reverting.
 

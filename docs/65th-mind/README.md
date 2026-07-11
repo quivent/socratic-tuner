@@ -130,7 +130,7 @@ The loop closes.
 - **TurnLog** persists as JSONL (`emergent_turns.jsonl`) for replay
 - **Training candidates** persist in SQLite (`training_candidates.db`)
 - **Database** (17 tables across 10 migrations) tracks specialty scores, frontier zones, dimensional state, cross-evaluations, and routing history
-- **Adapters** persist as safetensors files with JSON metadata sidecars in `~/.socratic-tuner/adapters/`
+- **Adapters** persist as safetensors files with JSON metadata sidecars in `~/.gemma-studio/adapters/`
 
 ---
 
@@ -187,7 +187,7 @@ The 64x64 interaction matrix. Contains:
 
 #### minds/loader.rs (189 lines)
 
-Filesystem identity loading. Each mind has an `IDENTITY.md` file at `~/socratic-tuner/minds/{mind_id}/IDENTITY.md`. The loader:
+Filesystem identity loading. Each mind has an `IDENTITY.md` file at `~/gemma-studio/minds/{mind_id}/IDENTITY.md`. The loader:
 
 - Uses a global `LazyLock<RwLock<HashMap>>` cache
 - Supports `SOCRATIC_MINDS_PATH` environment variable override
@@ -217,7 +217,7 @@ The 64x64 mind-dimension semantic index. A separate, larger embedding space (64 
 
 LoRA adapter I/O. Contains:
 
-- `adapters_dir()` -- canonical resolver: `$ADAPTERS_PATH` or `$HOME/.socratic-tuner/adapters`
+- `adapters_dir()` -- canonical resolver: `$ADAPTERS_PATH` or `$HOME/.gemma-studio/adapters`
 - `save_adapter()` / `load_adapter()` -- safetensors format with JSON metadata sidecar
 - `AdapterMetadata` -- name, turn_count, total_delta, parent lineage, base_model, rank, alpha
 - `WeightStatistics` -- L1/L2 norms, sparsity, parameter count
@@ -482,7 +482,7 @@ pub struct SocraticTrainingRequest {
    - Add to relevant `DOMAIN_GROUPS` entries
    - Add explicit `NOTABLE_INTERACTIONS` for known synergies/tensions (remember: symmetric pairs)
 
-4. **Create identity file** at `~/socratic-tuner/minds/{slug}/IDENTITY.md`:
+4. **Create identity file** at `~/gemma-studio/minds/{slug}/IDENTITY.md`:
    - Used by `minds/loader.rs` to provide system prompts to the LLM
 
 5. **Add to GeniusMatrix** in `src-tauri/src/genius_matrix.rs` (optional, for the 64x64 visualization):
