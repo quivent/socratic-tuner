@@ -11,6 +11,7 @@
    */
   import { onMount, tick } from 'svelte';
   import { invoke } from '../lib/invoke.js';
+  import MultiplierSlider from './surgery/MultiplierSlider.svelte';
 
   const DEFAULT_ENDPOINT = 'http://127.0.0.1:8000/v1/chat/completions';
 
@@ -671,20 +672,7 @@
                           <span class="gs-layer-icon">{info.icon}</span>
                           L{layer}
                         </span>
-                        <input 
-                          type="range" 
-                          bind:value={multipliers[layer][activeMultiplierType]} 
-                          min="0.1" 
-                          max="3" 
-                          step="0.1" 
-                          class="gate"
-                        >
-                        <span class="gs-mult-val">{mult?.toFixed(1) || '1.0'}</span>
-                        {#if mult !== 1.0}
-                          <span class="gs-mult-delta" class:positive={mult > 1} class:negative={mult < 1}>
-                            {mult > 1 ? '+' : ''}{((mult - 1) * 100).toFixed(0)}%
-                          </span>
-                        {/if}
+                        <MultiplierSlider bind:value={multipliers[layer][activeMultiplierType]} />
                       </div>
                     {/each}
                   </div>

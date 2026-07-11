@@ -320,33 +320,31 @@ impl MLXManager {
                     .map_err(|e| format!("Failed to start Eigen server: {}", e))?
             }
             MLXBackend::Socratic => {
-                // Use MLX server with --socratic flag (built into mlx-fork)
-                // Invocation: python -m mlx_lm.server --model <path> --socratic --port 8000
-                let mlx_lm_path = std::env::var("MLX_FORK_PATH")
-                    .map(|p| std::path::PathBuf::from(p).join("mlx_lm/server.py"))
-                    .unwrap_or_else(|_| {
-                        std::env::var("HOME")
-                            .map(|h| std::path::PathBuf::from(h).join("mlx-fork/mlx-lm/mlx_lm/server.py"))
-                            .unwrap_or_else(|_| std::path::PathBuf::from("mlx_lm/server.py"))
-                    });
+                // Serve gemma via the `lxs` CLI on the mlx_lm backend, port 8000.
+                // Invocation: lxs serve gemma --port 8000
+                // (the lxs binary binds 127.0.0.1 by default and has no --host flag).
+                // Binary overridable via LXS_BIN; model alias via LXS_MODEL_ALIAS.
+                let lxs_bin = std::env::var("LXS_BIN").unwrap_or_else(|_| {
+                    std::env::var("HOME")
+                        .map(|h| format!("{}/bin/lxs", h))
+                        .unwrap_or_else(|_| "lxs".to_string())
+                });
+                let alias = std::env::var("LXS_MODEL_ALIAS").unwrap_or_else(|_| "gemma".to_string());
 
-                let mut cmd = Command::new("python3");
-                cmd.arg("-m").arg("mlx_lm.server")
-                    .arg("--model")
-                    .arg(&model_path)
-                    .arg("--socratic")
+                let mut cmd = Command::new(&lxs_bin);
+                cmd.arg("serve")
+                    .arg(&alias)
                     .arg("--port")
                     .arg(SOCRATIC_SERVER_PORT.to_string());
 
-                // Add speculative decoding to Socratic if enabled
-                if spec_settings.enabled {
-                    cmd.arg("--draft-model").arg(&spec_settings.draft_model);
-                }
+                // lxs selects the model by alias; explicit model_path / spec are
+                // honored by the Eigen backend, not here.
+                let _ = (&model_path, &spec_settings);
 
                 cmd.stdout(Stdio::null())
                     .stderr(Stdio::null())
                     .spawn()
-                    .map_err(|e| format!("Failed to start Socratic server: {}", e))?
+                    .map_err(|e| format!("Failed to start `lxs serve {}`: {}", alias, e))?
             }
         };
 

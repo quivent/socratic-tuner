@@ -5,9 +5,10 @@
   export let messagesContainer;
   export let onToggleBreakthrough;
   export let getTurnMindDisplay;
+  export let onScroll = () => {};
 </script>
 
-<div class="messages" bind:this={messagesContainer}>
+<div class="messages" bind:this={messagesContainer} on:scroll={onScroll}>
   {#each $discourseTurns as turn (turn.id)}
     <div class="turn">
       <div class="turn-header">

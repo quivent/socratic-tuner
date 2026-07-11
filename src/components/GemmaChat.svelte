@@ -14,6 +14,10 @@
     CHAT_MODES, SAMPLING_PRESETS, SUBJECTS,
     selectPreferredModel, refinePrompt, getMode,
   } from '../lib/socratic-chat.js';
+  import { candleGenerateWithSignals, candleListModels } from '../lib/api.js';
+  import { signalServerHealth, signalServerGenerate, DEFAULT_SIGNAL_SERVER } from '../lib/signal-server.js';
+  import { aggregateTrajectory } from '../lib/socratic-instrument.js';
+  import { ZONE_COLORS, ZONE_NAMES } from '../lib/neurotransmitters.js';
 
   const DEFAULT_ENDPOINT = 'http://localhost:8000/v1/chat/completions';
 
@@ -39,11 +43,50 @@
   let presetId = 'balanced';
   let maxTokens = 4096;
 
+  // Instrumented bridge: when a signal producer is up, route through it and
+  // show a per-answer signal readout; otherwise use plain mlx_lm streaming.
+  // Prefer the unified signal server on :8000; fall back to the in-app candle path.
+  let instrumented = false;
+  let instrumentedAvailable = false;
+  let signalSource = null; // 'mlx' | 'candle' | null
+
   $: mode = getMode(modeId);
   $: temperature = (SAMPLING_PRESETS.find((p) => p.id === presetId) || SAMPLING_PRESETS[1]).temperature;
   $: modelShort = (modelOverride || model) ? (modelOverride || model).split('/').pop() : '';
 
-  onMount(checkConnection);
+  onMount(async () => {
+    await checkConnection();
+    if (await signalServerHealth(DEFAULT_SIGNAL_SERVER).then(() => true).catch(() => false)) {
+      signalSource = 'mlx';
+    } else if (await candleListModels().then(() => true).catch(() => false)) {
+      signalSource = 'candle';
+    } else {
+      signalSource = null;
+      instrumented = false;
+    }
+    instrumentedAvailable = signalSource !== null;
+  });
+
+  function slopeGlyph(s) {
+    return s > 0.05 ? '▲' : s < -0.05 ? '▼' : '▬';
+  }
+
+  /** Reduce a full trajectory aggregate to the few channels worth showing inline. */
+  function summarizeSignals(agg) {
+    const pick = (c) => (agg[c] ? { mean: agg[c].mean, slope: agg[c].slope } : null);
+    let domZone = null;
+    let domVal = -Infinity;
+    for (const z of ['glu', 'gaba', 'ne', 'ach', 'serotonin', 'da']) {
+      if (agg[z] && agg[z].mean > domVal) { domVal = agg[z].mean; domZone = z; }
+    }
+    return {
+      entropy: pick('entropy'),
+      confidence: pick('confidence'),
+      dominantZone: domZone
+        ? { name: ZONE_NAMES[domZone] || domZone, slope: agg[domZone].slope, color: ZONE_COLORS[domZone] || '#888' }
+        : null,
+    };
+  }
 
   async function checkConnection() {
     const base = endpoint.replace('/v1/chat/completions', '');
@@ -86,6 +129,29 @@
     messages = [...messages, { role: 'assistant', content: '' }];
     streaming = true;
     error = '';
+
+    // Instrumented path: route through the candle backend to capture per-token
+    // signals, then attach a compact signature to the answer for inline display.
+    if (instrumented && instrumentedAvailable) {
+      const chatMsgs = [
+        { role: 'system', content: mode.system },
+        ...messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
+      ];
+      try {
+        const res = signalSource === 'mlx'
+          ? await signalServerGenerate(DEFAULT_SIGNAL_SERVER, chatMsgs, { maxTokens, temperature, signalLevel: 'zones' })
+          : await candleGenerateWithSignals(chatMsgs, maxTokens, temperature, 0.9);
+        messages[messages.length - 1].content = res?.text || '';
+        messages[messages.length - 1].signals = summarizeSignals(aggregateTrajectory(res?.token_internals || []));
+        messages = messages;
+      } catch (e) {
+        error = String(e);
+        if (messages[messages.length - 1].content === '') messages = messages.slice(0, -1);
+      }
+      streaming = false;
+      await scrollToBottom();
+      return;
+    }
 
     const body = {
       messages: [
@@ -205,6 +271,9 @@
     </div>
     <div class="gc-actions">
       <button class="gc-btn" on:click={checkConnection} title="Reconnect to mlx_lm">↻</button>
+      {#if instrumentedAvailable}
+        <button class="gc-btn" class:gc-btn-active={instrumented} on:click={() => (instrumented = !instrumented)} title="Route through the instrumented backend and show per-answer signals">⚗ Signals</button>
+      {/if}
       <button class="gc-btn" on:click={clearChat} disabled={messages.length === 0}>Clear</button>
       <button class="gc-btn" class:gc-btn-active={showSettings} on:click={() => (showSettings = !showSettings)} title="Settings">⚙</button>
     </div>
@@ -278,7 +347,7 @@
 
         {#if !connected}
           <div class="gc-welcome-offline">
-            Waiting for mlx_lm at <code>{endpoint.replace('/v1/chat/completions', '')}</code> · press ↻ to reconnect.
+            Waiting for gemma at <code>{endpoint.replace('/v1/chat/completions', '')}</code> · press ↻ to reconnect.
           </div>
         {/if}
 
@@ -312,6 +381,13 @@
             <span class="gc-cursor">▊</span>
           {/if}
         </div>
+        {#if msg.signals}
+          <div class="gc-sig">
+            {#if msg.signals.entropy}<span class="gc-sig-item" title="mean predictive entropy · within-turn slope">entropy {msg.signals.entropy.mean.toFixed(2)} {slopeGlyph(msg.signals.entropy.slope)}</span>{/if}
+            {#if msg.signals.confidence}<span class="gc-sig-item" title="mean token confidence · slope">conf {(msg.signals.confidence.mean * 100).toFixed(0)}% {slopeGlyph(msg.signals.confidence.slope)}</span>{/if}
+            {#if msg.signals.dominantZone}<span class="gc-sig-item" style="color: {msg.signals.dominantZone.color}" title="dominant neurotransmitter zone">◆ {msg.signals.dominantZone.name} {slopeGlyph(msg.signals.dominantZone.slope)}</span>{/if}
+          </div>
+        {/if}
       </div>
     {/each}
 
@@ -500,6 +576,13 @@
 
   .gc-cursor { animation: blink 0.8s infinite; color: var(--accent-primary, #4a9); }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  .gc-sig { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .gc-sig-item {
+    font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--text-disabled, #777);
+    background: var(--bg-secondary, #0d0d12); border: 1px solid var(--border-primary, #1a1a24);
+    border-radius: 4px; padding: 2px 7px;
+  }
 
   .gc-refine-row { align-self: flex-start; }
   .gc-refine {

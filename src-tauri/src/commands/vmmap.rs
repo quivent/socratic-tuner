@@ -2,7 +2,7 @@
 
 use crate::vmmap::{
     scan_vmmap, find_pid_by_port, inject_multipliers,
-    read_float, AddressMap, InjectionResult, TaggedRegion, VmScanResult,
+    read_float, write_float, AddressMap, InjectionResult, TaggedRegion, VmScanResult,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -140,4 +140,32 @@ pub fn vmmap_extract_tagged(
     }
 
     Ok(values)
+}
+
+/// Write one exact float32 to an address (verbatim, no multiply).
+#[tauri::command]
+pub fn vmmap_write_value(pid: u32, address: String, value: f32) -> Result<(), String> {
+    let addr = u64::from_str_radix(address.trim_start_matches("0x"), 16)
+        .map_err(|e| format!("Invalid address: {}", e))?;
+    write_float(pid, addr, value)
+}
+
+/// Restore many exact float32 values by address (verbatim snapshot restore).
+/// `values` maps hex address -> original value. Returns success/failed counts.
+#[tauri::command]
+pub fn vmmap_restore_values(pid: u32, values: HashMap<String, f32>) -> Result<InjectionResult, String> {
+    let total = values.len();
+    let mut success = 0usize;
+    let mut failed = 0usize;
+    for (address, value) in &values {
+        let addr = match u64::from_str_radix(address.trim_start_matches("0x"), 16) {
+            Ok(a) => a,
+            Err(_) => { failed += 1; continue; }
+        };
+        match write_float(pid, addr, *value) {
+            Ok(_) => success += 1,
+            Err(_) => failed += 1,
+        }
+    }
+    Ok(InjectionResult { success, failed, total, error: None })
 }

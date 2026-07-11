@@ -606,6 +606,8 @@ pub fn run() {
             commands::vmmap_inject,
             commands::vmmap_read_value,
             commands::vmmap_extract_tagged,
+            commands::vmmap_write_value,
+            commands::vmmap_restore_values,
             // VMMap Model Surgery Suite commands
             commands::vmmap_surgery::surgery_find_pid,
             commands::vmmap_surgery::surgery_scan,

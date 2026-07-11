@@ -6,6 +6,9 @@
    * 60 layers × 3 components (gate_proj, up_proj, down_proj)
    */
   import { onMount } from 'svelte';
+  import { TOTAL_LAYERS, COMPONENTS, FULL_ATTN_LAYERS } from '../lib/surgery/architecture.js';
+  import { profileToMultiplierMap } from '../lib/surgery/applicationFunctions.js';
+  import FunctionProfiler from './surgery/FunctionProfiler.svelte';
 
   // State
   let matrix = {};
@@ -16,10 +19,7 @@
   let undoStack = [];
   let modified = 0;
 
-  // Gemma 4 architecture constants
-  const TOTAL_LAYERS = 60;
-  const FULL_ATTN_LAYERS = new Set([6, 12, 18, 24, 30, 36, 42, 48, 54, 60]);
-  const COMPONENTS = ['gate', 'up', 'down'];
+  // Gemma 4 architecture constants (now sourced from src/lib/surgery/architecture.js)
 
   // Initialize blank matrix
   function blankMatrix() {
@@ -117,45 +117,22 @@
     saveState();
   }
 
-  // Macros
-  function applyGaussian(peak, intensity, sigma = 12) {
-    pushUndo();
-    const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
+  // Macros — now generate a per-layer profile from the shared application
+  // functions, then write the targeted components. Math lives in one place.
+  function writeProfile(profile) {
+    const map = profileToMultiplierMap(profile, { target: activeTarget, components: COMPONENTS });
     for (let i = 1; i <= TOTAL_LAYERS; i++) {
-      const exp = -Math.pow((i - peak) / sigma, 2);
-      const val = Math.round((1.0 + (intensity - 1.0) * Math.exp(exp)) * 10000) / 10000;
-      for (const c of comps) {
-        matrix[`layer_${i}`][c] = val;
-      }
+      const key = `layer_${i}`;
+      const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
+      for (const c of comps) matrix[key][c] = map[key][c];
     }
     matrix = matrix;
     saveState();
   }
 
-  function applyFlat(value) {
+  function applyProfile(profile) {
     pushUndo();
-    const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
-    for (let i = 1; i <= TOTAL_LAYERS; i++) {
-      for (const c of comps) {
-        matrix[`layer_${i}`][c] = value;
-      }
-    }
-    matrix = matrix;
-    saveState();
-  }
-
-  function applyGradient(startVal, endVal) {
-    pushUndo();
-    const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
-    for (let i = 1; i <= TOTAL_LAYERS; i++) {
-      const t = (i - 1) / 59;
-      const val = Math.round((startVal + (endVal - startVal) * t) * 10000) / 10000;
-      for (const c of comps) {
-        matrix[`layer_${i}`][c] = val;
-      }
-    }
-    matrix = matrix;
-    saveState();
+    writeProfile(profile);
   }
 
   // Export
@@ -192,11 +169,6 @@
   }
 
   // Macro form state
-  let gaussPeak = 30;
-  let gaussIntensity = 1.15;
-  let flatValue = 1.0;
-  let gradStart = 1.0;
-  let gradEnd = 1.15;
   let noteInput = '';
 
   function saveNote() {
@@ -326,32 +298,12 @@
         </div>
       </div>
 
-      <!-- Gaussian -->
-      <div class="gs-panel">
-        <h3>⟐ Gaussian</h3>
-        <div class="macro-inputs">
-          <label>Peak <input type="number" bind:value={gaussPeak} min="1" max="60" /></label>
-          <label>Intensity <input type="number" bind:value={gaussIntensity} step="0.01" /></label>
-        </div>
-        <button class="gs-btn gs-btn-sm gs-btn-full gs-btn-orange" on:click={() => applyGaussian(gaussPeak, gaussIntensity)}>Apply Bell Curve</button>
-      </div>
-
-      <!-- Flat -->
-      <div class="gs-panel">
-        <h3>═ Flat Set</h3>
-        <label>Value <input type="number" bind:value={flatValue} step="0.01" /></label>
-        <button class="gs-btn gs-btn-sm gs-btn-full gs-btn-red" on:click={() => applyFlat(flatValue)}>Set All to {flatValue}</button>
-      </div>
-
-      <!-- Gradient -->
-      <div class="gs-panel">
-        <h3>⟋ Gradient</h3>
-        <div class="macro-inputs">
-          <label>Start <input type="number" bind:value={gradStart} step="0.01" /></label>
-          <label>End <input type="number" bind:value={gradEnd} step="0.01" /></label>
-        </div>
-        <button class="gs-btn gs-btn-sm gs-btn-full gs-btn-green" on:click={() => applyGradient(gradStart, gradEnd)}>Apply Ramp</button>
-      </div>
+      <!-- Visual application-function designer (live profile preview) -->
+      <FunctionProfiler
+        n={TOTAL_LAYERS}
+        onApply={applyProfile}
+        applyLabel={`Apply → ${activeTarget.toUpperCase()}`}
+      />
     </div>
   </div>
 </div>

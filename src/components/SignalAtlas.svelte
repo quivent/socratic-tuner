@@ -145,7 +145,25 @@
   function prevTurnNav() { if (activeTurnIdx > 0) turnIdx = activeTurnIdx - 1; }
   function nextTurnNav() { if (activeTurnIdx < turns.length - 1) turnIdx = activeTurnIdx + 1; }
   function goLive() { turnIdx = null; }
+
+  // Whether the currently-selected signal actually has data on the active turn.
+  $: selectedHasData = availableSignals.some(s => s.key === selectedSignal);
+
+  // Keyboard turn scrubbing (frame-stepping convention): ←/→ step turns,
+  // Home → first, End/L → live. Ignored while typing in a form control.
+  function handleAtlasKeydown(e) {
+    const t = e.target;
+    const tag = (t && t.tagName) || '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable)) return;
+    if (turns.length === 0) return;
+    if (e.key === 'ArrowLeft') { prevTurnNav(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { nextTurnNav(); e.preventDefault(); }
+    else if (e.key === 'Home') { turnIdx = 0; e.preventDefault(); }
+    else if (e.key === 'End' || e.key === 'l' || e.key === 'L') { goLive(); e.preventDefault(); }
+  }
 </script>
+
+<svelte:window on:keydown={handleAtlasKeydown} />
 
 <div class="signal-atlas">
   <!-- Header -->
@@ -155,7 +173,7 @@
       {#if turns.length > 0}
         <div class="turn-nav">
           <button class="nav-btn" on:click={prevTurnNav} disabled={activeTurnIdx <= 0}>&laquo;</button>
-          <span class="turn-label">Turn {activeTurnIdx + 1}/{turns.length}</span>
+          <span class="turn-label" title="Use ← / → to scrub turns, End or L to go live">Turn {activeTurnIdx + 1}/{turns.length}</span>
           <button class="nav-btn" on:click={nextTurnNav} disabled={activeTurnIdx >= turns.length - 1}>&raquo;</button>
         </div>
       {/if}
@@ -164,6 +182,9 @@
           <option value={sig.key}>{sig.label}</option>
         {/each}
       </select>
+      {#if turn && !selectedHasData}
+        <span class="no-data-badge" title="This signal was not captured for the current turn">no data this turn</span>
+      {/if}
     </div>
     <div class="header-right">
       {#if phaseLabel}
@@ -391,6 +412,17 @@
     border-radius: 4px;
     padding: 3px 8px;
     font-size: 11px;
+  }
+
+  .no-data-badge {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #d9a441;
+    background: rgba(217, 164, 65, 0.12);
+    border: 1px solid rgba(217, 164, 65, 0.3);
+    border-radius: 4px;
+    padding: 2px 8px;
   }
 
   .da-badge {

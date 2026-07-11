@@ -21,7 +21,12 @@ export const NEUROTRANSMITTERS = {
     biology: 'Motivation, wanting, reward prediction error',
     implementation: 'da = fire[t] - fire[t-1]',
     phase: 'Evaluation',
-    icon: '⚡'
+    icon: '⚡',
+    // Reward-prediction error is bidirectional: dips below baseline (negative PE) are meaningful.
+    polarity: 'bipolar',
+    range: [-1, 1],
+    baseline: 0,
+    thresholds: { low: 0.2, high: 0.5 }
   },
 
   gaba: {
@@ -34,7 +39,11 @@ export const NEUROTRANSMITTERS = {
     biology: 'Raises threshold, prevents over-excitation',
     implementation: '1.0 / (1.0 + entropy + variance)',
     phase: 'Consolidation',
-    icon: '🌊'
+    icon: '🌊',
+    polarity: 'unipolar',
+    range: [0, 1],
+    baseline: 0,
+    thresholds: { low: 0.4, high: 0.7 }
   },
 
   ne: {
@@ -47,7 +56,11 @@ export const NEUROTRANSMITTERS = {
     biology: 'Alertness, signal clarity',
     implementation: '|fire - baseline|',
     phase: 'Encoding',
-    icon: '🎯'
+    icon: '🎯',
+    polarity: 'unipolar',
+    range: [0, 1],
+    baseline: 0,
+    thresholds: { low: 0.3, high: 0.6 }
   },
 
   ach: {
@@ -60,7 +73,11 @@ export const NEUROTRANSMITTERS = {
     biology: 'Focus, memory consolidation',
     implementation: 'distant_attention / recent_attention',
     phase: 'Encoding',
-    icon: '🧠'
+    icon: '🧠',
+    polarity: 'unipolar',
+    range: [0, 1],
+    baseline: 0,
+    thresholds: { low: 0.3, high: 0.6 }
   },
 
   serotonin: {
@@ -73,7 +90,11 @@ export const NEUROTRANSMITTERS = {
     biology: 'Mood regulation, stability',
     implementation: '1.0 / (1.0 + variance(gaba))',
     phase: 'Gate',
-    icon: '☯️'
+    icon: '☯️',
+    polarity: 'unipolar',
+    range: [0, 1],
+    baseline: 0,
+    thresholds: { low: 0.4, high: 0.7 }
   },
 
   glutamate: {
@@ -86,9 +107,19 @@ export const NEUROTRANSMITTERS = {
     biology: 'Primary excitatory signal',
     implementation: 'mean(|KV values|)',
     phase: 'Encoding',
-    icon: '✨'
+    icon: '✨',
+    polarity: 'unipolar',
+    range: [0, 1],
+    baseline: 0,
+    thresholds: { low: 0.3, high: 0.6 }
   }
 };
+
+/**
+ * Canonical display order of the six neurotransmitter signals.
+ * Exported so components stop re-declaring their own copies.
+ */
+export const SIGNAL_ORDER = ['dopamine', 'gaba', 'ne', 'ach', 'serotonin', 'glutamate'];
 
 /**
  * Learning phases from the three-phase model
@@ -138,17 +169,22 @@ export function getSignalGradient(nt, value) {
 }
 
 /**
- * Format signal value for display
+ * Format signal value for display. Guards against undefined/null/NaN
+ * (returns a zero-valued string at the requested precision) so callers
+ * never throw on a missing signal.
  */
 export function formatSignalValue(value, precision = 3) {
-  return value.toFixed(precision);
+  const n = Number(value);
+  return (Number.isFinite(n) ? n : 0).toFixed(precision);
 }
 
 /**
- * Get signal status text
+ * Get signal status text. Thresholds are read from each signal's own
+ * definition (single source of truth); a legacy fallback map preserves
+ * identical output if a definition ever lacks thresholds.
  */
 export function getSignalStatus(nt, value) {
-  const thresholds = {
+  const fallback = {
     dopamine: { low: 0.2, high: 0.5 },
     gaba: { low: 0.4, high: 0.7 },
     ne: { low: 0.3, high: 0.6 },
@@ -157,11 +193,51 @@ export function getSignalStatus(nt, value) {
     glutamate: { low: 0.3, high: 0.6 }
   };
 
-  const { low, high } = thresholds[nt];
+  const { low, high } = (NEUROTRANSMITTERS[nt] && NEUROTRANSMITTERS[nt].thresholds) || fallback[nt];
 
   if (value < low) return 'Low';
   if (value > high) return 'High';
   return 'Normal';
+}
+
+/**
+ * Normalize a raw signal value into [0,1] for display using the signal's
+ * declared polarity/range/baseline.
+ *
+ * - unipolar signals: clamped to their range then scaled to [0,1].
+ * - bipolar signals (e.g. dopamine RPE): the baseline maps to 0.5 so that
+ *   negative prediction-error "dips" are preserved below the midline instead
+ *   of being clamped away.
+ *
+ * Additive helper — existing components are unaffected until they opt in.
+ */
+export function normalizeSignal(nt, raw) {
+  const def = NEUROTRANSMITTERS[nt];
+  const n = Number(raw);
+  if (!def || !Number.isFinite(n)) return 0;
+  const [min, max] = def.range || [0, 1];
+  if (def.polarity === 'bipolar') {
+    const base = def.baseline ?? 0;
+    const span = Math.max(Math.abs(max - base), Math.abs(base - min)) || 1;
+    return Math.min(1, Math.max(0, 0.5 + (n - base) / (2 * span)));
+  }
+  const span = (max - min) || 1;
+  return Math.min(1, Math.max(0, (n - min) / span));
+}
+
+/**
+ * Pick a readable text color (black/white) to render on top of a signal's
+ * color, using relative luminance (WCAG-style). Useful for legend chips —
+ * e.g. white Glutamate needs dark text.
+ */
+export function getTextOn(nt) {
+  const rgb = (NEUROTRANSMITTERS[nt] && NEUROTRANSMITTERS[nt].colorRGB) || [0, 0, 0];
+  const [r, g, b] = rgb.map(c => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.5 ? '#0a0a0f' : '#ffffff';
 }
 
 /**

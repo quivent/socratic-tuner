@@ -23,6 +23,13 @@
    */
   import { onMount } from 'svelte';
   import { invoke } from '../lib/invoke.js';
+  import { profileToMultiplierMap } from '../lib/surgery/applicationFunctions.js';
+  import { quickActionByKey } from '../lib/surgery/layerSemantics.js';
+  import FunctionProfiler from './surgery/FunctionProfiler.svelte';
+  import TurnChangeLedger from './surgery/TurnChangeLedger.svelte';
+  import LayerHeatmap from './surgery/LayerHeatmap.svelte';
+  import QuickActionsBar from './surgery/QuickActionsBar.svelte';
+  import LayerGroups from './surgery/LayerGroups.svelte';
 
   const DEFAULT_ENDPOINT = 'http://127.0.0.1:8000/v1/chat/completions';
   const TOTAL_LAYERS = 60;
@@ -97,12 +104,9 @@ Expect: ~180 large blocks (gate+up+down × 60)
   let profiles = [];
   let noteInput = '';
 
-  // Macro form state
-  let gaussPeak = 30;
-  let gaussIntensity = 1.15;
-  let flatValue = 1.0;
-  let gradStart = 1.0;
-  let gradEnd = 1.15;
+  // Discourse turn tracking → per-turn change ledger
+  let turns = [];       // [{ n, at (unix sec), prompt }]
+  let turnCounter = 0;
 
   // Safety / validation
   let safetyBounds = null;
@@ -156,6 +160,10 @@ Expect: ~180 large blocks (gate+up+down × 60)
     messages = [...messages, { role: 'assistant', content: '' }];
     streaming = true;
     chatError = '';
+
+    // Mark this discourse turn so subsequent injections are attributed to it.
+    turnCounter += 1;
+    turns = [...turns, { n: turnCounter, at: Math.floor(Date.now() / 1000), prompt: text }];
 
     const body = {
       model: model || 'default',
@@ -391,36 +399,48 @@ Expect: ~180 large blocks (gate+up+down × 60)
     countModified();
   }
 
-  function applyGaussian(peak, intensity, sigma = 12) {
-    pushPlanUndo();
+  // Apply a per-layer profile (from the FunctionProfiler) to the Plan matrix,
+  // writing only the targeted components. Math lives in src/lib/surgery.
+  function writeProfile(profile) {
     const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
+    const map = profileToMultiplierMap(profile, { target: activeTarget, components: COMPONENTS });
     for (let i = 1; i <= TOTAL_LAYERS; i++) {
-      const exp = -Math.pow((i - peak) / sigma, 2);
-      const val = Math.round((1.0 + (intensity - 1.0) * Math.exp(exp)) * 10000) / 10000;
-      for (const c of comps) matrix[`layer_${i}`][c] = val;
+      const key = `layer_${i}`;
+      for (const c of comps) matrix[key][c] = map[key][c];
     }
     matrix = matrix;
     countModified();
   }
 
-  function applyFlat(value) {
+  function applyProfile(profile) {
     pushPlanUndo();
-    const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
-    for (let i = 1; i <= TOTAL_LAYERS; i++) {
-      for (const c of comps) matrix[`layer_${i}`][c] = value;
+    writeProfile(profile);
+  }
+
+  // Quick Action → stamp its declarative writes onto the Plan matrix.
+  function applyQuickAction(key) {
+    const action = quickActionByKey(key);
+    if (!action) return;
+    pushPlanUndo();
+    for (const w of action.writes(TOTAL_LAYERS)) {
+      if (matrix[`layer_${w.layer}`]) matrix[`layer_${w.layer}`][w.comp] = w.value;
     }
     matrix = matrix;
     countModified();
   }
 
-  function applyGradient(startVal, endVal) {
-    pushPlanUndo();
-    const comps = activeTarget === 'all' ? COMPONENTS : [activeTarget];
-    for (let i = 1; i <= TOTAL_LAYERS; i++) {
-      const t = (i - 1) / 59;
-      const val = Math.round((startVal + (endVal - startVal) * t) * 10000) / 10000;
-      for (const c of comps) matrix[`layer_${i}`][c] = val;
-    }
+  // Component shown in the heatmap overview ('all' → gate as representative).
+  $: heatmapComp = activeTarget === 'all' ? 'gate' : activeTarget;
+  $: heatmapValues = Array.from({ length: TOTAL_LAYERS }, (_, i) =>
+    matrix[`layer_${i + 1}`]?.[heatmapComp] ?? 1
+  );
+
+  // Grouped per-layer editor (host-owned matrix). Instant local edit, no IPC.
+  let layerSearch = '';
+  function setLayerValue(layer, comp, value) {
+    const key = `layer_${layer}`;
+    if (!matrix[key]) return;
+    matrix[key][comp] = value;
     matrix = matrix;
     countModified();
   }
@@ -670,6 +690,11 @@ Expect: ~180 large blocks (gate+up+down × 60)
           <div class="ms-empty-chat">Start a conversation with Gemma 4 31B.</div>
         {/if}
       </div>
+      {#if turns.length > 0}
+        <div class="ms-ledger-dock" style="padding: 0 12px 8px;">
+          <TurnChangeLedger {injectionHistory} {turns} />
+        </div>
+      {/if}
       <div class="ms-input-area">
         {#if chatError}<div class="ms-error">{chatError}</div>{/if}
         <textarea
@@ -845,6 +870,21 @@ Expect: ~180 large blocks (gate+up+down × 60)
             </div>
 
             <div class="ms-panel">
+              <h3>⚡ Quick Actions</h3>
+              <QuickActionsBar on:apply={(e) => applyQuickAction(e.detail)} />
+            </div>
+
+            <div class="ms-panel">
+              <h3>▦ Layer Overview</h3>
+              <LayerHeatmap
+                values={heatmapValues}
+                activeComp={heatmapComp}
+                selectedLayer={selectedLayer}
+                on:selectLayer={(e) => selectedLayer = e.detail}
+              />
+            </div>
+
+            <div class="ms-panel">
               <h3>⊕ Target Component</h3>
               <div class="ms-target-buttons">
                 {#each ['all', 'gate', 'up', 'down'] as t}
@@ -854,27 +894,27 @@ Expect: ~180 large blocks (gate+up+down × 60)
             </div>
 
             <div class="ms-panel">
-              <h3>⟐ Gaussian</h3>
-              <div class="ms-macro-inputs">
-                <label>Peak <input type="number" bind:value={gaussPeak} min="1" max="60" /></label>
-                <label>Intensity <input type="number" bind:value={gaussIntensity} step="0.01" /></label>
-              </div>
-              <button class="ms-btn-full ms-btn-orange" on:click={() => applyGaussian(gaussPeak, gaussIntensity)}>Apply Bell Curve</button>
+              <h3>🎚 Per-Layer — {heatmapComp}</h3>
+              <input
+                type="text"
+                bind:value={layerSearch}
+                placeholder="Search layers (e.g. 'reasoning')…"
+                style="width:100%; box-sizing:border-box; margin-bottom:8px;"
+              />
+              <LayerGroups
+                values={heatmapValues}
+                comp={heatmapComp}
+                search={layerSearch}
+                onSet={setLayerValue}
+              />
             </div>
 
             <div class="ms-panel">
-              <h3>═ Flat Set</h3>
-              <label>Value <input type="number" bind:value={flatValue} step="0.01" /></label>
-              <button class="ms-btn-full ms-btn-red" on:click={() => applyFlat(flatValue)}>Set All to {flatValue}</button>
-            </div>
-
-            <div class="ms-panel">
-              <h3>⟋ Gradient</h3>
-              <div class="ms-macro-inputs">
-                <label>Start <input type="number" bind:value={gradStart} step="0.01" /></label>
-                <label>End <input type="number" bind:value={gradEnd} step="0.01" /></label>
-              </div>
-              <button class="ms-btn-full ms-btn-green" on:click={() => applyGradient(gradStart, gradEnd)}>Apply Ramp</button>
+              <FunctionProfiler
+                n={TOTAL_LAYERS}
+                onApply={applyProfile}
+                applyLabel={`Apply → ${activeTarget.toUpperCase()}`}
+              />
             </div>
 
             <div class="ms-panel">

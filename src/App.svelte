@@ -49,6 +49,7 @@
   import SimpleChat from './components/SimpleChat.svelte';
   import GemmaStudio from './components/GemmaStudio.svelte';
   import GemmaChat from './components/GemmaChat.svelte';
+  import SocraticInstrument from './components/SocraticInstrument.svelte';
   import GemmaSurgery from './components/GemmaSurgery.svelte';
   import VmMapExplorer from './components/VmMapExplorer.svelte';
   import ModelSurgery from './components/ModelSurgery.svelte';
@@ -71,7 +72,7 @@
     { id: 'torch-tuner', name: 'Torch Tuner', icon: '🔥', section: 'Run' },
     { id: 'gemma-studio', name: 'Gemma Studio', icon: '✦', section: 'Run' },
     { id: 'gemma-chat', name: 'Gemma', icon: '💠', section: 'Run' },
-    { id: 'gemma-surgery', name: 'Surgery (old)', icon: '🔬', section: 'Run' },
+    { id: 'socratic-instrument', name: 'Instrument', icon: '⚗', section: 'Run' },
     { id: 'vmmap', name: 'Memory Scan', icon: '🧬', section: 'Run' },
     { id: 'model-surgery', name: 'Model Surgery', icon: '🩻', section: 'Run' },
     { id: 'signal-atlas', name: 'Signal Atlas', icon: '🌐', section: 'Run' },
@@ -357,6 +358,8 @@
       <!-- SignalAtlas + other views: conditional rendering (reads from stores / rarely revisited) -->
       {#if $currentView === 'signal-atlas'}
         <SignalAtlas />
+      {:else if $currentView === 'socratic-instrument'}
+        <SocraticInstrument />
       {:else if $currentView === 'emergent-mind'}
         <EmergentMind
           on:navigate={(e) => currentView.set(e.detail.view)}

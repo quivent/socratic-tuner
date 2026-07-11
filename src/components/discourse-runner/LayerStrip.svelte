@@ -1,26 +1,12 @@
 <script>
+  import { getZoneColorForLayer } from '../../lib/neurotransmitters.js';
+
   export let percentages = [];
   export let fill = false;
 
-  // V8 zone colors — what the user is conditioned to
-  const COLORS = {
-    glu:  '#FFFFFF',  // white
-    gaba: '#4169E1',  // royal blue
-    ne:   '#DC143C',  // crimson
-    ach:  '#32CD32',  // lime green
-    ser:  '#9370DB',  // purple
-    da:   '#FFD700',  // gold
-  };
-
-  // V8 zone boundaries (6 zones, 80 layers)
-  function zoneColor(i) {
-    if (i < 10) return COLORS.glu;
-    if (i < 20) return COLORS.gaba;
-    if (i < 35) return COLORS.ne;
-    if (i < 50) return COLORS.ach;
-    if (i < 65) return COLORS.ser;
-    return COLORS.da;
-  }
+  // Zone color now comes from the canonical V8_ZONES model (neurotransmitters.js),
+  // not a local copy — single source of truth (identical hex + boundaries).
+  const zoneColor = getZoneColorForLayer;
 
   function zoneName(i) {
     if (i < 10) return 'GLU';
@@ -31,15 +17,19 @@
     return 'DA';
   }
 
-  $: maxPct = Math.max(...percentages, 0.001);
+  $: safePct = Array.isArray(percentages) ? percentages : [];
+  $: maxPct = safePct.length ? Math.max(...safePct, 0.001) : 0.001;
+  // Peak / "commitment" layer — the depth carrying the most activity (logit/entropy-lens analog).
+  $: peakIdx = safePct.length ? safePct.indexOf(Math.max(...safePct)) : -1;
 </script>
 
 <div class="layer-strip" class:fill>
-  {#each percentages as pct, i}
+  {#each safePct as pct, i}
     {@const color = zoneColor(i)}
     <div
       class="layer-row"
-      title="L{i} [{zoneName(i)}]: {pct.toFixed(4)}%"
+      class:peak={i === peakIdx}
+      title="L{i} [{zoneName(i)}]: {pct.toFixed(4)}%{i === peakIdx ? '  ← peak layer' : ''}"
     >
       <div
         class="layer-bar"
@@ -100,6 +90,28 @@
 
   .layer-row:hover .layer-bar {
     opacity: 1;
+  }
+
+  /* Peak / commitment layer — the depth with the most activity. */
+  .layer-row.peak {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+    border-radius: 2px;
+  }
+  .layer-row.peak .layer-bar {
+    opacity: 1;
+  }
+  .layer-row.peak::after {
+    content: '';
+    position: absolute;
+    right: 1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.8);
+    pointer-events: none;
   }
 
   .layer-row:hover .layer-val {

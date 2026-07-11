@@ -10,6 +10,7 @@
     runSweep, HYPOTHESES, PROBES, ALL_CHANNELS, UNCERTAINTY_CHANNELS,
   } from '../lib/socratic-instrument.js';
   import { candleGenerateWithSignals, candleListModels } from '../lib/api.js';
+  import { signalServerHealth, signalServerGenerate, DEFAULT_SIGNAL_SERVER } from '../lib/signal-server.js';
   import { ZONE_COLORS, ZONE_NAMES } from '../lib/neurotransmitters.js';
 
   let backend = 'checking'; // 'checking' | 'ready' | 'unavailable'
@@ -19,6 +20,13 @@
   let result = null; // { signatures, baseline, scores, runs }
   let maxTokens = 160;
   let showMethod = false;
+
+  // Signal source: the mlx signal server (HTTP) is preferred; the in-app candle
+  // path is the fallback. Both emit the same {text, token_internals} shape.
+  let serverUrl = DEFAULT_SIGNAL_SERVER;
+  let serverAvailable = false;
+  let candleAvailable = false;
+  let source = 'mlx'; // 'mlx' | 'candle'
 
   const CHANNEL_LABEL = {
     entropy: 'Entropy', perplexity: 'Perplexity', confidence: 'Confidence',
@@ -33,22 +41,28 @@
     return ZONE_COLORS[c] || '#888';
   }
 
-  onMount(async () => {
-    try {
-      await candleListModels();
-      backend = 'ready';
-    } catch (e) {
-      backend = 'unavailable';
-      backendMsg = String(e);
-    }
-  });
+  async function detectSources() {
+    backend = 'checking';
+    [serverAvailable, candleAvailable] = await Promise.all([
+      signalServerHealth(serverUrl).then(() => true).catch(() => false),
+      candleListModels().then(() => true).catch(() => false),
+    ]);
+    if (serverAvailable) source = 'mlx';
+    else if (candleAvailable) source = 'candle';
+    backend = serverAvailable || candleAvailable ? 'ready' : 'unavailable';
+    backendMsg = backend === 'unavailable' ? 'No signal producer reachable.' : '';
+  }
+  onMount(detectSources);
 
   async function runInstrument() {
     if (running || backend !== 'ready') return;
     running = true;
     result = null;
     progress = { done: 0, total: CHAT_MODES.length * PROBES.length, modeId: '', probeId: '' };
-    const generate = (messages) => candleGenerateWithSignals(messages, maxTokens, 0.7, 0.9);
+    const generate = (messages) =>
+      source === 'mlx'
+        ? signalServerGenerate(serverUrl, messages, { maxTokens, temperature: 0.7, signalLevel: 'zones' })
+        : candleGenerateWithSignals(messages, maxTokens, 0.7, 0.9);
     try {
       result = await runSweep({ generate, onProgress: (p) => (progress = p) });
     } catch (e) {
@@ -100,9 +114,18 @@
       </div>
     </div>
     <div class="si-controls">
-      <span class="si-backend" class:si-ok={backend === 'ready'} class:si-bad={backend === 'unavailable'}>
-        {backend === 'ready' ? '● instrumented backend' : backend === 'checking' ? '○ checking…' : '○ backend unavailable'}
-      </span>
+      <div class="si-source">
+        {#if serverAvailable}
+          <button class="si-src" class:si-src-on={source === 'mlx'} on:click={() => (source = 'mlx')} title={serverUrl}>mlx signal server</button>
+        {/if}
+        {#if candleAvailable}
+          <button class="si-src" class:si-src-on={source === 'candle'} on:click={() => (source = 'candle')}>candle (in-app)</button>
+        {/if}
+        <span class="si-backend" class:si-ok={backend === 'ready'} class:si-bad={backend === 'unavailable'}>
+          {backend === 'ready' ? '● ready' : backend === 'checking' ? '○ checking…' : '○ no source'}
+        </span>
+        <button class="si-recheck" on:click={detectSources} disabled={running} title="Re-check signal sources">↻</button>
+      </div>
       <label class="si-tok">tokens
         <input type="number" bind:value={maxTokens} min="48" max="512" step="16" disabled={running} />
       </label>
@@ -119,8 +142,13 @@
 
   {#if backend === 'unavailable'}
     <div class="si-note si-warn">
-      The instrumented (candle) backend isn’t reachable, so signals can’t be captured here.
-      This panel needs the signal-extracting backend — the plain mlx_lm chat server does not emit per-token internals.
+      No signal producer is reachable. Start the mlx signal server —
+      <code>python mlx_signal_server.py --model &lt;model&gt; --port 8001</code> — or run the in-app candle backend.
+      The plain mlx_lm chat server on :8000 does <strong>not</strong> emit per-token internals.
+      <div class="si-url">
+        <input type="text" bind:value={serverUrl} placeholder="http://localhost:8001" />
+        <button on:click={detectSources}>Re-check</button>
+      </div>
       {#if backendMsg}<div class="si-err">{backendMsg}</div>{/if}
     </div>
   {/if}
@@ -215,7 +243,16 @@
   .si-icon { font-size: 24px; color: var(--accent-primary, #4a9); }
   .si-title h2 { margin: 0; font-size: 16px; color: var(--text-primary, #fff); }
   .si-sub { font-size: 11px; color: var(--text-disabled, #666); }
-  .si-controls { display: flex; align-items: center; gap: 10px; }
+  .si-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .si-source { display: flex; align-items: center; gap: 6px; }
+  .si-src { font-size: 10.5px; padding: 4px 9px; border-radius: 999px; cursor: pointer; background: var(--bg-tertiary, #1a1a24); border: 1px solid var(--border-secondary, #333); color: var(--text-muted, #888); }
+  .si-src:hover { color: var(--text-secondary, #ccc); }
+  .si-src-on { border-color: var(--accent-primary, #4a9); color: var(--accent-primary, #4a9); background: rgba(var(--accent-primary-rgb, 68,170,153), 0.12); }
+  .si-recheck { background: none; border: 1px solid var(--border-secondary, #333); border-radius: 5px; color: var(--text-muted, #888); cursor: pointer; font-size: 11px; padding: 3px 7px; }
+  .si-recheck:disabled { opacity: 0.4; cursor: default; }
+  .si-url { display: flex; gap: 8px; margin-top: 8px; }
+  .si-url input { flex: 1; padding: 6px 8px; background: var(--bg-primary, #08080c); border: 1px solid var(--border-secondary, #333); border-radius: 5px; color: var(--text-secondary, #ccc); font-size: 11px; font-family: monospace; }
+  .si-url button { padding: 6px 12px; border: none; border-radius: 5px; background: var(--accent-primary, #4a9); color: var(--bg-primary, #08080c); font-size: 11px; font-weight: 600; cursor: pointer; }
   .si-backend { font-size: 11px; color: var(--text-disabled, #666); }
   .si-backend.si-ok { color: var(--accent-primary, #4a9); }
   .si-backend.si-bad { color: var(--accent-error, #f44); }

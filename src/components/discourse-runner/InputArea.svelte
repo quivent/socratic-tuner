@@ -4,19 +4,35 @@
   export let inputText;
   export let onSubmit;
 
+  let textareaEl;
+
   function handleKeyDown(event) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       onSubmit();
     }
   }
+
+  // Auto-grow the textarea to fit content, capped so it never eats the chat.
+  function autoGrow() {
+    if (!textareaEl) return;
+    textareaEl.style.height = 'auto';
+    textareaEl.style.height = Math.min(textareaEl.scrollHeight, 200) + 'px';
+  }
+
+  // Reset height when the prompt is cleared (after send).
+  $: if (inputText === '' && textareaEl) {
+    textareaEl.style.height = 'auto';
+  }
 </script>
 
 <div class="input-area">
   <textarea
+    bind:this={textareaEl}
     bind:value={inputText}
     on:keydown={handleKeyDown}
-    placeholder={$isGenerating ? 'Generating...' : 'Ask a question... (Enter to send)'}
+    on:input={autoGrow}
+    placeholder={$isGenerating ? 'Generating...' : 'Ask a question... (Enter to send, Shift+Enter for newline)'}
     disabled={$isGenerating}
     rows="3"
   ></textarea>
@@ -46,6 +62,9 @@
     color: #fff;
     font-size: 14px;
     resize: none;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: inherit;
   }
 
   textarea:focus {

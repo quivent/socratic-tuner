@@ -14,7 +14,7 @@
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '../lib/invoke.js';
   import { currentView, currentSignals, signalHistory, isGenerating, streamingActive, currentGenerationSignals, metacognitionMetrics, metacogLevelColors } from '../lib/stores.js';
-  import { NEUROTRANSMITTERS, SPECULATIVE_SIGNALS, getSignalGradient, formatSignalValue, getSignalStatus, getSpeculativeGradient } from '../lib/neurotransmitters.js';
+  import { NEUROTRANSMITTERS, SPECULATIVE_SIGNALS, SIGNAL_ORDER, getSignalGradient, formatSignalValue, getSignalStatus, getSpeculativeGradient } from '../lib/neurotransmitters.js';
   import SpeculativePanel from './signal-monitor/SpeculativePanel.svelte';
   import MetacogOverlay from './signal-monitor/MetacogOverlay.svelte';
   import SignalLegend from './signal-monitor/SignalLegend.svelte';
@@ -25,8 +25,15 @@
   export let mode = 'oscilloscope'; // 'oscilloscope', 'bars', 'combined'
 
   let canvas;
+  let containerEl;
   let ctx;
   let animationId;
+  let dpr = 1;
+  let resizeObserver;
+
+  // Inspection state
+  let paused = false;          // freeze ring buffers to read a trace
+  let hoverX = null;           // logical x of hover cursor (null = none)
 
   // Signal state
   let signals = {
@@ -50,7 +57,7 @@
   let showMetacog = false;
 
   const maxPoints = 200;
-  const signalOrder = ['dopamine', 'gaba', 'ne', 'ach', 'serotonin', 'glutamate'];
+  const signalOrder = SIGNAL_ORDER;
 
   // Only animate + poll when parent view is visible (discourse or experiments)
   let monitorVisible = false;
@@ -78,8 +85,35 @@
     }, 1000);
   }
 
-  onMount(async () => {
+  function setupCanvas() {
+    if (!canvas) return;
+    dpr = window.devicePixelRatio || 1;
+    // Backing store at physical resolution, CSS box in logical px → crisp on Retina.
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
     ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  onMount(async () => {
+    setupCanvas();
+
+    // Responsive: fill available container width, re-init backing store on resize.
+    if (typeof ResizeObserver !== 'undefined' && containerEl) {
+      resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const avail = Math.max(320, Math.floor(entry.contentRect.width) - 24);
+          if (avail && Math.abs(avail - width) > 1) {
+            width = avail;
+            setupCanvas();
+          }
+        }
+      });
+      resizeObserver.observe(containerEl);
+    }
+
     if (monitorVisible) animate();
 
     try {
@@ -95,17 +129,32 @@
   onDestroy(() => {
     if (animationId) cancelAnimationFrame(animationId);
     if (specInterval) clearInterval(specInterval);
+    if (resizeObserver) resizeObserver.disconnect();
     unsubView();
   });
 
-  // Update signals from store
-  $: if ($currentSignals) {
+  // Update signals from store (skip while paused so a trace can be inspected)
+  $: if ($currentSignals && !paused) {
     for (const nt of signalOrder) {
       signals[nt].push($currentSignals[nt] || 0);
       if (signals[nt].length > maxPoints) {
         signals[nt].shift();
       }
     }
+  }
+
+  // Accessible text summary of the latest signal values for screen readers.
+  $: ariaSummary = 'Neural signal monitor. ' + signalOrder.map(nt => {
+    const v = signals[nt][signals[nt].length - 1] || 0;
+    return `${NEUROTRANSMITTERS[nt].name} ${v.toFixed(2)}`;
+  }).join(', ') + '.';
+
+  function handleHover(e) {
+    const rect = canvas.getBoundingClientRect();
+    hoverX = e.clientX - rect.left;
+  }
+  function clearHover() {
+    hoverX = null;
   }
 
   function animate() {
@@ -138,6 +187,68 @@
 
     // Draw GABA gate indicator overlay
     drawGabaGateIndicator();
+
+    // Draw hover cursor + per-signal readout (oscilloscope inspection)
+    drawHoverReadout();
+  }
+
+  function drawHoverReadout() {
+    if (hoverX == null || mode === 'bars') return;
+
+    // Map hover x → sample index in the ring buffer.
+    const frac = Math.min(1, Math.max(0, hoverX / width));
+    const idx = Math.round(frac * maxPoints);
+    const trackHeight = height / signalOrder.length;
+
+    // Vertical cursor line.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(hoverX, 0);
+    ctx.lineTo(hoverX, height);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Dot on each trace at the cursor + collect values.
+    const rows = [];
+    signalOrder.forEach((nt, trackIdx) => {
+      const data = signals[nt];
+      if (!data.length) return;
+      const di = Math.min(data.length - 1, idx);
+      const value = data[di] ?? 0;
+      const yBase = trackIdx * trackHeight + trackHeight / 2;
+      const y = yBase - value * trackHeight * 0.4;
+      const { color } = NEUROTRANSMITTERS[nt];
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(hoverX, y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      rows.push({ nt, color, value });
+    });
+
+    // Tooltip box (flips to the left if near the right edge).
+    const boxW = 96;
+    const boxH = rows.length * 14 + 8;
+    let bx = hoverX + 8;
+    if (bx + boxW > width) bx = hoverX - boxW - 8;
+    const by = 6;
+    ctx.fillStyle = 'rgba(10,10,15,0.9)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeRect(bx, by, boxW, boxH);
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'left';
+    rows.forEach((r, i) => {
+      const ry = by + 14 + i * 14;
+      ctx.fillStyle = r.color;
+      ctx.fillText(NEUROTRANSMITTERS[r.nt].shortName, bx + 6, ry);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(r.value.toFixed(3), bx + 48, ry);
+    });
+    ctx.restore();
   }
 
   function drawGrid() {
@@ -326,6 +437,9 @@
       ctx.font = '9px monospace';
       ctx.fillText(formatSignalValue(value, 2), x + barWidth / 2, height - 25 - barHeight);
     });
+
+    // Reset text alignment so it does not leak into oscilloscope/label draws.
+    ctx.textAlign = 'left';
   }
 
   function drawLabels() {
@@ -387,12 +501,20 @@
   }
 </script>
 
-<div class="signal-monitor" style="width: {width}px;">
+<div class="signal-monitor" bind:this={containerEl}>
   <div class="header">
     <h3>Neural Signal Monitor</h3>
     <div class="controls">
       <button class="mode-btn" on:click={cycleMode}>
         {mode === 'oscilloscope' ? 'Scope' : mode === 'bars' ? 'Bars' : 'Combined'}
+      </button>
+      <button
+        class="mode-btn freeze-btn"
+        class:active={paused}
+        on:click={() => paused = !paused}
+        title="Freeze the trace to inspect values"
+      >
+        {paused ? 'Frozen' : 'Freeze'}
       </button>
       {#if speculativeEnabled}
         <button
@@ -421,10 +543,14 @@
 
   <canvas
     bind:this={canvas}
-    {width}
-    {height}
     class="canvas"
+    on:mousemove={handleHover}
+    on:mouseleave={clearHover}
   />
+
+  {#if paused}
+    <div class="freeze-hint">Trace frozen — hover to read values</div>
+  {/if}
 
   <SignalLegend {signalOrder} />
 
@@ -443,6 +569,25 @@
     border: 1px solid var(--border-primary);
     border-radius: 8px;
     padding: 12px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .canvas { cursor: crosshair; }
+
+  .freeze-btn.active {
+    background: var(--accent-primary, #4169E1);
+    color: #0a0a0f;
+    border-color: var(--accent-primary, #4169E1);
+  }
+
+  .freeze-hint {
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--text-disabled);
+    font-family: monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
   }
 
   .header {

@@ -12,7 +12,7 @@
 
   import { onMount } from 'svelte';
   import { listAdapters, saveAdapter, loadAdapter, getAdapterStats, exportAdapter } from '../lib/api.js';
-  import { activeDiscourse, discourseTurns, totalDelta } from '../lib/stores.js';
+  import { activeDiscourse, discourseTurns, totalDelta, addNotification } from '../lib/stores.js';
   import AdapterList from './adapter-manager/AdapterList.svelte';
   import DetailPanel from './adapter-manager/DetailPanel.svelte';
   import ComparePanel from './adapter-manager/ComparePanel.svelte';
@@ -30,23 +30,45 @@
   let loadingStats = false;
   let showExportModal = false;
   let exportFormat = 'safetensors';
+  let loadingAdapters = false;
+  let sortBy = 'recent';  // 'recent' | 'delta' | 'turns' | 'name'
 
-  onMount(async () => {
+  // Sort a copy so selection (keyed on id) is unaffected.
+  $: sortedAdapters = [...adapters].sort((a, b) => {
+    switch (sortBy) {
+      case 'delta': return (b.total_delta ?? 0) - (a.total_delta ?? 0);
+      case 'turns': return (b.turn_count ?? 0) - (a.turn_count ?? 0);
+      case 'name':  return (a.name || '').localeCompare(b.name || '');
+      case 'recent':
+      default:      return new Date(b.created_at) - new Date(a.created_at);
+    }
+  });
+
+  async function refreshAdapters() {
+    loadingAdapters = true;
     try {
       adapters = await listAdapters();
     } catch (e) {
       console.error('Failed to load adapters:', e);
+      addNotification(`Failed to load adapters: ${e}`, 'error');
+    } finally {
+      loadingAdapters = false;
     }
-  });
+  }
+
+  onMount(refreshAdapters);
 
   async function handleLoadAdapter() {
     if (!selectedAdapter) return;
 
     try {
       const metadata = await loadAdapter(selectedAdapter.path);
-      alert(`Loaded adapter: ${selectedAdapter.name}\nTurns: ${metadata.turn_count}\nDelta: ${metadata.total_delta}`);
+      addNotification(
+        `Loaded "${selectedAdapter.name}" — ${metadata.turn_count} turns, delta ${formatDelta(metadata.total_delta)}`,
+        'success'
+      );
     } catch (err) {
-      alert(`Failed to load adapter: ${err}`);
+      addNotification(`Failed to load adapter: ${err}`, 'error');
     }
   }
 
@@ -72,9 +94,9 @@
 
     try {
       await exportAdapter(selectedAdapter.path, outputPath, exportFormat);
-      alert(`Exported to: ${outputPath}`);
+      addNotification(`Exported to ${outputPath}`, 'success');
     } catch (err) {
-      alert(`Export: ${err}`);
+      addNotification(`Export failed: ${err}`, 'error');
     }
 
     showExportModal = false;
@@ -96,8 +118,9 @@
       showSaveModal = false;
       saveName = '';
       saveNotes = '';
+      addNotification(`Saved adapter "${adapter.name}"`, 'success');
     } catch (e) {
-      alert(`Failed to save adapter: ${e}`);
+      addNotification(`Failed to save adapter: ${e}`, 'error');
     }
   }
 
@@ -141,6 +164,15 @@
   <div class="header">
     <h3>Adapter Manager</h3>
     <div class="actions">
+      <select class="sort-select" bind:value={sortBy} title="Sort adapters">
+        <option value="recent">Recent</option>
+        <option value="delta">Delta</option>
+        <option value="turns">Turns</option>
+        <option value="name">Name</option>
+      </select>
+      <button class="refresh-btn" on:click={refreshAdapters} disabled={loadingAdapters} title="Reload adapter list">
+        {loadingAdapters ? '…' : '⟳'}
+      </button>
       <button
         class="compare-btn"
         class:active={compareMode}
@@ -156,7 +188,7 @@
 
   <div class="content">
     <AdapterList
-      {adapters}
+      adapters={sortedAdapters}
       {selectedAdapter}
       {compareMode}
       {compareAdapters}
@@ -230,7 +262,32 @@
   .actions {
     display: flex;
     gap: 8px;
+    align-items: center;
   }
+
+  .sort-select {
+    background: #1a1a24;
+    border: 1px solid #333;
+    color: #888;
+    border-radius: 4px;
+    font-size: 12px;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+  .sort-select:focus { outline: none; border-color: #4a9; color: #ccc; }
+
+  .refresh-btn {
+    background: #1a1a24;
+    border: 1px solid #333;
+    color: #888;
+    border-radius: 4px;
+    font-size: 14px;
+    padding: 4px 10px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .refresh-btn:hover:not(:disabled) { border-color: #4a9; color: #4a9; }
+  .refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .compare-btn, .save-btn {
     padding: 6px 12px;

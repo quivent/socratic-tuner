@@ -35,6 +35,29 @@
   let showSignalDetails = false;
   let showMemories = true;
 
+  // Smart auto-scroll ("follow-on-append"): only pin to bottom when the user is
+  // already near the bottom, so scrolling up to read history is not interrupted.
+  let autoFollow = true;
+  const FOLLOW_BUFFER_PX = 80;
+
+  // Live generation metrics
+  let genStart = 0;
+  let genElapsed = 0;
+  let genTimer = null;
+  $: genTokens = $currentGenerationSignals.length;
+  $: genRate = genElapsed > 0.15 ? (genTokens / genElapsed) : 0;
+
+  function onMessagesScroll() {
+    if (!messagesContainer) return;
+    const { scrollTop, scrollHeight, clientHeight } = messagesContainer;
+    autoFollow = (scrollHeight - scrollTop - clientHeight) <= FOLLOW_BUFFER_PX;
+  }
+
+  function jumpToLatest() {
+    autoFollow = true;
+    scrollToBottom(true);
+  }
+
   // Server status polling
   let serverStatus = null;
   let statusPoll = null;
@@ -54,6 +77,7 @@
 
   onDestroy(() => {
     if (statusPoll) clearInterval(statusPoll);
+    if (genTimer) clearInterval(genTimer);
   });
 
   $: serverRunning = serverStatus?.server_status === 'running';
@@ -158,13 +182,20 @@
     currentGenerationSignals.set([]);
     generationProgress.set(0);
 
+    // A user submit is an explicit action → resume following + start metrics.
+    autoFollow = true;
+    genStart = performance.now();
+    genElapsed = 0;
+    if (genTimer) clearInterval(genTimer);
+    genTimer = setInterval(() => { genElapsed = (performance.now() - genStart) / 1000; }, 200);
+
     try {
       const discourse = await ensureDiscourse();
       const turnIdx = $discourseTurns.length;
       const userTurn = createPendingTurn(turnIdx, prompt);
 
       discourseTurns.update(turns => [...turns, userTurn]);
-      scrollToBottom();
+      scrollToBottom(true);
 
       // Handle token-by-token streaming
       const onToken = (token, signals) => {
@@ -251,16 +282,18 @@
     } finally {
       isGenerating.set(false);
       streamingActive.set(false);
+      if (genTimer) { clearInterval(genTimer); genTimer = null; }
       scrollToBottom();
     }
   }
 
-  function scrollToBottom() {
-    setTimeout(() => {
+  function scrollToBottom(force = false) {
+    if (!force && !autoFollow) return;
+    requestAnimationFrame(() => {
       if (messagesContainer) {
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
       }
-    }, 100);
+    });
   }
 
   // Mind selection functions
@@ -316,6 +349,11 @@
       </div>
       <span>Turns: {$discourseTurns.length}</span>
       <span>Delta: {$discourseTurns.reduce((s, t) => s + t.delta, 0).toFixed(6)}</span>
+      {#if $streamingActive}
+        <span class="gen-metrics" title="Live generation throughput">
+          {genTokens} tok · {genRate.toFixed(1)} tok/s · {genElapsed.toFixed(1)}s
+        </span>
+      {/if}
       <button class="export-btn" on:click={exportSession} disabled={$discourseTurns.length === 0}>
         Export
       </button>
@@ -333,7 +371,14 @@
         bind:messagesContainer
         onToggleBreakthrough={toggleBreakthrough}
         {getTurnMindDisplay}
+        onScroll={onMessagesScroll}
       />
+
+      {#if !autoFollow}
+        <button class="jump-latest" on:click={jumpToLatest} title="Jump to latest">
+          ↓ Jump to latest
+        </button>
+      {/if}
 
       <InputArea
         bind:inputText
@@ -388,6 +433,36 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    position: relative;
+  }
+
+  .jump-latest {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 96px;
+    z-index: 5;
+    padding: 6px 14px;
+    background: #4a9;
+    color: #06110d;
+    border: none;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    opacity: 0.95;
+  }
+
+  .jump-latest:hover { opacity: 1; }
+
+  .gen-metrics {
+    font-family: monospace;
+    font-size: 11px;
+    color: #4a9;
+    background: rgba(68,170,153,0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
   }
 
   h3 {

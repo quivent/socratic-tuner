@@ -300,6 +300,19 @@
   function selectLevel(n) {
     selectedLevel = selectedLevel === n ? null : n;
   }
+
+  // Overview→detail linking: hero stats / current-state cards call this to open
+  // and smooth-scroll the matching cascade row into view (Cockburn et al. 2008).
+  let rowEls = {};
+  function focusLevel(n) {
+    selectedLevel = n;
+    requestAnimationFrame(() => {
+      const el = rowEls[n];
+      if (el && el.scrollIntoView) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
 </script>
 
 <div class="cascade-page" class:mounted>
@@ -324,15 +337,15 @@
           <span class="hs-label">Thresholds</span>
         </div>
         <div class="hero-divider"></div>
-        <div class="hero-stat">
+        <button class="hero-stat hero-stat-jump" on:click={() => focusLevel(CURRENT_CAPTURE.n)} title="Jump to the capture-default level">
           <span class="hs-value" style="color: #4ade80">L6</span>
           <span class="hs-label">Capture default</span>
-        </div>
+        </button>
         <div class="hero-divider"></div>
-        <div class="hero-stat">
+        <button class="hero-stat hero-stat-jump" on:click={() => focusLevel(CURRENT_STORED.n)} title="Jump to the currently-stored level">
           <span class="hs-value" style="color: #facc15">L15</span>
           <span class="hs-label">Currently stored</span>
-        </div>
+        </button>
         <div class="hero-divider"></div>
         <div class="hero-stat">
           <span class="hs-value" style="color: #f87171">1</span>
@@ -437,6 +450,7 @@
           {@const isStoredHere = level.status === 'stored-current'}
           <button
             class="cascade-row"
+            bind:this={rowEls[level.n]}
             class:cliff={level.cliff}
             class:paradox={level.paradox}
             class:selected={isSelected}
@@ -601,6 +615,13 @@
       <h2 class="section-title">The Two Cliffs</h2>
       <p class="section-desc">
         Most signals degrade gracefully when removed. Two do not.
+      </p>
+      <p class="cliff-theory">
+        These are not arbitrary drops. In rate–distortion terms, an optimal compressed representation
+        undergoes <strong>topological phase transitions at critical rates</strong> — below a threshold,
+        an entire mode of information becomes unrecoverable. The Information Bottleneck principle
+        (Tishby &amp; Zaslavsky, 2015) predicts exactly these bifurcations; the two cliffs are where
+        the cascade crosses one.
       </p>
 
       <div class="cliffs-grid">
@@ -851,9 +872,31 @@
   }
   .hero-stats { display: flex; align-items: center; justify-content: center; }
   .hero-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 24px; }
+  .hero-stat-jump {
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s, transform 0.15s;
+    font: inherit;
+  }
+  .hero-stat-jump:hover {
+    background: rgba(255,255,255,0.06);
+    transform: translateY(-2px);
+  }
   .hs-value { font-size: 24px; font-weight: 800; font-family: 'SF Mono', 'Fira Code', monospace; color: #fff; }
   .hs-label { font-size: 10px; color: var(--text-disabled, #666); text-transform: uppercase; letter-spacing: 0.5px; }
   .hero-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
+  .cliff-theory {
+    max-width: 780px;
+    margin: -4px 0 20px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #9aa;
+    border-left: 2px solid rgba(248,113,113,0.5);
+    padding-left: 14px;
+  }
+  .cliff-theory strong { color: #f0a8a8; }
 
   /* ═══════════════════════════════════════════════════════════════════════
      SECTIONS
