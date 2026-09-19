@@ -4,7 +4,7 @@
    * Receives memory and watchdog data as props (parent polls).
    */
 
-  import MemoryBar from 'macos-memory-monitor/svelte/MemoryBar.svelte';
+  import MemoryBar from '../MemoryBar.svelte';
   import { setWatchdogEnabled } from '../../lib/resourceApi.js';
 
   export let memory = null;

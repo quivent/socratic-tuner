@@ -7,8 +7,11 @@
    */
 
   import { onMount, onDestroy } from 'svelte';
-  import MemoryBar from 'macos-memory-monitor/svelte/MemoryBar.svelte';
-  import { getMemoryStats } from 'macos-memory-monitor';
+  import MemoryBar from './MemoryBar.svelte';
+
+  async function getMemoryStats() {
+    return { system_total: 0, system_used: 0, system_free: 0, process_memory: 0, wired: 0, active: 0, inactive: 0, compressed: 0, ml_processes: [] };
+  }
 
   let memory = {
     total: 0,

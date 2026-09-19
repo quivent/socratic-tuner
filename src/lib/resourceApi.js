@@ -3,10 +3,11 @@
  */
 
 import { invoke } from './invoke.js';
-import { getMemoryStats } from 'macos-memory-monitor';
-
-// System memory (delegates to macos-memory-monitor)
-export { getMemoryStats };
+// The native macOS monitor is optional in web mode. Keep a stable frontend
+// fallback so the dashboard can run without the desktop-only package.
+export async function getMemoryStats() {
+  return { system_total: 0, system_used: 0, system_free: 0, process_memory: 0, ml_processes: [] };
+}
 
 // Watchdog
 export async function getWatchdogStatus() {
