@@ -1,6 +1,26 @@
-# Gemma Studio
+# socratic-tuner
 
-A desktop application for Socratic finetuning of LLMs with real-time neurotransmitter signal visualization.
+<pre style="background: #1E1B4B; color: #6366F1; border: 1px solid #4338CA; padding: 16px; border-radius: 8px; font-family: monospace; font-size: 13px; line-height: 1.25; overflow-x: auto;">
+<span style="color: #6366F1; font-weight: bold;"> ╔═════════════════════════════════════════════════════════════════════════════════════════╗</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║                                                                                         ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   ███████╗██████╗  ██████╗██████╗  █████╗ ████████╗██╗██╗██████╗ ███████╗               ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   ██╔════╝██╔══██╗██╔════╝██╔══██╗██╔══██╗╚══██╔══╝██║██║██╔══██╗██╔════╝               ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   ███████╗██║  ██║██║     ██████╔╝███████║   ██║   ██║██║██████╔╝█████╗                 ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   ╚════██║██║  ██║██║     ██╔══██╗██╔══██║   ██║   ██║██║██╔══██╗██╔══╝                 ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   ███████║██████╔╝╚██████╗██║  ██║██║  ██║   ██║   ██║██║██████╔╝███████╗               ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   ╚══════╝╚═════╝  ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝╚═╝╚═════╝ ╚══════╝               ║</span>
+<span style="color: #6366F1;"> ║                                                                                         ║</span>
+<span style="color: #34D399; font-weight: bold;"> ║    ───  A C T I V A T I O N  V E C T O R  &  S O C R A T I C  S T E E R I N G  ───      ║</span>
+<span style="color: #6366F1;"> ║                                                                                         ║</span>
+<span style="color: #6366F1; font-weight: bold;"> ╠═════════════════════════════════════════════════════════════════════════════════════════╣</span>
+<span style="color: #6366F1;"> ║                                                                                         ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   [STEERING MULTIPLIERS]   </span><span style="color: #E2E8F0;">S_meta (+1.42) │ S_tool (+0.85) │ S_stability (+1.10)       </span><span style="color: #6366F1;">║</span>
+<span style="color: #6366F1;"> ║                                                                                         ║</span>
+<span style="color: #F59E0B; font-weight: bold;"> ║   [SOCRATIC ALIGNMENT]     </span><span style="color: #34D399; font-weight: bold;">Latent Activation Direction Hooks + Realtime Dialectics       </span><span style="color: #6366F1;">║</span>
+<span style="color: #6366F1;"> ║                                                                                         ║</span>
+<span style="color: #6366F1; font-weight: bold;"> ╚═════════════════════════════════════════════════════════════════════════════════════════╝</span>
+</pre>
+
 
 ## What This Is
 
